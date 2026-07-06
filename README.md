@@ -114,11 +114,23 @@ python services/ocr/ocr_demo.py
 Copy-Item .env.example .env
 ```
 
+大模型默认使用 DeepSeek：
+
+```text
+LLM_PROVIDER=deepseek
+DEEPSEEK_API_KEY=replace-with-your-deepseek-api-key
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-chat
+```
+
+真实 key 只应放在本地 `.env`，不要提交到 Git。
+
 ## 当前状态
 
 已完成：
 
 - ReAct agent CLI demo
+- DeepSeek LLM 配置与调用层
 - Go MCP server stub
 - Redis/Milvus Docker Compose 配置
 - BGE-M3/Milvus 入库脚手架

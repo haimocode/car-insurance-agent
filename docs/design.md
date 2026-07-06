@@ -40,6 +40,17 @@ flowchart LR
 
 当前 demo 在 `services/agent` 中实现 CLI 版本，部署形态可以是命令行、HTTP 服务或消息机器人，不绑定前端页面。
 
+## 大模型配置
+
+默认大模型提供方为 DeepSeek，通过 OpenAI-compatible chat completions 接口调用：
+
+- `LLM_PROVIDER=deepseek`
+- `DEEPSEEK_API_KEY`
+- `DEEPSEEK_BASE_URL=https://api.deepseek.com`
+- `DEEPSEEK_MODEL=deepseek-chat`
+
+真实 key 只保存在本地 `.env`，`.env.example` 仅保留占位符。当前 demo 在 DeepSeek 调用失败或未配置 key 时，会回退到本地规则化 Thought，保证离线环境仍能运行。
+
 ## MCP 工具
 
 Go MCP server 预留四个工具端点：

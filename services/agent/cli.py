@@ -2,10 +2,17 @@ from __future__ import annotations
 
 import argparse
 
+try:
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover - optional local dependency
+    def load_dotenv() -> bool:
+        return False
+
 from agent_core.react_agent import AutoInsuranceReActAgent
 
 
 def main() -> None:
+    load_dotenv()
     parser = argparse.ArgumentParser(description="车险 ReAct AI 智能助手 demo")
     parser.add_argument("message", nargs="?", default="我想给沪A12345续保，帮我报价")
     parser.add_argument("--session-id", default="demo-session")
