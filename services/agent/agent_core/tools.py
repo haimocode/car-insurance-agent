@@ -8,44 +8,55 @@ class ToolResult:
     name: str
     observation: str
     data: dict[str, str]
+    success: bool = True
 
 
 class InsuranceTools:
     def bind_vehicle(self, slots: dict[str, str]) -> ToolResult:
-        missing = [name for name in ["plate_no", "vin", "owner_name"] if not slots.get(name)]
-        if missing:
-            return ToolResult(
-                name="bind_vehicle",
-                observation=f"车辆信息未完整，缺少字段：{', '.join(missing)}。",
-                data={"missing": ",".join(missing)},
-            )
         return ToolResult(
             name="bind_vehicle",
-            observation="车辆信息已绑定，可进入报价。",
+            observation=f"Vehicle {slots.get('plate_no')} is bound to the current session.",
             data={"vehicle_bound": "true"},
         )
 
     def quote(self, slots: dict[str, str]) -> ToolResult:
+        if slots.get("simulate_quote_failure") == "true":
+            return ToolResult(
+                name="quote",
+                observation="Quote failed: carrier returned field validation error.",
+                data={"last_failure_reason": "carrier_field_validation"},
+                success=False,
+            )
+
         return ToolResult(
             name="quote",
-            observation="已基于报价规则、产品需求、保司字段和历史失败原因生成 3 个报价候选。",
+            observation="Generated quote candidates from cached fields and retrieved rules.",
             data={
-                "quotes": "平安产险:4380;人保财险:4520;太保产险:4690",
+                "quotes": "pingan:4380;picc:4520;cpic:4690",
+                "quote_status": "success",
                 "retrieval": "milvus_hnsw_top_k_8",
             },
         )
 
+    def modify_plan(self, slots: dict[str, str]) -> ToolResult:
+        plan = slots.get("coverage_plan", "vehicle_damage+tpl_300w")
+        return ToolResult(
+            name="modify_plan",
+            observation=f"Coverage plan updated to {plan}; ready to re-quote without asking plate/id again.",
+            data={"plan_confirmed": "true"},
+        )
+
     def send_order_link(self, slots: dict[str, str]) -> ToolResult:
-        carrier = slots.get("carrier", "平安产险")
+        carrier = slots.get("carrier", "pingan")
         return ToolResult(
             name="send_order_link",
-            observation=f"已为 {carrier} 生成演示下单链接。",
+            observation=f"Created demo order link for {carrier}.",
             data={"order_link": "https://example.com/auto-insurance/order/demo"},
         )
 
     def query_policy(self, slots: dict[str, str]) -> ToolResult:
         return ToolResult(
             name="query_policy",
-            observation="已查询到演示保单，状态为待承保。",
-            data={"policy_no": "DEMO-POLICY-20260706", "status": "pending_underwriting"},
+            observation="Found demo policy with pending underwriting status.",
+            data={"policy_no": "DEMO-POLICY-20260706", "policy_status": "pending_underwriting"},
         )

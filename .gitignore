@@ -6,6 +6,7 @@ frontend/dist/
 frontend/node_modules/
 .env
 .env.local
+.agent-state/
 *.log
 *.tsbuildinfo
 __pycache__/
