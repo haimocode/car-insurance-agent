@@ -2,8 +2,6 @@ $codexRoot = Join-Path $env:USERPROFILE ".cache\codex-runtimes\codex-primary-run
 
 $tools = @(
   @{ Name = "Git"; Command = "git"; Fallback = Join-Path $codexRoot "native\git\cmd\git.exe" },
-  @{ Name = "Node.js"; Command = "node"; Fallback = Join-Path $codexRoot "node\bin\node.exe" },
-  @{ Name = "pnpm"; Command = "pnpm"; Fallback = Join-Path $codexRoot "bin\pnpm.cmd" },
   @{ Name = "Go"; Command = "go"; Fallback = "" },
   @{ Name = "Docker"; Command = "docker"; Fallback = "" },
   @{ Name = "Python"; Command = "python"; Fallback = Join-Path $codexRoot "python\python.exe" }

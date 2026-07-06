@@ -2,7 +2,9 @@
 
 ## 目标
 
-构建一个车险业务 agent demo，覆盖“完善信息绑定车辆、报价、发送下单链接、查保单”四个核心流程。当前阶段只完成项目骨架、工具环境配置、MCP server 雏形、知识向量化方案和文档。
+构建一个基于 ReAct（Reason + Act）范式的车险业务 agent demo，覆盖“完善信息绑定车辆、报价、发送下单链接、查保单”四个核心流程。当前阶段只完成项目骨架、工具环境配置、MCP server 雏形、知识向量化方案和文档。
+
+本文中的 ReAct 指 agent 的推理-行动循环，不指 React 前端框架。
 
 ## 功能边界
 
@@ -15,16 +17,28 @@
 
 ```mermaid
 flowchart LR
-  User["用户"] --> React["React Agent Demo"]
-  React --> Redis["Redis 会话 State"]
-  React --> MCP["Go MCP Server"]
+  User["用户/命令行/服务入口"] --> Agent["ReAct Agent Core"]
+  Agent --> Redis["Redis 会话 State"]
+  Agent --> MCP["Go MCP Server"]
+  Agent --> Intent["意图识别"]
+  Agent --> Planner["Thought / Action / Observation"]
   MCP --> Carrier["保司/中台接口"]
-  MCP --> Intent["意图识别"]
   MCP --> OCR["OCR 服务"]
   MCP --> RAG["RAG 检索服务"]
   RAG --> Embed["sentence-transformers / BGE-M3"]
   RAG --> Milvus["Milvus HNSW 向量库"]
 ```
+
+## ReAct 循环
+
+每轮用户输入按照以下结构运行：
+
+1. Thought：分析用户目标、当前意图、缺失槽位和可用上下文。
+2. Action：选择业务工具，例如 `bind_vehicle`、`quote`、`send_order_link`、`query_policy`。
+3. Observation：记录工具返回结果，写入 Redis 会话 state。
+4. Final：形成面向用户的回复或进入下一轮澄清。
+
+当前 demo 在 `services/agent` 中实现 CLI 版本，部署形态可以是命令行、HTTP 服务或消息机器人，不绑定前端页面。
 
 ## MCP 工具
 
@@ -82,7 +96,7 @@ HNSW 参数建议从 `M=16`、`efConstruction=200`、在线 `ef=64` 开始压测
 - MinIO
 - Attu
 
-React、Go MCP server 和 Python RAG/OCR 服务在本机开发环境运行。
+ReAct agent CLI、Go MCP server 和 Python RAG/OCR 服务在本机开发环境运行。
 
 ## 后续实现计划
 

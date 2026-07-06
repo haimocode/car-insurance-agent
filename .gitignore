@@ -2,6 +2,8 @@ node_modules/
 .pnpm-store/
 dist/
 .vite/
+frontend/dist/
+frontend/node_modules/
 .env
 .env.local
 *.log

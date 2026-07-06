@@ -1,9 +1,10 @@
 # 车险 AI 智能助手
 
-基于 React + Go MCP server 的车险 agent 应用 demo。当前阶段完成项目骨架、工具环境配置、设计文档和 README；业务功能为可演示 stub，尚未对接真实保司接口。
+基于 ReAct（Reason + Act）范式的车险 agent 应用 demo。这里的 ReAct 指 agent 推理-行动循环，不是 React 前端框架。当前阶段完成项目骨架、工具环境配置、MCP server 雏形、设计文档和 README；业务功能为可演示 stub，尚未对接真实保司接口。
 
 ## 功能范围
 
+- ReAct 推理-行动循环
 - 完善信息绑定车辆
 - 报价
 - 发送下单链接
@@ -18,11 +19,11 @@
 
 ```text
 .
-├─ frontend/          # React agent demo
-├─ mcp-server/        # Go MCP server demo stub
 ├─ services/
+│  ├─ agent/          # ReAct agent CLI demo
 │  ├─ rag/            # chunk、embedding、Milvus 入库脚手架
 │  └─ ocr/            # OCR 脚手架
+├─ mcp-server/        # Go MCP server demo stub
 ├─ docs/design.md     # 设计文档
 ├─ docker-compose.yml # Redis / Milvus / MinIO / etcd / Attu
 └─ scripts/           # 环境检查脚本
@@ -31,8 +32,6 @@
 ## 环境要求
 
 - Git
-- Node.js 20+
-- pnpm
 - Go 1.22+
 - Python 3.11+
 - Docker Desktop
@@ -40,7 +39,7 @@
 检查本机环境：
 
 ```powershell
-pnpm check:env
+powershell -ExecutionPolicy Bypass -File scripts\check-env.ps1
 ```
 
 ## 启动基础设施
@@ -56,14 +55,13 @@ docker compose up -d
 - Attu: `http://localhost:3001`
 - MinIO Console: `http://localhost:9001`
 
-## 启动前端
+## 运行 ReAct Agent Demo
 
 ```powershell
-pnpm --dir frontend install
-pnpm dev
+powershell -ExecutionPolicy Bypass -File scripts\run-agent.ps1 "我想给沪A12345续保，帮我报价"
 ```
 
-访问 `http://localhost:5173`。
+输出会展示 ReAct 的 `Thought / Action / Observation` 过程。
 
 ## 启动 MCP Server
 
@@ -91,6 +89,7 @@ curl http://localhost:8080/healthz
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+pip install -r services/agent/requirements.txt
 pip install -r services/rag/requirements.txt
 pip install -r services/ocr/requirements.txt
 ```
@@ -119,7 +118,7 @@ Copy-Item .env.example .env
 
 已完成：
 
-- React demo 页面
+- ReAct agent CLI demo
 - Go MCP server stub
 - Redis/Milvus Docker Compose 配置
 - BGE-M3/Milvus 入库脚手架
