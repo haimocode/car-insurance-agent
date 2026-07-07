@@ -23,8 +23,9 @@ func main() {
 	mux.HandleFunc("/healthz", healthz)
 	mux.HandleFunc("/mcp/tools/bind-vehicle", stubTool("bind_vehicle"))
 	mux.HandleFunc("/mcp/tools/quote", stubTool("quote"))
-	mux.HandleFunc("/mcp/tools/send-order-link", stubTool("send_order_link"))
 	mux.HandleFunc("/mcp/tools/query-policy", stubTool("query_policy"))
+	mux.HandleFunc("/mcp/tools/ocr", stubTool("ocr"))
+	mux.HandleFunc("/mcp/tools/create-order-link", stubTool("create_order_link"))
 
 	server := &http.Server{
 		Addr:              ":8080",

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from .intents import classify_intent
 from .state import ConversationNode, SessionState, StateStore
-from .tools import InsuranceTools, ToolResult
+from .tools import InsuranceTools, ToolCall, ToolResult
 
 
 FIELD_LABELS = {
@@ -14,6 +14,7 @@ FIELD_LABELS = {
     "owner_name": "车主姓名",
     "id_no": "证件号",
     "coverage_plan": "保障方案",
+    "image_path": "影像路径",
 }
 
 NODE_REQUIRED_FIELDS = {
@@ -46,7 +47,7 @@ class AutoInsuranceReActAgent:
         state.last_intent = intent.name
         node = self._decide_node(intent.name, state)
         state.node = node.value
-        missing = self._missing_fields(node, state)
+        missing = self._missing_fields(node, state, intent.name)
         state.missing_fields = missing
 
         steps = [
@@ -61,7 +62,7 @@ class AutoInsuranceReActAgent:
         ]
 
         if missing:
-            question = self._build_follow_up(node, missing)
+            question = self._build_follow_up(node, missing, intent.name)
             steps.append(
                 ReActStep(
                     thought="Required fields are still missing; ask only for the missing fields.",
@@ -70,16 +71,25 @@ class AutoInsuranceReActAgent:
                 )
             )
         else:
-            tool_result = self._act(node, intent.name, state)
+            tool_call = self._build_tool_call(node, intent.name, state)
             steps.append(
                 ReActStep(
-                    thought="All required fields for this node are available; call the business tool.",
+                    thought="Build a local function-calling request for the selected business tool.",
+                    action=f"tool_call:{tool_call.name}",
+                    observation=f"arguments={tool_call.arguments}",
+                )
+            )
+
+            tool_result = self.tools.call(tool_call, state.slots)
+            steps.append(
+                ReActStep(
+                    thought="Execute the function call and store returned business fields.",
                     action=tool_result.name,
                     observation=tool_result.observation,
                 )
             )
             state.remember(tool_result.data)
-            if not tool_result.success:
+            if not tool_result.success and tool_result.name == "quote":
                 state.node = ConversationNode.QUOTE_FAILED.value
 
         state.trace.extend(
@@ -92,53 +102,70 @@ class AutoInsuranceReActAgent:
     def _decide_node(self, intent: str, state: SessionState) -> ConversationNode:
         if intent == "query_policy":
             return ConversationNode.POLICY_QUERY
-        if intent == "plan_change":
-            return ConversationNode.PLAN_CHANGE
+        if intent == "ocr":
+            return ConversationNode.UNBOUND_VEHICLE
         if state.slots.get("last_failure_reason") or state.slots.get("simulate_quote_failure") == "true":
             return ConversationNode.QUOTE_FAILED
+        if intent == "send_order_link":
+            return ConversationNode.PLAN_CHANGE
         if not state.slots.get("vehicle_bound"):
             return ConversationNode.UNBOUND_VEHICLE
-        if self._missing_fields(ConversationNode.INCOMPLETE_PROFILE, state):
+        if self._missing_fields(ConversationNode.INCOMPLETE_PROFILE, state, intent):
             return ConversationNode.INCOMPLETE_PROFILE
-        return ConversationNode.PLAN_CHANGE if intent == "send_order_link" else ConversationNode.INCOMPLETE_PROFILE
+        return ConversationNode.INCOMPLETE_PROFILE
 
-    def _act(self, node: ConversationNode, intent: str, state: SessionState) -> ToolResult:
+    def _build_tool_call(self, node: ConversationNode, intent: str, state: SessionState) -> ToolCall:
+        arguments = dict(state.slots)
+        if intent == "ocr":
+            return ToolCall("ocr", arguments)
         if node == ConversationNode.UNBOUND_VEHICLE:
-            return self.tools.bind_vehicle(state.slots)
-        if node == ConversationNode.PLAN_CHANGE:
-            return self.tools.modify_plan(state.slots)
+            return ToolCall("bind_vehicle", arguments)
         if node == ConversationNode.POLICY_QUERY:
-            return self.tools.query_policy(state.slots)
+            return ToolCall("query_policy", arguments)
         if intent == "send_order_link":
-            return self.tools.send_order_link(state.slots)
-        return self.tools.quote(state.slots)
+            return ToolCall("create_order_link", arguments)
+        return ToolCall("quote", arguments)
 
     @staticmethod
-    def _missing_fields(node: ConversationNode, state: SessionState) -> list[str]:
+    def _missing_fields(node: ConversationNode, state: SessionState, intent: str) -> list[str]:
+        if intent == "ocr":
+            return [] if state.slots.get("image_path") else ["image_path"]
+        if intent == "send_order_link":
+            return [] if state.slots.get("quote_id") or state.slots.get("quote_status") == "success" else ["coverage_plan"]
         return [field for field in NODE_REQUIRED_FIELDS[node] if not state.slots.get(field)]
 
     @staticmethod
-    def _build_follow_up(node: ConversationNode, missing: list[str]) -> str:
+    def _build_follow_up(node: ConversationNode, missing: list[str], intent: str) -> str:
         labels = "、".join(FIELD_LABELS[field] for field in missing)
+        if intent == "ocr":
+            return f"请提供需要 OCR 识别的{labels}。"
         prompts = {
             ConversationNode.UNBOUND_VEHICLE: "还没有完成绑车，请补充：",
             ConversationNode.INCOMPLETE_PROFILE: "资料还不完整，请补充：",
-            ConversationNode.PLAN_CHANGE: "要修改方案，请告诉我新的：",
+            ConversationNode.PLAN_CHANGE: "要继续生成投保链接，请先确认：",
             ConversationNode.QUOTE_FAILED: "上次报价失败，需要补齐或确认：",
             ConversationNode.POLICY_QUERY: "查保单需要补充：",
         }
-        return f"{prompts[node]}{labels}。已保存的信息不会重复询问。"
+        return f"{prompts[node]}{labels}。已保存的信息不会重复追问。"
 
     @staticmethod
     def _extract_slots(user_input: str) -> dict[str, str]:
         slots: dict[str, str] = {}
         normalized = user_input.upper()
 
+        image_match = re.search(r"(?:image|file|path)[:=]\s*([^\s]+)", user_input, re.I)
+        if image_match:
+            slots["image_path"] = image_match.group(1)
+        elif any(word in user_input.lower() for word in ["ocr", "image", "photo", "scan"]) or any(
+            word in user_input for word in ["识别", "图片", "照片", "扫描", "上传"]
+        ):
+            slots["image_path"] = "demo-driving-license.jpg"
+
         plate_match = re.search(r"[\u4e00-\u9fa5][A-Z][A-Z0-9]{5}", normalized)
         if plate_match:
             slots["plate_no"] = plate_match.group(0)
         else:
-            ascii_plate_match = re.search(r"\b(?:PLATE\s*)?([A-Z]{1,3}-?[A-Z0-9]{5,8})\b", normalized)
+            ascii_plate_match = re.search(r"\bPLATE[:=\s]+([A-Z]{1,3}-?[A-Z0-9]{5,8})\b", normalized)
             if ascii_plate_match:
                 slots["plate_no"] = ascii_plate_match.group(1)
 
@@ -154,11 +181,17 @@ class AutoInsuranceReActAgent:
         if owner_match:
             slots["owner_name"] = owner_match.group(1)
         else:
-            owner_match = re.search(r"\b(?:owner|name)[:=]?\s*([A-Za-z][A-Za-z\s]{1,30})", user_input, re.I)
+            owner_match = re.search(
+                r"\b(?:owner|name)[:=]?\s*([A-Za-z][A-Za-z\s]{1,30}?)(?=\s+(?:id|vin|tpl|quote|policy|order)\b|$)",
+                user_input,
+                re.I,
+            )
             if owner_match:
                 slots["owner_name"] = owner_match.group(1).strip()
 
-        if any(word in user_input for word in ["三者", "300万", "300 万", "300w", "tpl_300w"]):
+        if any(word in user_input.lower() for word in ["tpl_300w", "300w"]) or any(
+            word in user_input for word in ["三者", "300万", "300 万"]
+        ):
             slots["coverage_plan"] = "vehicle_damage+tpl_300w"
         elif any(word in user_input for word in ["基础", "最低", "交强"]):
             slots["coverage_plan"] = "basic"
@@ -172,5 +205,9 @@ class AutoInsuranceReActAgent:
 
         if "报价失败" in user_input or "失败" in user_input:
             slots["simulate_quote_failure"] = "true"
+
+        quote_match = re.search(r"\bQUOTE-[A-Z0-9-]+\b", normalized)
+        if quote_match:
+            slots["quote_id"] = quote_match.group(0)
 
         return slots

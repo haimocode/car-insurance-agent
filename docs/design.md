@@ -65,12 +65,13 @@ agent 每轮先从 Redis 读取 `SessionState`，再把本轮输入抽取到的�
 
 ## MCP 工具
 
-Go MCP server 预留工具端点：
+Go MCP server 预留 5 类业务工具端点，与本地 function calling 的 tool 名称保持一致：
 
 - `bind_vehicle`
 - `quote`
-- `send_order_link`
 - `query_policy`
+- `ocr`
+- `create_order_link`
 
 当前实现是 HTTP demo stub，后续可替换为正式 MCP SDK transport，并接入保司/中台接口。
 
