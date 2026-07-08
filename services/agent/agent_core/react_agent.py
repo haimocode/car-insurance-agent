@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 
 from .intents import classify_intent
-from .state import ConversationNode, SessionState, StateStore
+from .state import ConversationNode, SessionState, StateStore, UserStore
 from .tools import InsuranceTools, ToolCall, ToolResult
 
 
@@ -34,12 +34,21 @@ class ReActStep:
 
 
 class AutoInsuranceReActAgent:
-    def __init__(self, store: StateStore | None = None, tools: InsuranceTools | None = None) -> None:
+    def __init__(
+        self,
+        store: StateStore | None = None,
+        tools: InsuranceTools | None = None,
+        user_store: UserStore | None = None,
+    ) -> None:
         self.store = store or StateStore()
         self.tools = tools or InsuranceTools()
+        self.user_store = user_store or UserStore()
 
-    def run(self, session_id: str, user_input: str) -> list[ReActStep]:
+    def run(self, session_id: str, user_input: str, user_id: str) -> list[ReActStep]:
+        user = self.user_store.load(user_id)
         state = self.store.load(session_id)
+        state.user_id = user_id
+        state.remember(user.slots)
         remembered_before = sorted(state.slots)
         state.remember(self._extract_slots(user_input))
 
@@ -57,7 +66,10 @@ class AutoInsuranceReActAgent:
                     f"{', '.join(remembered_before) or 'previous fields'}."
                 ),
                 action="intent_recognition",
-                observation=f"node={state.node}, confidence={intent.confidence:.2f}, state_backend={self.store.backend}",
+                observation=(
+                    f"node={state.node}, confidence={intent.confidence:.2f}, "
+                    f"user_id={user_id}, state_backend={self.store.backend}, user_backend={self.user_store.backend}"
+                ),
             )
         ]
 
@@ -97,6 +109,8 @@ class AutoInsuranceReActAgent:
             for step in steps
         )
         self.store.save(state)
+        user.remember(state.slots)
+        self.user_store.save(user)
         return steps
 
     def _decide_node(self, intent: str, state: SessionState) -> ConversationNode:
