@@ -1,4 +1,4 @@
 interface:
   display_name: "Interview Design Review"
-  short_description: "面试项目开发时强制进行子 agent 方案评审并沉淀问题文档"
-  default_prompt: "Use this skill whenever working on the car-insurance-agent interview project to run an independent design-review subagent and update the interview questions document."
+  short_description: "Require 5.6 planning approval and 5.5 review/execution"
+  default_prompt: "Use this skill for car-insurance-agent changes: create a plan with gpt-5.6-sol, wait for explicit user approval, review it with gpt-5.5, execute it with a separate gpt-5.5 worker, validate, and update the interview document."

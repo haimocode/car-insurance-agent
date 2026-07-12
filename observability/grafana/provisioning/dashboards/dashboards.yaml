@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: car-insurance-agent
+    folder: Car Insurance Agent
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

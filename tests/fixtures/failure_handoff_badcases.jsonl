@@ -1,0 +1,6 @@
+{"case_id":"missing_input","category":"missing_field","expected_status":"need_user_input","expected_action":"ask_user","pii_redacted":true,"dataset_version":"0.1.0"}
+{"case_id":"ocr_confirm","category":"ocr_confirmation","expected_status":"need_user_confirm","expected_action":"ask_user","pii_redacted":true,"dataset_version":"0.1.0"}
+{"case_id":"amount_repair","category":"plan_repair","expected_status":"auto_repairable","expected_action":"repair_plan","pii_redacted":true,"dataset_version":"0.1.0"}
+{"case_id":"system_retry","category":"retryable_failure","expected_status":"quote_retryable_failed","expected_action":"retry_quote","pii_redacted":true,"dataset_version":"0.1.0"}
+{"case_id":"fatal_handoff","category":"manual_fallback","expected_status":"quote_failed_final","expected_action":"transfer_manual","pii_redacted":true,"dataset_version":"0.1.0"}
+{"case_id":"quote_success","category":"order_guidance","expected_status":"success","expected_action":"guide_to_order","pii_redacted":true,"dataset_version":"0.1.0"}

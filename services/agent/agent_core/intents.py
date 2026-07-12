@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .observability import observe_node
+
 
 @dataclass(frozen=True)
 class IntentResult:
@@ -20,6 +22,11 @@ INTENT_KEYWORDS = {
 
 
 def classify_intent(user_input: str) -> IntentResult:
+    with observe_node("intent_recognition"):
+        return _classify_intent(user_input)
+
+
+def _classify_intent(user_input: str) -> IntentResult:
     normalized = user_input.lower()
     scores = {
         intent: sum(1 for keyword in keywords if keyword.lower() in normalized or keyword in user_input)

@@ -1,0 +1,10 @@
+{"case_id":"missing_area","missing_fields":["carInfo.areaCode"]}
+{"case_id":"missing_plate","missing_fields":["carInfo.licenceNo"]}
+{"case_id":"missing_vin","missing_fields":["carInfo.vin"]}
+{"case_id":"missing_owner","missing_fields":["stakeholderList.name"]}
+{"case_id":"missing_credential","missing_fields":["stakeholderList.credentialNo"]}
+{"case_id":"missing_risks","missing_fields":["riskList"]}
+{"case_id":"missing_stakeholders","missing_fields":["stakeholderList"]}
+{"case_id":"missing_vehicle_pair","missing_fields":["carInfo.licenceNo","carInfo.vin"]}
+{"case_id":"missing_identity_pair","missing_fields":["stakeholderList.name","stakeholderList.credentialNo"]}
+{"case_id":"missing_area_and_risks","missing_fields":["carInfo.areaCode","riskList"]}

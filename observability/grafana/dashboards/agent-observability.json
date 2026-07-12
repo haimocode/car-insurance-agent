@@ -1,0 +1,17 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "panels": [
+    {"type":"timeseries","title":"Six Node P95 Latency","targets":[{"expr":"histogram_quantile(0.95, sum by (le, node) (rate(car_insurance_car_insurance_agent_node_duration_seconds_bucket[5m])))","legendFormat":"{{node}}"}],"gridPos":{"h":8,"w":12,"x":0,"y":0}},
+    {"type":"timeseries","title":"Retrieval + Rerank P95 and 300ms SLO","targets":[{"expr":"histogram_quantile(0.95, sum by (le) (rate(car_insurance_car_insurance_agent_node_duration_seconds_bucket{node=\"retrieval_rerank\"}[5m])))","legendFormat":"p95"},{"expr":"vector(0.3)","legendFormat":"SLO 300ms"}],"gridPos":{"h":8,"w":12,"x":12,"y":0}},
+    {"type":"timeseries","title":"Node Calls and Errors","targets":[{"expr":"sum by (node, outcome) (rate(car_insurance_car_insurance_agent_node_calls_total[5m]))","legendFormat":"{{node}} {{outcome}}"}],"gridPos":{"h":8,"w":12,"x":0,"y":8}},
+    {"type":"timeseries","title":"Quote Funnel","targets":[{"expr":"sum by (outcome) (increase(car_insurance_car_insurance_agent_node_calls_total{node=~\"tool_call|ocr_validation|quote_response\"}[15m]))","legendFormat":"{{outcome}}"}],"gridPos":{"h":8,"w":12,"x":12,"y":8}}
+  ],
+  "schemaVersion": 41,
+  "tags": ["agent", "otel", "car-insurance"],
+  "templating": {"list": []},
+  "time": {"from":"now-1h","to":"now"},
+  "title": "Car Insurance Agent Observability",
+  "uid": "car-insurance-agent-otel",
+  "version": 1
+}

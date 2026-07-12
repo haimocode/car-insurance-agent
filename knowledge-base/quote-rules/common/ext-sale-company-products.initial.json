@@ -1,0 +1,215 @@
+{
+  "metadata": {
+    "title": "搭售产品初步配置",
+    "knowledge_type": "quote_rule",
+    "business_type": "quote",
+    "carrier": "common",
+    "field_name": "extSaleList",
+    "source": "user-provided company_product config",
+    "version": "0.1.0",
+    "status": "draft",
+    "sensitivity": "non_personal",
+    "effective_from": "2026-07-12"
+  },
+  "rules": {
+    "selection_key": "company_code",
+    "request_mapping": {
+      "company_code": "companyId",
+      "product_code": "requestData.extSaleList[].productCode",
+      "combo_code": "requestData.extSaleList[].comboCode",
+      "plan_code": "sales middle platform plan code, such as P01"
+    },
+    "validation_order": [
+      "Find company_product by company_code.",
+      "Validate request productCode equals product_code.",
+      "Map selected plan_code to comboCode through plan_code_map.",
+      "If seat_count exists, validate vehicle seat count is supported.",
+      "If any validation fails, quote without ext sale or ask user to change plan."
+    ]
+  },
+  "company_product": [
+    {
+      "company_code": "WBMK1000000",
+      "product_code": "PA2H",
+      "plan_code_map": {
+        "P01": "PA2H01",
+        "P02": "PA2H02",
+        "P03": "PA2H03",
+        "P04": "PA2H04",
+        "P05": "PA2H05"
+      },
+      "seat_count": [4, 5, 6, 7],
+      "notes": "Sample quote request used PA2F/PA3F06, which does not match this company configuration."
+    },
+    {
+      "company_code": "WBDD1000000",
+      "product_code": "PA2K",
+      "plan_code_map": {
+        "P01": "PA2K01",
+        "P02": "PA2K02",
+        "P03": "PA2K03",
+        "P04": "PA2K04",
+        "P05": "PA2K05",
+        "P06": "PA2K06"
+      },
+      "seat_count": [4, 5, 6, 7]
+    },
+    {
+      "company_code": "WBAS1000000",
+      "product_code": "PA2Y",
+      "plan_code_map": {
+        "P01": "PA2Y01",
+        "P02": "PA2Y02",
+        "P03": "PA2Y03",
+        "P04": "PA2Y04",
+        "P05": "PA2Y05",
+        "P06": "PA2Y06"
+      }
+    },
+    {
+      "company_code": "ZAPA1000000",
+      "product_code": "PA2K",
+      "plan_code_map": {
+        "P01": "PA2K01",
+        "P02": "PA2K02",
+        "P03": "PA2K03",
+        "P04": "PA2K04",
+        "P05": "PA2K05",
+        "P06": "PA2K06"
+      }
+    },
+    {
+      "company_code": "CPIC1000000",
+      "product_code": "PA2H",
+      "plan_code_map": {
+        "P01": "PA2H01",
+        "P02": "PA2H02",
+        "P03": "PA2H03",
+        "P04": "PA2H04",
+        "P05": "PA2H05",
+        "P06": "PA2H06"
+      }
+    },
+    {
+      "company_code": "CCIC1000000",
+      "product_code": "PA2J",
+      "plan_code_map": {
+        "P01": "PA2J01",
+        "P02": "PA2J02",
+        "P03": "PA2J03",
+        "P04": "PA2J04",
+        "P05": "PA2J05",
+        "P06": "PA2J06"
+      }
+    },
+    {
+      "company_code": "PAIC1000000",
+      "product_code": "PA2M",
+      "plan_code_map": {
+        "P01": "PA2M01",
+        "P02": "PA2M02",
+        "P03": "PA2M03",
+        "P04": "PA2M04",
+        "P05": "PA2M05",
+        "P06": "PA2M06"
+      }
+    },
+    {
+      "company_code": "PICC1000000",
+      "product_code": "PA2N",
+      "plan_code_map": {
+        "P01": "PA2N01",
+        "P02": "PA2N02",
+        "P03": "PA2N03",
+        "P04": "PA2N04",
+        "P05": "PA2N05",
+        "P06": "PA2N06"
+      }
+    },
+    {
+      "company_code": "TPIC1000000",
+      "product_code": "PA2Q",
+      "plan_code_map": {
+        "P01": "PA2Q01",
+        "P02": "PA2Q02",
+        "P03": "PA2Q03",
+        "P04": "PA2Q04",
+        "P05": "PA2Q05",
+        "P06": "PA2Q06"
+      }
+    },
+    {
+      "company_code": "YGBX1000000",
+      "product_code": "PA2P",
+      "plan_code_map": {
+        "P01": "PA2P01",
+        "P02": "PA2P02",
+        "P03": "PA2P03",
+        "P04": "PA2P04",
+        "P05": "PA2P05",
+        "P06": "PA2P06"
+      },
+      "seat_count": [4, 5, 6, 7, 8]
+    },
+    {
+      "company_code": "CICP1000000",
+      "product_code": "PA2Z",
+      "plan_code_map": {
+        "P01": "PA2Z01",
+        "P02": "PA2Z02",
+        "P03": "PA2Z03",
+        "P04": "PA2Z04",
+        "P05": "PA2Z05",
+        "P06": "PA2Z06"
+      }
+    },
+    {
+      "company_code": "SXCX1000000",
+      "product_code": "PA2S",
+      "plan_code_map": {
+        "P01": "PA2S01",
+        "P02": "PA2S02",
+        "P03": "PA2S03",
+        "P04": "PA2S04",
+        "P05": "PA2S05",
+        "P06": "PA2S06"
+      }
+    },
+    {
+      "company_code": "TPBX1000000",
+      "product_code": "PA2L",
+      "plan_code_map": {
+        "P01": "PA2L01",
+        "P02": "PA2L02",
+        "P03": "PA2L03",
+        "P04": "PA2L04",
+        "P05": "PA2L05",
+        "P06": "PA2L06"
+      }
+    },
+    {
+      "company_code": "GPIC1000000",
+      "product_code": "PA2Y",
+      "plan_code_map": {
+        "P01": "PA2Y01",
+        "P02": "PA2Y02",
+        "P03": "PA2Y03",
+        "P04": "PA2Y04",
+        "P05": "PA2Y05",
+        "P06": "PA2Y06"
+      }
+    },
+    {
+      "company_code": "TKCN1000000",
+      "product_code": "PA3F",
+      "plan_code_map": {
+        "P01": "PA3F01",
+        "P02": "PA3F02",
+        "P03": "PA3F03",
+        "P04": "PA3F04",
+        "P05": "PA3F05",
+        "P06": "PA3F06"
+      }
+    }
+  ]
+}

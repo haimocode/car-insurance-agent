@@ -24,7 +24,7 @@
 .
 ├─ services/
 │  ├─ agent/          # ReAct agent CLI demo + function calling tools
-│  ├─ rag/            # BGE-M3 embedding / Milvus 入库脚手架
+│  ├─ rag/            # BGE-M3 embedding / Milvus 入库与检索
 │  └─ ocr/            # OCR 脚手架
 ├─ mcp-server/        # Go MCP server demo stub
 ├─ docs/design.md     # 设计文档
@@ -77,6 +77,52 @@ pip install -r services/rag/requirements.txt
 pip install -r services/ocr/requirements.txt
 ```
 
+## 构建知识库向量
+
+先做只读校验，不写中间文件、不连接 Milvus：
+
+```powershell
+python services/rag/ingest.py --validate-only
+```
+
+生成可检查的切片 JSONL：
+
+```powershell
+python services/rag/ingest.py --output knowledge-base/generated/chunks.jsonl
+```
+
+启动 Milvus 后写入向量库。脚本会使用 `BAAI/bge-m3` 生成归一化向量，collection 默认为 `insurance_knowledge_chunks`，HNSW 默认参数为 `M=16`、`efConstruction=200`：
+
+```powershell
+python services/rag/ingest.py --write
+```
+
+在线检索采用 Milvus TopK 20 粗召回，再用 `BAAI/bge-reranker-v2-m3` 重排并保留 Top 5；可按 `business_type`、`carrier`、`field_name` 过滤，HNSW 在线 `ef=64`：
+
+```powershell
+python services/rag/search.py "交强险调高" --carrier WBMK1000000 --candidate-k 20 --top-k 5
+```
+
+命中的规则片段会交给 ReAct agent 判断字段硬约束和展示口径。对“交强险调高”这类歧义表达，Agent 必须先澄清用户是否想提高商业三者险额度，确认前不得套用默认方案或调用报价工具。
+
+报价工具执行前还会运行确定性 precheck，校验险种、保额、车船税和证件字段。OCR 低置信字段及姓名、证件号等敏感字段需要二次确认；错误按一次重试、人工降级或报价成功后的投保引导分支处理。
+
+## OpenTelemetry 可观测性
+
+Agent 使用 OpenTelemetry 记录 `intent_recognition`、`milvus_retrieval`、`rerank`、`tool_call`、`ocr_validation`、`quote_response` 六类业务节点，并额外记录端到端 `retrieval_rerank` SLO。指标通过 OTel Collector 导出给 Prometheus，Grafana 看板由仓库配置自动 provision。
+
+- Prometheus：`http://localhost:9090`
+- Grafana：`http://localhost:3002`，本地 demo 账号 `admin/admin`
+- Collector OTLP gRPC/HTTP：`4317/4318`
+
+启动后运行 Agent 会自动上报。暖机检索压测命令：
+
+```powershell
+python services/rag/benchmark.py --warmup 20 --runs 100 --candidate-k 20 --top-n 5
+```
+
+`300ms` SLO 统计包含 query embedding、Milvus search、结果转换和 rerank，冷启动模型加载单独观察。固定回放集同时校验缺字段 Recall 和失败承接业务分支覆盖率。
+
 ## 当前状态
 
 已完成：
@@ -86,7 +132,7 @@ pip install -r services/ocr/requirements.txt
 - Redis 不可用时的本地文件 state fallback
 - Go MCP server stub
 - Redis/Milvus Docker Compose 配置
-- BGE-M3/Milvus 入库脚手架
+- BGE-M3/Milvus 切片、入库和在线检索脚本
 - OCR 脚手架
 
 未完成：
@@ -94,4 +140,4 @@ pip install -r services/ocr/requirements.txt
 - 真实保司接口
 - 正式 MCP SDK transport
 - 真实 OCR 模型调用
-- 真实 embedding 入库和在线检索
+- Agent 报价工具接入真实 RAG 检索结果

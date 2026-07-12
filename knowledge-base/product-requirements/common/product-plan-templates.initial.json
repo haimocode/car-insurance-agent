@@ -1,0 +1,102 @@
+{
+  "metadata": {
+    "title": "车险产品方案模板",
+    "knowledge_type": "product_requirement",
+    "business_type": "quote",
+    "carrier": "common",
+    "field_name": "plan_template",
+    "source": "constructed demo product requirements",
+    "version": "0.1.0",
+    "status": "draft",
+    "sensitivity": "non_personal",
+    "effective_from": "2026-07-12"
+  },
+  "risk_code_notice": "DEMO_* codes are placeholders for demo knowledge and must not be sent to production carrier APIs.",
+  "templates": [
+    {
+      "template_code": "minimum_legal",
+      "name": "合规最低方案",
+      "user_need": "只要能上路或只买交强险",
+      "risk_codes": ["PCR04"],
+      "default_amounts": {},
+      "required_confirmations": ["areaCode", "effectiveTime"],
+      "explain": "价格低，但本车损失和多数第三方超额风险不覆盖。"
+    },
+    {
+      "template_code": "basic_liability",
+      "name": "基础责任方案",
+      "user_need": "价格敏感但接受基础商业险",
+      "risk_codes": ["PCR04", "DEMO_THIRD_PARTY"],
+      "default_amounts": {
+        "DEMO_THIRD_PARTY_KIND": 2000000
+      },
+      "required_confirmations": ["areaCode", "effectiveTime", "thirdPartyAmount"],
+      "explain": "补充第三方责任风险，不含本车损失。"
+    },
+    {
+      "template_code": "standard_family",
+      "name": "家庭常规方案",
+      "user_need": "普通家庭自用车的均衡保障",
+      "risk_codes": [
+        "PCR04",
+        "DEMO_CAR_DAMAGE",
+        "DEMO_THIRD_PARTY",
+        "DEMO_EXTRA_MEDICAL"
+      ],
+      "default_amounts": {
+        "DEMO_THIRD_PARTY_KIND": 3000000
+      },
+      "required_confirmations": ["areaCode", "effectiveTime", "vehicleUsage", "thirdPartyAmount"],
+      "explain": "兼顾本车损失和第三方责任。"
+    },
+    {
+      "template_code": "enhanced_city",
+      "name": "城市增强方案",
+      "user_need": "城市通勤或高风险偏好",
+      "risk_codes": [
+        "PCR04",
+        "DEMO_CAR_DAMAGE",
+        "DEMO_THIRD_PARTY",
+        "DEMO_EXTRA_MEDICAL"
+      ],
+      "default_amounts": {
+        "DEMO_THIRD_PARTY_KIND": 5000000
+      },
+      "required_confirmations": ["areaCode", "effectiveTime", "thirdPartyAmount"],
+      "explain": "提高第三方责任保障，不承诺更划算。"
+    },
+    {
+      "template_code": "family_travel",
+      "name": "家庭出行方案",
+      "user_need": "经常载人、节假日出行或长途",
+      "risk_codes": [
+        "PCR04",
+        "DEMO_CAR_DAMAGE",
+        "DEMO_THIRD_PARTY",
+        "DEMO_DRIVER_SEAT",
+        "DEMO_PASSENGER_SEAT",
+        "DEMO_EXTRA_MEDICAL",
+        "DEMO_HOLIDAY_DOUBLE",
+        "DEMO_ROAD_RESCUE"
+      ],
+      "default_amounts": {
+        "DEMO_THIRD_PARTY_KIND": 3000000,
+        "DEMO_DRIVER_SEAT_KIND": 10000,
+        "DEMO_PASSENGER_SEAT_KIND": 10000
+      },
+      "required_confirmations": ["areaCode", "effectiveTime", "seatCount", "thirdPartyAmount"],
+      "explain": "强化人员、第三方责任和出行服务。"
+    },
+    {
+      "template_code": "no_car_damage",
+      "name": "不含车损方案",
+      "user_need": "用户明确不要车损",
+      "risk_codes": ["PCR04", "DEMO_THIRD_PARTY", "DEMO_EXTRA_MEDICAL"],
+      "default_amounts": {
+        "DEMO_THIRD_PARTY_KIND": 3000000
+      },
+      "required_confirmations": ["areaCode", "effectiveTime", "noCarDamageConfirmed"],
+      "explain": "不含本车损失保障，需用户确认。"
+    }
+  ]
+}

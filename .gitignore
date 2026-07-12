@@ -13,4 +13,6 @@ __pycache__/
 .venv/
 data/milvus/
 data/redis/
+data/
 bin/
+knowledge-base/generated/
