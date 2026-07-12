@@ -174,3 +174,55 @@
 **面试官可能追问**
 - 问：文档语言规范和工程质量有什么关系？
   - 答：文档是工程协作和面试表达的一部分，统一语言可以减少理解偏差，提高复盘效率。
+
+### 2026-07-12 21:00 - 将面试评审 Skill 纳入项目目录
+
+**背景**
+- 需求：用户希望把当前用于面试项目的评审流程也放到项目目录中，并推送到远端仓库。
+- 涉及范围：`.codex/skills/interview-design-review/`、`docs/interview-design-review.md`。
+
+**设计决策**
+- 最终方案：把 `interview-design-review` skill 的项目副本放到 `.codex/skills/interview-design-review/`，继续把每次评审产物放在 `docs/interview-design-review.md`。
+- 为什么这样设计：`.codex/skills/...` 负责描述 Codex 应如何工作，`docs/...` 负责记录项目为什么这样设计。前者是流程规则，后者是项目知识沉淀。把 skill 放进项目后，仓库不仅保存代码结果，也保存生成这些评审记录的工作机制。
+
+**好处**
+- 项目可自描述：别人 clone 仓库后能看到评审流程，而不是只看到最终文档。
+- 可迁移：换机器或重新配置环境时，项目内仍保留 canonical copy。
+- 可追溯：流程规则和代码一起版本化，后续可以看到评审机制如何演进。
+- 更贴近面试目标：可以展示不仅实现了 agent demo，也设计了持续复盘架构取舍的机制。
+
+**备选方案对比**
+- 只放 `~/.codex/skills`：当前机器使用方便，但不随项目版本化，换环境容易丢，也不利于远端展示。
+- 只放 `docs`：能解释流程，但 Codex 不容易把它当作可执行工作约束。
+- 放在项目 `.codex/skills` 并保留本机安装副本：兼顾项目可追溯和本机可执行，是当前推荐方案。
+
+**风险与缓解**
+- 风险：Codex 是否自动加载项目内 `.codex/skills` 取决于运行环境。
+  - 缓解：项目内作为 canonical copy，本机 `~/.codex/skills` 作为运行时安装副本，必要时从项目复制同步。
+- 风险：`.codex` 目录可能被误认为个人配置。
+  - 缓解：只提交项目相关 skill，不提交 token、账号、本地缓存和敏感配置。
+- 风险：项目版和本机版可能漂移。
+  - 缓解：约定项目内版本为主，需要更新本机 skill 时从项目目录同步。
+
+**验证**
+- 执行：复制 `SKILL.md`、`agents/openai.yaml`、`references/interview-doc-template.md` 到 `.codex/skills/interview-design-review/`。
+- 结果：项目目录已包含完整 skill 副本。
+
+**子 agent 评审**
+- 评审者：Nietzsche，独立 explorer 子 agent。
+- 关键反馈：方案合理，推荐“项目内沉淀 + 本机安装使用”的组合；`.codex/skills/...` 放流程规则，`docs/...` 放评审结果，`~/.codex/skills/...` 保留为本机运行时安装位置。
+- 根据反馈做的调整：采用 `.codex/skills/interview-design-review/` 作为项目内 skill 位置，并保留本机 skill 不删除。
+
+**面试官可能问**
+- 问：为什么把 Codex skill 放进项目，而不是只放个人目录？
+  - 答：个人目录只适合本机运行，项目目录才是可版本化、可迁移、可展示的工程资产。放进项目后，评审机制本身也能被追溯和复用。
+- 问：`.codex/skills` 和 `docs/interview-design-review.md` 的边界是什么？
+  - 答：`.codex/skills` 是流程规则，规定 Codex 如何做评审；`docs` 是结果沉淀，记录每次设计取舍、验证和面试问答。
+- 问：这会不会污染项目？
+  - 答：不会。这里只提交和项目面试流程相关的 skill 文件，不提交本机密钥、缓存、`.env` 或运行数据。
+
+**面试官可能追问**
+- 问：如果换机器后 Codex 不自动读取项目内 skill 怎么办？
+  - 答：项目内版本作为 canonical copy，可以复制或安装到 `~/.codex/skills`；这样流程既可运行，也可随仓库保存。
+- 问：如何避免项目版和本机版不一致？
+  - 答：约定项目内 `.codex/skills` 为主版本，本机版只是运行时副本，更新时从项目同步。

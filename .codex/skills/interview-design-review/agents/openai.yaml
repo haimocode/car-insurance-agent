@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interview Design Review"
+  short_description: "面试项目开发时强制进行子 agent 方案评审并沉淀问题文档"
+  default_prompt: "Use this skill whenever working on the car-insurance-agent interview project to run an independent design-review subagent and update the interview questions document."
