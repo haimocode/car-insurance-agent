@@ -502,3 +502,397 @@
 **独立评审结论**
 
 - 评审认可“OTel 标准链路 + 六个手工业务边界 + 固定回放集”的设计，并强调性能目标必须由暖机真实压测证明。本次已完成观测闭环和覆盖率验收，对尚未完成的 300ms 性能验收保持明确边界。
+
+### 2026-07-13 - 完整意图识别与方案建议闭环
+
+**涉及范围**
+
+- `services/agent/agent_core/intents.py`
+- `services/agent/agent_core/llm.py`
+- `services/agent/agent_core/state.py`
+- `services/agent/agent_core/react_agent.py`
+- `.env.example`、`README.md`
+- `tests/test_intents.py`、`tests/evaluate_intents.py`、`tests/fixtures/intent_labeled.jsonl`
+
+**批准计划**
+
+- 引入 DeepSeek strict JSON 意图分类器，taxonomy 覆盖 `plan_advice`、`quote`、`bind_vehicle`、`ocr`、`query_policy`、`send_order_link`、`confirm`、`deny`、`out_of_scope`、`needs_clarification`。
+- 输出主意图、次级意图、置信度、白名单实体、是否需要确认、脱敏短原因和来源；模型只分类，不回答用户、不选择工具。
+- 加入确定性守门：确认/否认必须有 `pending_action`，高风险动作先确认，低置信、超时和非法 JSON 不得默认进入报价。
+- 将“买险怎么选”归为 `plan_advice`，只检索和给出 grounded advice，不追问车牌/VIN/证件号，不调用 quote/bind；用户确认正式报价后进入现有收集流程。
+- 保留 quote precheck 与交强险硬约束；默认使用 `llm` 模式，并提供 `shadow` 灰度观测与 `keyword_only` 快速回滚。
+
+**最终设计决策与原因**
+
+- `intents.py` 作为唯一分类入口：默认 `llm` 采用通过严格 schema、置信度和脱敏校验的 DeepSeek JSON；`shadow` 可灰度观测，`keyword_only` 可快速回滚。
+- `SessionState.pending_action` 记录待确认动作，ReAct 层消费 `confirm/deny`，无上下文确认只提示澄清，不触发工具。
+- `plan_advice` 在 ReAct 中独立提前返回：检索知识库、生成确定性建议、设置 `pending_action=formal_quote`，但不进入缺字段追问。
+- 交强险调高等硬约束仍在通用澄清前执行，避免意图不确定时绕过业务边界。
+
+**收益**
+
+- “我的车是油车，我想要购买车险，我应该怎么选择方案？”稳定识别为方案建议，不再误走报价。
+- 正式报价、下单链接等动作有确认闸门，降低误调用工具和误收集 PII 的风险。
+- DeepSeek 输出被限制为结构化分类结果，实体只允许低敏业务键，trace 和 prompt context 做最小化脱敏。
+- 有标注 JSONL 和离线 evaluator，可持续扩展 badcase。
+
+**备选方案**
+
+- 纯规则：可控但覆盖自然语言较弱，仍保留为 `keyword_only`。
+- 纯 LLM：表达能力强但 schema、低置信和超时风险高，不适合作为唯一业务闸门。
+- LLM 分类后直接执行工具：链路短，但不能满足车险报价前确认、precheck 和敏感字段保护要求。
+
+**风险与缓解**
+
+- 风险：DeepSeek JSON 格式或置信度异常。缓解：`complete_json` 失败返回 `None`，分类回退规则，且永不默认 `quote`。
+- 风险：用户短句“确认/不要”缺少上下文。缓解：必须存在 `pending_action` 才能转成业务动作。
+- 风险：方案建议被误当正式报价。缓解：`plan_advice` 不收集 PII、不调用工具，只在用户再次确认后进入报价流程。
+- 风险：模型抽取敏感实体。缓解：实体白名单和 PII key 过滤，原因字段做脱敏和长度限制。
+
+**验证**
+
+- `.\.venv\Scripts\python.exe -m py_compile services\agent\agent_core\intents.py services\agent\agent_core\llm.py services\agent\agent_core\state.py services\agent\agent_core\react_agent.py tests\test_intents.py tests\evaluate_intents.py` 通过。
+- `.\.venv\Scripts\python.exe -m unittest tests.test_intents tests.test_quote_validation tests.test_retrieval_constraints`：19 项通过。
+- `.\.venv\Scripts\python.exe tests\evaluate_intents.py`：8/8 命中，accuracy=`1.0`。
+- 真实 DeepSeek 分类验证：目标问句返回 `intent=plan_advice`、`confidence=0.95`、`source=model`。
+- 真实端到端验证：完成 Milvus TopK 召回与 rerank 后返回方案建议，未追问车牌/VIN，未调用绑车或报价工具。
+- `git diff --check` 通过，仅出现工作区 CRLF normalization warning。
+
+**面试官可能问**
+
+- 问：为什么 DeepSeek 只分类不回答？答：意图分类属于路由决策，回答和工具调用必须由 ReAct 与业务 guardrail 控制，避免模型把咨询直接升级为报价动作。
+- 问：为什么默认 `llm`，还保留 `shadow`？答：当前目标是使用完整模型承担线上意图识别；`shadow` 用于新版本灰度比对，异常时可切 `keyword_only`。
+- 问：为什么 `plan_advice` 不追问车牌和 VIN？答：方案建议是低风险咨询，只有正式报价才需要车辆和身份字段，过早收集会增加隐私风险和体验成本。
+- 问：确认为什么放在 state 而不是只看文本？答：短句必须依赖上下文，否则“可以”“不要”会在多轮对话中被误解释。
+
+**可能追问**
+
+- 如何把 shadow 模型结果记录为离线评估样本而不暴露 PII？
+- 如何扩展标注集并计算每个意图的 precision/recall？
+- 多意图请求如“先给建议再报价”如何拆成任务队列？
+- DeepSeek 与规则冲突时怎样设置报警和人工抽样审核？
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 已完成只读方案规划。
+- Review agent：独立 `gpt-5.5` 已完成只读评审。
+- Execution agent：独立 `gpt-5.5` 按批准计划完成实现，未回滚无关改动。
+- 本次执行吸收评审重点：默认真实 LLM 分类、确认上下文、严格 schema 失败安全回退、方案建议不收集 PII，以及保留 precheck/交强险硬约束。
+
+### 2026-07-13 - 方案建议 Grounded RAG 修复
+
+**涉及范围**
+
+- `services/agent/agent_core/intents.py`
+- `services/agent/agent_core/react_agent.py`
+- `.env.example`、`README.md`
+- `tests/test_intents.py`、`tests/test_plan_advice.py`、`tests/fixtures/intent_labeled.jsonl`
+
+**批准计划**
+
+- 增加受控 `energy_type` 实体并贯通意图、会话和方案生成，当前轮明确车型覆盖历史值。
+- 保持 Milvus TopK 20 与 rerank Top 5，将前三条有效片段正文、ID、来源和必要 metadata 交给 DeepSeek 生成严格 JSON 回答。
+- 将知识片段视为不可信证据，限制长度并校验 PII、内部编码、绝对承诺、能源语境和 citation。
+- 区分有证据但生成失败、无有效证据和检索异常三类降级；不调用报价/绑车工具，不收集 PII，继续使用正式报价确认闸门。
+- 补齐能源类型、状态覆盖、grounding、安全拦截、故障降级和真实 DeepSeek + Milvus 回放测试；知识已正确入库，本次不重新写 Milvus。
+
+**最终设计决策与原因**
+
+- `energy_type` 只允许 `fuel`、`new_energy`、`hybrid_unspecified`，模型遗漏时由确定性抽取补齐；插混、增程和未明确技术路线的混动保守归为待确认类型。
+- `plan_advice` 不再使用硬编码油车正文。生成 prompt 只包含脱敏当前问题、规范能源类型和最多三条受限证据，不携带 Redis 中的车牌、VIN、姓名或证件号。
+- DeepSeek 输出固定为 `answer/energy_type/citations`，citation 必须属于当前召回集合。程序统一追加来源、非正式报价声明、不收集 PII 和确认入口。
+- 意图识别保持 5 秒超时；grounded answer 使用独立 `ADVICE_LLM_TIMEOUT_SECONDS=15`。真实诊断证明 5 秒会触发安全 fallback，15 秒可返回合法 JSON。
+- 模型或校验失败时使用能源感知的确定性安全建议；无证据时明确不伪造个性化方案。现有 `pending_action=formal_quote` 和工具调用边界保持不变。
+
+**收益与备选方案**
+
+- 收益：召回片段正文真正影响回答，新能源问题不会再套用油车话术，并可追溯到具体 chunk。
+- 备选一：直接按 `energy_type` 读取结构化方案模板，稳定且低成本，但难以结合用户自然语言场景与多条证据。
+- 备选二：保留三套能源类型固定模板并只附 RAG 来源，改动小但仍属于挂来源，不能证明正文 grounded。
+- 当前方案保留 LLM 表达能力，同时以严格 schema、citation 和确定性降级控制风险。
+
+**风险与缓解**
+
+- 生成延迟和费用增加：意图与方案使用独立超时，检索或生成失败均可安全降级。
+- RAG prompt injection：片段按不可信 JSON 数据传入，过滤指令特征、PII，并限制单片与总长度。
+- 幻觉或越界承诺：拒绝伪造 citation、`DEMO_*`、敏感字段和“一定赔、保证承保、最便宜”等表达。
+- 能源类型歧义：混动、插混、增程不武断等同纯电；当前轮纠正覆盖历史状态。
+- 本地 BGE 冷启动仍较慢，且 PyMilvus ORM API 有 3.1 弃用警告；这两项不影响本次正确性，后续需独立优化。
+
+**验证**
+
+- 全量 `unittest discover`：31 项通过。
+- 离线意图回放：15/15 命中，accuracy=`1.0`。
+- 知识库 `--validate-only`：11 个文档、103 个 chunk、0 个超长片段、0 个 metadata 缺失、0 个 PII 告警。
+- 真实检索：新能源 FAQ 排名第一，rerank score=`0.9961`；新能源方案模板进入前五。
+- 真实 DeepSeek 诊断：5 秒返回空并安全降级；15 秒返回合法 grounded JSON，citation 全部来自输入证据。
+- 真实端到端回放：识别 `plan_advice`，完成 Milvus + rerank，回答结合“电车 + 城市通勤”，引用三个真实 chunk，未索要 PII，未调用报价或绑车工具。
+- `git diff --check` 通过，仅有 CRLF normalization warning。
+
+**面试官可能问与追问**
+
+- 问：为什么这次不重新入库？答：新能源规则已存在且真实召回排名第一，根因是回答层没有消费片段正文。
+- 问：如何证明不是给固定模板挂来源？答：生成输入包含当前问题和片段正文，输出 citation 必须属于当前召回集合，并用电车城市通勤真实回放验证场景差异。
+- 问：如何防止知识库 prompt injection？答：片段是不可信数据，进入 prompt 前做长度、PII 和指令特征过滤，模型输出再做严格 schema 与安全后置校验。
+- 问：为什么意图和回答使用不同超时？答：分类输出短且处于路由关键路径；grounded answer 输入更长，需要独立预算，二者失败都能确定性降级。
+- 追问：如何量化 citation faithfulness、回答 groundedness 和能源类型 precision/recall？如何把方案生成迁移到流式调用并保持后置校验？
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 完成只读规划，确认无需重新入库。
+- Review agent：独立 `gpt-5.5` 完成只读评审，补充实体枚举、引用集合校验和三类降级要求。
+- Execution agent：独立 `gpt-5.5` 完成主体实现与测试；主 agent 审查后补充当前问题透传、统一业务边界和方案生成独立超时，并完成真实验证。
+
+### 2026-07-13 - 多轮报价状态机与 Case 测试体系
+
+**涉及范围**
+
+- `services/agent/agent_core/state.py`
+- `services/agent/agent_core/quote_flow.py`
+- `services/agent/agent_core/slot_filling.py`
+- `services/agent/agent_core/react_agent.py`
+- `services/agent/agent_core/tools.py`
+- `services/agent/cli.py`
+- `tests/fixtures/quote_flow/`、`tests/helpers/`、`tests/runners/`
+- 报价状态机、字段抽取、工具契约、CLI 与状态隔离相关测试
+- `README.md`、`docs/design.md`
+
+**批准计划**
+
+- 用显式 `active_process + quote_stage + pending_confirmation` 替代一次性 `pending_action` 承担完整报价流程。
+- 将入口、敏感字段和最终提交三类确认分开；字段变化使关联 digest 失效，重复确认不得重复调用工具。
+- active quote 优先执行确定性 slot filling，字段消息不因 LLM `needs_clarification` 中断。
+- 中文解析覆盖全角标点、城市代码/小型城市表、方案别名和“按刚才推荐的”；canonical plan 必须影响报价 `riskList`。
+- RAG 仅用于方案建议和规则解释，绑车、补参、precheck 和提交不检索。
+- CLI 同时支持 one-shot、单进程 `--interactive` 和 `--case-file`；建立可执行 Golden Case runner、真实 smoke 和覆盖率验收。
+
+**最终设计决策与原因**
+
+- 新建纯 `quote_flow` reducer，阶段包括入口确认、车辆收集、报价资料收集、敏感确认、precheck、提交确认、提交及成功/重试/修正/人工分支。Reducer 不直接调用工具，便于穷举状态转移。
+- `slot_filling` 在报价流程内先于 intent LLM，支持广州、深圳、北京、上海、杭州的小型映射；未知或冲突城市必须澄清。本轮不维护全国城市数据资产。
+- 敏感确认和提交确认均展示掩码摘要，不回显完整证件、VIN 或车牌。提交使用 `requestDigest + submissionId`，工具层保留最终幂等和 precheck 防线。
+- canonical plan 最小集合为 `basic`、`standard_family`、`vehicle_damage+tpl_300w`、`enhanced_city`；报价请求的 `riskList` 根据方案构造。
+- Redis session key 使用 `user_id + session_id`，旧 key 只在用户一致时兼容读取。保留 revision 字段，但按评审意见延后 Redis CAS、事件溯源和完整城市表。
+- CLI 持续模式在一个进程中复用 Agent、Retriever、BGE 和 reranker；one-shot 继续用于脚本、CI 和接口模拟。
+
+**收益与备选方案**
+
+- 收益：首次确认后可持续完成绑车、补参、敏感确认和提交；低置信意图不再打断 active quote，RAG 不再污染执行链路。
+- 备选一：只扩展 `pending_action` 和早退顺序，改动较小，但组合状态、确认失效和失败恢复仍不可维护。
+- 备选二：引入 LangGraph 或完整工作流引擎，可获得 checkpoint/interrupt，但对当前 Demo 增加依赖与迁移成本。
+- 备选三：事件溯源提供最强审计能力，但需要投影、补偿和数据治理，留作真实保司接入后的生产化方向。
+
+**风险与缓解**
+
+- 旧 session 迁移错误：按 payload 用户匹配读取，默认字段兼容反序列化，并增加跨用户同 session 隔离测试。
+- 错误确认或重复提交：三类 confirmation 分离并绑定 digest；quote tool 对相同 request digest 返回已有结果。
+- 城市映射不完整：只支持明确小表，未知、省级或冲突输入必须追问，不猜测代码。
+- 方案与工具请求不一致：工具契约测试断言不同 canonical plan 生成不同 `riskList`。
+- 状态机分支遗漏：使用 branch coverage 和 Golden Case 双重验收，不只统计测试数量。
+
+**Case 测试流程**
+
+- Golden fixtures 每轮定义输入、期望 stage/action/tool 调用数、RAG 调用数和 forbidden actions。
+- 核心集覆盖 direct quote、advice-to-quote 和用户报告的原始混动 badcase。
+- 单元层覆盖 slot、城市纠正、三类确认、确认失效、precheck、bind 失败、retry/manual/repair、幂等及动态 `riskList`。
+- 状态层覆盖不同用户复用相同 session id 不串数据。
+- 真实 smoke 使用单进程 `--case-file`，依次验证 DeepSeek、Milvus、Redis、绑车、补参、敏感确认、precheck 和 quote。
+
+**验证**
+
+- 全量 `unittest discover`：56 项通过。
+- Golden Case runner：3/3 通过，包含原始 badcase；禁止行为 0 次。
+- Branch coverage：`quote_flow=100%`、`slot_filling=93%`、合计 `97%`，超过新增模块 90% 门槛。
+- 真实单进程 smoke：8 轮完成 `plan_advice -> collecting_vehicle -> collecting_quote_data -> awaiting_sensitive_confirmation -> awaiting_submit_confirmation -> quoted`。
+- 真实 smoke 中 RAG/BGE 只在第一轮执行一次；bind tool 一次、quote tool 一次；城市代码 `440100` 正确保存，字段消息未进入 `needs_clarification`。
+- 敏感确认与提交摘要均脱敏；最终报价总保费 `1310`，进入投保链接引导。
+- `git diff --check` 通过，仅有 CRLF normalization warning。
+
+**面试官可能问与追问**
+
+- 问：为什么选择纯 reducer 而不是 LangGraph？答：当前流程规模可用显式输入输出穷举状态转移，依赖更少且更容易做确定性 Case 回放。
+- 问：如何防止一句“确认”误触发报价？答：确认必须匹配当前 kind 和字段 digest，一条消息只消费一种 pending confirmation。
+- 问：为什么报价补参不走 RAG？答：补参和工具提交是确定性执行路径，RAG 只提供知识证据，不应决定状态推进。
+- 问：precheck 为什么执行两层？答：流程层负责用户交互和阶段转移，工具层负责真实调用前最后防线。
+- 问：如何证明不是只修了一条 badcase？答：Golden Case、状态分支覆盖、slot 固定集、工具契约和真实 smoke 分层验收。
+- 追问：接真实保司后如何引入 Redis CAS、分布式幂等、完整地区目录和事件审计？
+
+**延期项**
+
+- Redis CAS、事件溯源、全国城市表、真实保司接口和真实 OCR 不进入本轮；它们不阻塞当前 Demo 的完整多轮报价闭环。
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 完成只读规划，设计阶段模型、测试分层和验收门槛。
+- Review agent：独立 `gpt-5.5` 完成只读评审，将范围收敛为轻量 reducer，明确延后 CAS、完整城市表和事件溯源。
+- Execution agent：独立 `gpt-5.5` 完成主体状态机、slot、工具、CLI 和测试实现；主 agent 审查后补充 runner CLI、原始 badcase、掩码摘要、用户级 session 隔离和覆盖率分支测试。
+
+### 2026-07-13 - 需求驱动首版试算与版本化重报价
+
+**涉及范围**
+
+- `services/agent/agent_core/quote_plan.py`
+- `services/agent/agent_core/quote_flow.py`
+- `services/agent/agent_core/slot_filling.py`
+- `services/agent/agent_core/react_agent.py`
+- `services/agent/agent_core/state.py`
+- `services/agent/agent_core/tools.py`
+- `tests/test_quote_plan_adjustments.py`、`tests/test_quote_tool_contracts.py`
+- `tests/fixtures/quote_flow/`、`tests/runners/quote_case_runner.py`
+- `README.md`、`docs/design.md`
+
+**批准计划**
+
+- 正式报价只收集车辆、车主、证件号和投保城市，不再把 `coverage_plan` 或“保障方案”作为用户必填字段。
+- 从用户自然语言提取能源、场景、预算、乘员和明确偏好，形成 session-only `need_profile`，再确定性派生 canonical plan 与首版 `riskList`。
+- 未提供预算时生成可解释的安全均衡“首版试算”，展示默认假设和暂未纳入项，不宣称是最优或最便宜方案。
+- 首次报价后区分解释问答与明确方案补丁；问答不修改状态、不调用报价，白名单补丁进入确认和版本化重报价。
+- 降低保障必须先解释保障缺口并确认；每次有效调整生成新版本，保留 plan/quote history，撤销也作为新版本记录。
+- 使用 canonical request digest 保证提交幂等；重报价失败时保留上一份成功报价快照。
+
+**最终设计决策与原因**
+
+- canonical plan 使用结构化 coverage item，而不是用户可见的固定方案代码。旧 `coverage_plan` 仅用于懒迁移和工具兼容，不能再触发追问。
+- 无预算默认值只叫“首版试算”，包含交强险、车损险、三者险 300 万和基础乘员保障；默认假设明确展示，避免把规则默认值包装成个性化最优推荐。
+- 已报价后的“车损不用买吗？”“为什么贵”“包含什么”等属于 Q&A；只有“三者险 500 万”“加道路救援”“去掉车损险”“便宜点”等明确指令才形成 patch。
+- 移除车损险、降低三者额度和最低保障等降保动作先展示风险缺口并要求确认；普通增保也必须展示可读方案并确认后才重新试算。
+- plan version 与 quote history 最多保留 10 条；报价摘要记录父版本、方案 digest、请求 digest、调整理由、保费差额和报价号，重复确认不产生重复报价。
+- 主审真实回放发现并修复三个实现缺口：新增保障后重新计算“暂未纳入”；模拟三者保费随额度变化且不同请求生成不同报价号；报价轨迹仅展示 digest、版本和校验状态，不倾倒内部结构。
+- “投保城市”字段不再误识别为“城市通勤”；用户明确要求医保外用药时会直接进入派生方案。
+
+**收益与备选方案**
+
+- 收益：用户无需理解产品方案代码即可完成首次报价，并能围绕真实报价自然提问、调整和对比价格差异。
+- 备选一：让用户从基础/标准/增强三个固定套餐中选择。实现简单，但把产品建模责任转嫁给用户，也无法表达自然语言需求组合。
+- 备选二：让 LLM 直接生成保司 `riskList`。表达灵活，但字段约束、幂等、审计和安全边界难以保证。
+- 备选三：每次调整覆盖当前方案而不保留版本。状态更少，但失败恢复、撤销、价格对比和问题追踪都缺少依据。
+
+**风险与缓解**
+
+- 风险：缺少预算时默认方案被用户误解为最佳方案。缓解：统一称“首版试算”，展示假设与未纳入项，并允许后续调整。
+- 风险：解释性问题误触发重报价。缓解：问题句优先进入 Q&A，只有明确修改动词和白名单参数才生成 patch。
+- 风险：降保造成保障缺口。缓解：单独的 patch confirmation 先解释自付和责任覆盖风险，再进入提交确认。
+- 风险：重报价失败覆盖旧结果。缓解：`current_quote_snapshot` 只在报价成功时更新，失败分支保留上一成功版本。
+- 风险：用户可见文案与实际 `riskList` 不一致。缓解：方案摘要、请求映射和 digest 都由同一 canonical plan 生成，并用工具契约测试验证。
+- 风险：Demo 保费固定导致版本对比失真。缓解：模拟器按三者额度和险种组合计算保费，并让报价号绑定请求 digest。
+
+**Case 测试流程**
+
+- 首版报价：无预算完成资料收集后自动生成首版试算，不得追问保障方案。
+- 需求差异：城市通勤、高速家庭、低预算、高保障、乘员和附加险偏好必须产生可解释的不同方案。
+- 报价后问答：“车损不用买吗？”等只回答，不增加 version，不调用 quote。
+- 增保重报价：三者险 500 万和道路救援生成 v2，确认后只调用一次 quote，返回新报价号和保费差额。
+- 降保确认：去掉车损险或便宜点先提示保障缺口；拒绝时保留 v1，确认后才生成新版本。
+- 约束 badcase：“交强险调高”必须澄清为商业三者险，不能静默套用默认报价。
+- 幂等与恢复：重复确认不重复报价；重报价失败不覆盖上一成功快照；撤销生成新版本并恢复原方案内容。
+
+**验证**
+
+- 全量 `unittest discover`：69 项通过。
+- Golden Case runner：5/5 通过，覆盖无预算首版试算、报价后问答与 patch gate。
+- Branch coverage：`quote_flow=94%`、`quote_plan=92%`、`slot_filling=93%`，总计 `93%`。
+- 真实 DeepSeek + Milvus + Redis 十轮回放通过：首次报价 1955 元，v2 将三者险调至 500 万并增加道路救援后报价 2035 元，明确展示增加 80 元。
+- 真实回放中两次请求 digest 和报价号不同；道路救援只出现在已纳入保障中；工具轨迹不展示内部 plan code 或完整请求结构。
+- `git diff --check` 通过，仅有工作区 CRLF normalization warning。
+
+**面试官可能问与追问**
+
+- 问：为什么不用 LLM 直接生成报价参数？答：LLM 负责理解需求，canonical plan 与 `riskList` 映射由确定性代码执行，便于约束、审计、测试和幂等。
+- 问：为什么无预算也能报价？答：首版试算是带明确假设的可调整起点，不是最优承诺；它让用户先看到价格，再基于结果表达取舍。
+- 问：怎样区分提问与调价？答：问号和解释句优先 Q&A，只有明确修改动词、额度或白名单动作才产生 patch，且提交前还有确认闸门。
+- 问：为什么降保需要两次确认？答：第一次确认接受保障缺口和方案变更，第二次确认提交新的正式试算，两者风险和审计语义不同。
+- 问：重报价失败后当前方案和上一报价如何处理？答：新方案版本可保留用于修复，但成功报价快照不更新，界面仍能展示上一份有效结果。
+- 追问：真实保司多家公司报价时如何做并发、超时、部分成功、方案归一化和跨保司价格对比？
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 完成只读规划，定义需求画像、首版试算、Q&A/patch 分流、版本和验收标准。
+- Review agent：独立 `gpt-5.5` 完成只读评审，强调无预算不得宣称最佳、降保必须确认、提问默认不修改方案。
+- Execution agent：独立 `gpt-5.5` 按批准计划实现主体代码、文档和测试。
+- 主 agent：完成全量测试、覆盖率和两次真实链路回放；根据真实输出补齐未纳入项同步、动态保费/报价号、需求误识别和轨迹收敛。
+
+### 2026-07-13 - 最终方案确认与投保链接闭环
+
+**涉及范围**
+
+- `services/agent/agent_core/quote_flow.py`
+- `services/agent/agent_core/quote_plan.py`
+- `services/agent/agent_core/react_agent.py`
+- `services/agent/agent_core/tools.py`
+- `services/agent/agent_core/state.py`
+- `tests/test_order_link_flow.py`
+- `tests/fixtures/quote_flow/core_quote_cases.jsonl`
+- `tests/fixtures/quote_flow/real_smoke_hybrid.json`
+- `tests/runners/quote_case_runner.py`
+- `README.md`、`docs/design.md`
+
+**批准计划**
+
+- 将投保链接流程纳入确定性报价 reducer，修复 `quoted` 阶段拦截 `send_order_link`、使旧通用工具路由不可达的问题。
+- 扩展 `quoted -> awaiting_final_plan_confirmation -> creating_order_link -> order_link_ready`，并提供一次自动重试和人工承接。
+- “好，就这个，发送投保链接”和“确定方案”视为明确选定当前最终方案并创建链接；仅说“发投保链接”时先展示摘要并等待确认。
+- 链接严格绑定最新有效 `current_quote_snapshot`，校验方案版本、plan digest、request digest、报价号、保司和有效期。
+- `create_order_link` 使用最小无 PII 契约和稳定幂等键；禁止默认 quote id，重复请求返回同一链接，新报价生成新链接。
+- 修复 Demo 报价有效期硬编码为历史时间的问题；补齐失败、取消、重试、人工、版本失配和脱敏测试。
+
+**最终设计决策与原因**
+
+- 投保链接不再从 `react_agent` 的通用节点旁路触发，所有下单前置条件和确认都由 `quote_flow` 统一管理，避免两套状态与 digest 规则分叉。
+- `current_quote_snapshot` 是下单唯一权威来源，新增 quote status、quote no、carrier 和 expiry。散落在 slots 中的 `quote_id` 即使被手工写入，也不能绕过快照校验。
+- 最终报价摘要由 `quote_id + carrier + plan_version + plan_digest + request_digest + expiry` 规范化计算；工具层再次重算并校验 `final_quote_digest` 和 `idempotency_key`，不只信任调用方。
+- 工具参数不包含车牌、VIN、姓名或证件号；Demo URL 使用不透明 token，不暴露报价号。token 只保存在 session，trace 和 Golden Case 报告会替换为 `<order_link>`。
+- 明确方案选择可单轮创建链接；裸“确认”在 `quoted` 无副作用。裸链接请求先确认，等待期间的 Q&A 会返回报价态，方案 patch 会取消旧链接确认并优先进入调整。
+- 等待链接确认时“取消”只取消创建链接并保留报价，不再误取消整个报价流程。
+- 新 plan patch 会将旧链接标记为 `superseded`；只有新版本成功重报价后才能创建新链接。失败重报价保留上一成功快照用于展示，但不能冒充当前方案下单。
+- Demo 报价有效期改为当前时间后两小时，保证真实回放可验证过期守卫和成功下单路径。
+
+**收益与备选方案**
+
+- 收益：报价、方案调整、最终选择和下单链接形成连续闭环，用户无需跳出当前会话或重复提供资料。
+- 备选一：在 `react_agent.py` 对 `send_order_link` 加 quoted 特判。改动较小，但会形成第二套确认、有效期和版本校验，不采用。
+- 备选二：报价成功后退出 quote process，交回通用 ReAct 路由。会破坏报价后 Q&A、调整与重报价的一致性，不采用。
+- 备选三：允许用户在失败重报价后选择旧成功版本下单。更灵活，但需要显式版本选择和风险提示，本次先 fail closed。
+
+**风险与缓解**
+
+- 错绑旧报价：链接只绑定成功快照和当前 canonical plan，任一 version/digest 不一致即零工具调用。
+- 重复下单：会话层先复用已生成链接，工具层以稳定 key 幂等返回同一结果。
+- 复合指令误下单：方案 patch 优先；同时包含调整和下单的高风险句子先澄清，不创建链接。
+- 链接或 PII 泄漏：工具使用最小参数，URL 不包含 quote id，profile 排除 session-only 字段，trace/runner 做 token 和 PII 脱敏。
+- 临时系统失败：同一幂等 key 自动重试一次，第二次失败转人工并保留有效报价。
+- 当前幂等缓存为进程内存；生产环境仍需 Redis `SETNX`、数据库唯一键或保司侧幂等能力处理多实例并发。
+
+**Case 测试流程**
+
+- 精确回归“好 就这个吧给我发送投保链接”和“确定方案”。
+- 裸“发投保链接”先确认，裸“确认”在 quoted 不创建链接。
+- 等待确认期间可取消、提问或修改方案；取消仅保留报价，Q&A 不创建链接，patch 优先进入重报价。
+- 已生成链接后继续提问不丢链接；再改方案使旧链接 superseded。
+- 无成功快照、手工 quote id、过期/非法有效期、版本、plan digest、request digest 或 quote id 失配时零工具调用。
+- 工具拒绝缺字段、PII 和摘要不一致；同一最终报价返回同一链接，新版本返回不同链接。
+- 可重试失败只重试一次，恢复则 ready，继续失败则 manual handoff。
+
+**验证**
+
+- 全量 `unittest discover`：82 项通过。
+- Golden Case runner：6/6 通过，新增 `final_plan_to_order_link`。
+- Branch coverage：`quote_flow=90%`、`quote_plan=92%`、`slot_filling=93%`、`tools=89%`，总计 `91%`。
+- 真实 DeepSeek + Milvus + Redis 十二轮回放通过：首报 1955 元，v2 调整为三者险 500 万并增加道路救援后为 2035 元，随后原始用户语句成功生成投保链接。
+- 真实回放中“确定方案”返回同一链接，未重复调用链接工具；链接绑定 v2，URL 不包含 quote id，有效期为动态未来时间。
+- `git diff --check` 通过，仅有工作区 CRLF normalization warning。
+
+**面试官可能问与追问**
+
+- 问：为什么链接创建仍放在 quote reducer？答：它依赖当前报价版本、确认、过期和 patch 状态，与报价后流程强耦合；统一 reducer 才能保证状态与审计一致。
+- 问：为什么不能只检查 quote_id？答：quote_id 可能残留或被错误写入，必须同时绑定成功快照、当前方案 digest 和已提交请求 digest。
+- 问：为什么“确定方案”可以直接创建？答：它在已报价上下文中是明确最终选择；系统仍会先执行完整快照校验，裸“确认”则不会触发下单。
+- 问：如何保证重复点击不重复创建？答：会话层复用当前 link，工具层使用最终报价摘要作为幂等键；生产环境再由共享存储唯一约束兜底。
+- 问：方案调整后旧链接如何处理？答：patch 立即标记 superseded，只有新方案成功报价后才可生成新链接，失败时禁止旧报价冒充当前方案。
+- 追问：多保司、多实例环境如何设计订单草稿、链接有效期、幂等记录和人工接管的一致性？
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 完成只读规划，识别 quoted reducer 抢占、硬编码过期时间和工具契约缺口。
+- Review agent：第一次独立 `gpt-5.5` 因网络流中断；重试后的独立 `gpt-5.5` 完成只读评审，要求以成功快照为权威并收紧零调用负向测试。
+- Execution agent：另一名独立 `gpt-5.5` 实现核心状态、工具契约和 9 个专项测试；因执行时间过长被主 agent 要求停止并交付当前结果。
+- 主 agent：完成全量审查，补充 digest 工具层复核、pending confirmation 中断、取消语义、trace/Case token 脱敏、死代码清理、Golden Case、文档、覆盖率及真实链路验证。

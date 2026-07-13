@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import sys
+from pathlib import Path
 
 try:
     from dotenv import load_dotenv
@@ -11,9 +14,17 @@ except ImportError:  # pragma: no cover - optional local dependency
         return False
 
 
-from agent_core.react_agent import AutoInsuranceReActAgent
-from agent_core.observability import setup_observability
-from agent_core.state import UserStore
+try:
+    PROJECT_ROOT = Path(__file__).resolve().parents[2]
+    if str(PROJECT_ROOT) not in sys.path:
+        sys.path.insert(0, str(PROJECT_ROOT))
+    from agent_core.react_agent import AutoInsuranceReActAgent
+    from agent_core.observability import setup_observability
+    from agent_core.state import UserStore
+except ModuleNotFoundError:  # pragma: no cover - package import path
+    from .agent_core.react_agent import AutoInsuranceReActAgent
+    from .agent_core.observability import setup_observability
+    from .agent_core.state import UserStore
 
 
 USER_ID_PATTERN = re.compile(r"^\d{6}$")
@@ -24,6 +35,42 @@ def _message_requests_new_user(message: str) -> bool:
     return "new user" in lowered or "new customer" in lowered or "新用户" in message
 
 
+def _print_steps(steps) -> None:
+    for index, step in enumerate(steps, start=1):
+        print(f"Step {index}")
+        print(f"Thought: {step.thought}")
+        print(f"Action: {step.action}")
+        print(f"Observation: {step.observation}")
+        print()
+
+
+def _load_case_turns(path: Path) -> list[str]:
+    raw = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".jsonl":
+        records = [json.loads(line) for line in raw.splitlines() if line.strip()]
+    else:
+        data = json.loads(raw)
+        records = data.get("turns", data) if isinstance(data, dict) else data
+    turns: list[str] = []
+    for item in records:
+        if isinstance(item, str):
+            turns.append(item)
+        elif isinstance(item, dict):
+            if isinstance(item.get("turns"), list):
+                for nested in item["turns"]:
+                    if isinstance(nested, str):
+                        turns.append(nested)
+                    elif isinstance(nested, dict):
+                        message = nested.get("message") or nested.get("text") or nested.get("user")
+                        if message:
+                            turns.append(str(message))
+                continue
+            message = item.get("message") or item.get("text") or item.get("user")
+            if message:
+                turns.append(str(message))
+    return turns
+
+
 def main() -> None:
     load_dotenv()
     setup_observability()
@@ -32,6 +79,8 @@ def main() -> None:
     parser.add_argument("--session-id")
     parser.add_argument("--user-id", help="Six-digit user identity id, for example 123456.")
     parser.add_argument("--new-user", action="store_true", help="Create a new six-digit user id before chatting.")
+    parser.add_argument("--interactive", action="store_true", help="Run a multi-turn loop with one Agent instance.")
+    parser.add_argument("--case-file", type=Path, help="Replay a JSON or JSONL case file with one Agent instance.")
     args = parser.parse_args()
 
     user_store = UserStore()
@@ -49,14 +98,28 @@ def main() -> None:
     session_id = args.session_id or f"user-{user_id}"
 
     agent = AutoInsuranceReActAgent(user_store=user_store)
-    steps = agent.run(session_id, args.message, user_id=user_id)
+    if args.case_file:
+        for turn_index, message in enumerate(_load_case_turns(args.case_file), start=1):
+            print(f"Turn {turn_index}: {message}")
+            _print_steps(agent.run(session_id, message, user_id=user_id))
+        return
 
-    for index, step in enumerate(steps, start=1):
-        print(f"Step {index}")
-        print(f"Thought: {step.thought}")
-        print(f"Action: {step.action}")
-        print(f"Observation: {step.observation}")
-        print()
+    if args.interactive:
+        print("Interactive mode. Type exit, quit, 退出, or Ctrl+Z/Ctrl+C to stop.")
+        while True:
+            try:
+                message = input("> ")
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return
+            if message.strip().lower() in {"exit", "quit"} or message.strip() == "退出":
+                return
+            if not message.strip():
+                continue
+            _print_steps(agent.run(session_id, message, user_id=user_id))
+        return
+
+    _print_steps(agent.run(session_id, args.message, user_id=user_id))
 
 
 if __name__ == "__main__":

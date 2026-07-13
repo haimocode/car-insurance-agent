@@ -22,6 +22,61 @@ class ConversationNode(StrEnum):
     POLICY_QUERY = "policy_query"
 
 
+STATE_SCHEMA_VERSION = 2
+SESSION_ONLY_SLOT_KEYS = {
+    "active_process",
+    "quote_stage",
+    "pending_confirmation",
+    "state_schema_version",
+    "state_revision",
+    "quote_entry_confirmed",
+    "sensitive_fields_confirmed",
+    "quote_submit_confirmed",
+    "quote_request_digest",
+    "quote_submission_id",
+    "quote_submitted_digest",
+    "quote_retry_count",
+    "quote_precheck_status",
+    "quote_precheck_reason",
+    "quote_status",
+    "quote_id",
+    "quote_no",
+    "quote_total_premium",
+    "quote_expired_time",
+    "risk_summary",
+    "tax_summary",
+    "ext_sale_status",
+    "underwriting_status",
+    "order_link_status",
+    "order_link",
+    "order_link_token",
+    "order_link_final_digest",
+    "pending_order_link_digest",
+    "order_link_retry_count",
+    "carrier_response",
+    "retrieved_rules",
+    "retrieval",
+    "last_failure_reason",
+    "manual_fallback_reason",
+    "failed_fields",
+    "next_action",
+    "ocr_confirm_pending",
+    "ocr_fields_confirmed",
+    "confirmed_intent",
+    "rule_decision",
+    "need_profile",
+    "canonical_plan",
+    "plan_version",
+    "current_quote_version",
+    "plan_history",
+    "quote_history",
+    "pending_plan_patch",
+    "current_quote_snapshot",
+    "coverage_plan",
+    "recommended_plan_code",
+}
+
+
 @dataclass
 class SessionState:
     session_id: str
@@ -30,12 +85,29 @@ class SessionState:
     slots: dict[str, str] = field(default_factory=dict)
     last_intent: str = ""
     missing_fields: list[str] = field(default_factory=list)
+    pending_action: str = ""
+    active_process: str = ""
+    quote_stage: str = ""
+    pending_confirmation: dict[str, str] = field(default_factory=dict)
+    state_schema_version: int = STATE_SCHEMA_VERSION
+    state_revision: int = 0
     trace: list[dict[str, str]] = field(default_factory=list)
 
     def remember(self, values: dict[str, str]) -> None:
         for key, value in values.items():
             if value:
                 self.slots[key] = value
+
+    def bump_revision(self) -> None:
+        self.state_revision += 1
+
+
+def profile_safe_slots(values: dict[str, str]) -> dict[str, str]:
+    return {
+        key: value
+        for key, value in values.items()
+        if value and key not in SESSION_ONLY_SLOT_KEYS and not key.startswith("quote_")
+    }
 
 
 @dataclass
@@ -47,7 +119,7 @@ class UserProfile:
 
     def remember(self, values: dict[str, str]) -> None:
         changed = False
-        for key, value in values.items():
+        for key, value in profile_safe_slots(values).items():
             if value:
                 self.slots[key] = value
                 changed = True
@@ -72,39 +144,60 @@ class StateStore:
             except Exception:
                 self._client = None
 
-    def load(self, session_id: str) -> SessionState:
+    def load(self, session_id: str, user_id: str = "") -> SessionState:
+        storage_id = self._storage_id(session_id, user_id)
         if self._client is None:
             self._load_file()
-            return self._memory.get(session_id, SessionState(session_id=session_id))
+            state = self._memory.get(storage_id)
+            if state is None and user_id:
+                legacy = self._memory.get(session_id)
+                if legacy and legacy.user_id in {"", user_id}:
+                    state = legacy
+            return state or SessionState(session_id=session_id, user_id=user_id)
 
-        raw = self._client.get(self._key(session_id))
+        raw = self._client.get(self._key(session_id, user_id))
+        if not raw and user_id:
+            legacy_raw = self._client.get(self._key(session_id))
+            if legacy_raw:
+                legacy_data = json.loads(legacy_raw)
+                if legacy_data.get("user_id", "") in {"", user_id}:
+                    raw = legacy_raw
         if not raw:
-            return SessionState(session_id=session_id)
+            return SessionState(session_id=session_id, user_id=user_id)
         data = json.loads(raw)
-        return SessionState(**data)
+        return _session_from_payload(data, session_id=session_id)
 
     def save(self, state: SessionState) -> None:
+        state.state_schema_version = STATE_SCHEMA_VERSION
+        state.bump_revision()
         payload = json.dumps(asdict(state), ensure_ascii=False)
+        storage_id = self._storage_id(state.session_id, state.user_id)
         if self._client is None:
-            self._memory[state.session_id] = state
+            self._memory[storage_id] = state
             self._save_file()
             return
-        self._client.set(self._key(state.session_id), payload)
+        self._client.set(self._key(state.session_id, state.user_id), payload)
 
     @property
     def backend(self) -> str:
         return "redis" if self._client is not None else "file"
 
     @staticmethod
-    def _key(session_id: str) -> str:
+    def _key(session_id: str, user_id: str = "") -> str:
+        if user_id:
+            return f"auto-insurance-agent:user:{user_id}:session:{session_id}"
         return f"auto-insurance-agent:session:{session_id}"
+
+    @staticmethod
+    def _storage_id(session_id: str, user_id: str = "") -> str:
+        return f"{user_id}:{session_id}" if user_id else session_id
 
     def _load_file(self) -> None:
         if not self.file_path.exists():
             return
         data = json.loads(self.file_path.read_text(encoding="utf-8"))
         self._memory = {
-            session_id: SessionState(**payload)
+            session_id: _session_from_payload(payload, session_id=session_id)
             for session_id, payload in data.items()
         }
 
@@ -115,6 +208,18 @@ class StateStore:
             for session_id, state in self._memory.items()
         }
         self.file_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _session_from_payload(payload: dict, *, session_id: str) -> SessionState:
+    known = set(SessionState.__dataclass_fields__)
+    data = {key: value for key, value in payload.items() if key in known}
+    data.setdefault("session_id", session_id)
+    data.setdefault("state_schema_version", 1)
+    data.setdefault("state_revision", 0)
+    state = SessionState(**data)
+    if not state.state_schema_version or state.state_schema_version < STATE_SCHEMA_VERSION:
+        state.state_schema_version = STATE_SCHEMA_VERSION
+    return state
 
 
 class UserStore:

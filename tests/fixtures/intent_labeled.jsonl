@@ -1,0 +1,15 @@
+{"text":"我的车是油车，我想要购买车险，我应该怎么选择方案？","intent":"plan_advice","notes":"general buying advice must not enter quote collection"}
+{"text":"我要正式报价，看看保费多少钱","intent":"quote","notes":"explicit formal quote request"}
+{"text":"帮我查一下保单状态","intent":"query_policy","notes":"policy status"}
+{"text":"我上传了行驶证图片，帮我识别","intent":"ocr","notes":"document OCR"}
+{"text":"发一下投保链接","intent":"send_order_link","notes":"order link after quote"}
+{"text":"确认","intent":"confirm","pending_action":"formal_quote","notes":"confirmation only valid with pending action"}
+{"text":"不要继续了","intent":"deny","pending_action":"formal_quote","notes":"deny only valid with pending action"}
+{"text":"今天天气怎么样","intent":"out_of_scope","notes":"not car-insurance scope"}
+{"text":"新能源车险应该怎么买","intent":"plan_advice","notes":"new energy advice"}
+{"text":"纯电车险怎么选择","intent":"plan_advice","notes":"pure electric advice"}
+{"text":"电车买保险怎么选","intent":"plan_advice","notes":"electric car advice"}
+{"text":"插混车险怎么选","intent":"plan_advice","notes":"phev conservative energy type"}
+{"text":"增程车险怎么选","intent":"plan_advice","notes":"extended range conservative energy type"}
+{"text":"混动车险怎么选","intent":"plan_advice","notes":"ambiguous hybrid conservative energy type"}
+{"text":"不是油车，是纯电，我想买车险怎么选","intent":"plan_advice","notes":"current-turn negation correction"}

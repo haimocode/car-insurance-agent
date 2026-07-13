@@ -67,3 +67,35 @@ class DeepSeekClient:
             return ""
         message = choices[0].get("message", {})
         return str(message.get("content", "")).strip()
+
+    def complete_json(self, system_prompt: str, user_prompt: str) -> dict | None:
+        if not self.enabled:
+            return None
+
+        payload = {
+            "model": self.config.model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+        }
+        request = urllib.request.Request(
+            url=f"{self.config.base_url.rstrip('/')}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {self.config.api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(request, timeout=self.config.timeout_seconds) as response:
+                data = json.loads(response.read().decode("utf-8"))
+            content = str(data.get("choices", [{}])[0].get("message", {}).get("content", "")).strip()
+            parsed = json.loads(content)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, IndexError):
+            return None
+        return parsed if isinstance(parsed, dict) else None

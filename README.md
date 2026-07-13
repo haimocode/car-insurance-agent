@@ -11,7 +11,7 @@
 | Tool | 名称 | 作用 |
 | --- | --- | --- |
 | 绑车 | `bind_vehicle` | 校验并绑定车牌、VIN、车主等车辆信息 |
-| 报价 | `quote` | 基于车辆、车主、保障方案和召回规则生成报价候选 |
+| 报价 | `quote` | 基于车辆、车主和会话内结构化保障方案生成报价候选 |
 | 查保单 | `query_policy` | 查询保单号、承保状态、订单状态 |
 | OCR | `ocr` | 识别行驶证/证件影像并抽取车牌、VIN、车主字段 |
 | 投保链接 | `create_order_link` | 报价确认后生成演示投保/支付链接 |
@@ -107,7 +107,20 @@ python services/rag/search.py "交强险调高" --carrier WBMK1000000 --candidat
 
 命中的规则片段会交给 ReAct agent 判断字段硬约束和展示口径。对“交强险调高”这类歧义表达，Agent 必须先澄清用户是否想提高商业三者险额度，确认前不得套用默认方案或调用报价工具。
 
-报价工具执行前还会运行确定性 precheck，校验险种、保额、车船税和证件字段。OCR 低置信字段及姓名、证件号等敏感字段需要二次确认；错误按一次重试、人工降级或报价成功后的投保引导分支处理。
+报价工具执行前还会运行确定性 precheck，校验险种、保额、车船税和证件字段。险种 `riskList` 只由本地规则层把会话内 `canonical_plan` 映射生成，RAG/LLM 只能做建议或规则解释，不能直接写入执行请求。OCR 低置信字段及姓名、证件号等敏感字段需要二次确认；错误按一次重试、人工降级或报价成功后的投保引导分支处理。
+
+## 意图识别开关
+
+Agent 现在区分“方案建议”和“正式报价”。DeepSeek 只作为严格 JSON 分类器使用：输出必须包含受控意图、置信度、次级意图、白名单实体、是否需要确认和脱敏原因；超时、非法 JSON、低置信或非法意图都会回退到保守规则，且不会默认进入 `quote`。
+
+- `INTENT_CLASSIFIER_MODE=keyword_only`：只使用确定性规则，作为快速回滚开关。
+- `INTENT_CLASSIFIER_MODE=shadow`：可配置 DeepSeek 但最终仍采用规则结果，用于上线前观察差异。
+- `INTENT_CLASSIFIER_MODE=llm`：默认模式，使用通过 schema、置信度和脱敏校验的 DeepSeek 分类结果。
+- `INTENT_LOW_CONFIDENCE_THRESHOLD=0.62`：低于该阈值时进入澄清或保守回退。
+
+`plan_advice` 将当前问题和能源类型与 Milvus TopK + rerank 后的前三条有效证据交给 DeepSeek，生成带真实 chunk 引用的 grounded answer。证据和输出都会经过 PII、内部编码、绝对承诺、citation 与新能源语境校验；生成失败时按能源类型安全降级。该链路不追问车牌、VIN、姓名、证件号，也不调用报价或绑车工具。用户明确确认要正式报价后，才进入现有资料收集和 quote precheck 流程。
+
+意图识别使用 `LLM_TIMEOUT_SECONDS=5` 的快速超时；方案生成单独使用 `ADVICE_LLM_TIMEOUT_SECONDS=15`，避免较长的 grounded JSON 在意图超时窗口内被提前中断。
 
 ## OpenTelemetry 可观测性
 
@@ -143,3 +156,56 @@ python services/rag/benchmark.py --warmup 20 --runs 100 --candidate-k 20 --top-n
 - 正式 MCP SDK transport
 - 真实 OCR 模型调用
 - Agent 报价工具接入真实 RAG 检索结果
+
+## 正式报价多轮流程
+
+正式报价现在由 `quote_flow.py` 的轻量确定性 reducer 驱动，`react_agent.py` 只负责把 reducer effect 转成追问、precheck 或工具调用。用户只需要提供车辆、车主姓名、证件号和投保城市；保障方案不再作为必填字段追问。流程阶段为：
+
+```text
+entry_confirmation -> collecting_vehicle -> collecting_quote_data
+-> deriving_plan -> awaiting_sensitive_confirmation -> prechecking
+-> awaiting_submit_confirmation -> submitting
+-> quoted -> adjusting / awaiting_patch_confirmation / awaiting_submit_confirmation
+-> quoted -> awaiting_final_plan_confirmation -> creating_order_link -> order_link_ready
+-> retrying / repairing / manual_handoff
+```
+
+确认类型相互独立：`quote_entry`、`sensitive_fields`、`quote_submit`、`plan_patch` 和 `order_link_final_plan`。每次确认都绑定当前字段或报价快照 digest；姓名、证件、车牌、VIN、城市、结构化方案或成功报价被纠正后，旧确认自动失效。最终报价提交带基于 canonical request/riskList 的 `requestDigest` 和 `submissionId`，重复确认不会重复调用报价工具。
+
+`need_profile` 会从自然语言中提取能源类型、城市/高速/家庭用车、预算倾向、乘员情况和明确偏好。若用户没有说明预算，系统会生成“首版试算”：交强险、车损险、三者险 300 万及基础乘员保障，并在提交确认里展示默认假设和暂未纳入项。旧 `coverage_plan` 仅作为懒迁移兼容字段保留，不再出现在用户必填项或用户引导中。
+
+报价成功后进入 `quoted`。解释类问题（例如“为什么贵”“车损不用买吗”“三者险是什么”）只回答，不触发报价。只有白名单调整会进入版本化流程：三者险 300/500 万、增加/移除车损险、增加座位险、增加道路救援、便宜点/最低必要保障、撤销上一步。降低保障的调整会先提示保障缺口并要求确认；所有有效调整都会创建一个新的 plan version，成功报价会写入最多 10 条 `quote_history`，失败重报不会覆盖上一条成功 `current_quote_snapshot`。
+
+投保链接只允许绑定当前 `current_quote_snapshot`。用户说“确定方案”或“好，就这个，发送投保链接”时，可直接选定当前最终方案并创建链接；只说“发投保链接”时会先展示方案版本、保费和有效期，下一轮确认后创建。链接幂等键绑定 `quote_id + carrier + plan_version + plan_digest + request_digest + expiry`；报价过期、方案版本失配、重报价失败或存在待确认 patch 时不会调用链接工具。方案调整并成功重报价后，旧链接标记为失效，新版本生成新的不透明链接 token。
+
+`slot_filling.py` 负责中文字段补参和纠正，包括全角标点、车牌、VIN、姓名、证件号、投保城市代码/广州等小表，以及旧方案表达的兼容解析。未知或冲突城市会澄清，不会猜测。
+
+RAG policy：只有 `plan_advice`/规则解释轮允许 retriever；bind vehicle、slot turn、precheck 和 submit 均不调用 RAG。
+
+## CLI 多轮与 Case Runner
+
+One-shot 保持兼容：
+
+```powershell
+python services/agent/cli.py --user-id 100001 --session-id demo "我要正式报价"
+```
+
+交互模式使用同一个 Agent 实例持续处理当前会话：
+
+```powershell
+python services/agent/cli.py --user-id 100001 --session-id demo --interactive
+```
+
+Case file 支持 JSON/JSONL 的 turn 列表，也支持包含 `turns` 的 case schema：
+
+```powershell
+python services/agent/cli.py --user-id 100001 --session-id demo --case-file tests\fixtures\quote_flow\real_smoke_hybrid.json
+```
+
+自动化 runner 位于 `tests/runners/quote_case_runner.py`，fixtures 位于 `tests/fixtures/quote_flow/`。runner 在内存中生成脱敏报告，不写入包含 PII 的 artifact。
+
+```powershell
+python tests/runners/quote_case_runner.py
+```
+
+Redis session key 同时包含 `user_id` 与 `session_id`；旧 session key 仅在 payload 用户一致时兼容读取，避免不同用户复用相同 session id 时串数据。

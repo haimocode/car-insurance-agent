@@ -1,0 +1,17 @@
+{
+  "case_id": "real_smoke_hybrid",
+  "turns": [
+    {"message": "我的车是混动，请问我应该买什么样的车险方案合适？"},
+    {"message": "确认"},
+    {"message": "车牌号：闽DP9S25，车架号：LFMMWLB18SPWJDFDX"},
+    {"message": "报价"},
+    {"message": "车主姓名：红叶，证件号：370902199004168000，投保城市代码：440100"},
+    {"message": "按刚才推荐的方案"},
+    {"message": "确认"},
+    {"message": "确认"},
+    {"message": "三者险 500万，加道路救援"},
+    {"message": "确认"},
+    {"message": "好 就这个吧给我发送投保链接"},
+    {"message": "确定方案"}
+  ]
+}

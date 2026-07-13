@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+import hashlib
 from typing import Any, Callable
 
 from .quote_validation import validate_quote_request
@@ -39,7 +41,12 @@ def _redacted_carrier_quote_response(slots: dict[str, Any]) -> dict[str, Any]:
     quote_request = slots.get("quote_request") if isinstance(slots.get("quote_request"), dict) else {}
     request_data = quote_request.get("requestData", {}) if isinstance(quote_request, dict) else {}
     car_info = request_data.get("carInfo", {}) if isinstance(request_data, dict) else {}
-    quote_no = "WBMK-DEMO-QUOTE-20260616235247"
+    requested_risks = request_data.get("riskList", []) if isinstance(request_data, dict) else []
+    request_digest = str(quote_request.get("requestDigest") or slots.get("quote_request_digest") or "DEMO")
+    quote_no = f"WBMK-DEMO-{request_digest[:16].upper()}"
+    carrier_risks = _carrier_risks_from_request(requested_risks, quote_no)
+    total_premium = sum(int(risk.get("sumPremium") or 0) for risk in carrier_risks)
+    quote_expiry = (datetime.now() + timedelta(hours=2)).strftime("%Y%m%d%H%M%S")
     return {
         "requestType": "wesure.car.quote",
         "requestId": quote_request.get("requestId", slots.get("request_id", "demo-request-20260616235247"))
@@ -53,9 +60,9 @@ def _redacted_carrier_quote_response(slots: dict[str, Any]) -> dict[str, Any]:
         "resultMsg": "成功",
         "responseData": {
             "basicInfo": {
-                "totalPremium": 1310,
+                "totalPremium": total_premium,
                 "comprehensiveScore": "80",
-                "quoteExpiredTime": "20260616235959",
+                "quoteExpiredTime": quote_expiry,
             },
             "carInfo": {
                 "licenceNo": "<plate_no>",
@@ -66,30 +73,7 @@ def _redacted_carrier_quote_response(slots: dict[str, Any]) -> dict[str, Any]:
                 "firstRegisterDate": car_info.get("firstRegisterDate", slots.get("firstRegisterDate", "20200831")),
                 "licenceType": "02",
             },
-            "riskList": [
-                {
-                    "riskCode": "PCR04",
-                    "quoteNo": quote_no,
-                    "effectiveTime": "20260617000000",
-                    "expiredTime": "20270616235959",
-                    "sumPremium": 950,
-                    "clauseTypeCode": "PCR0401",
-                    "claimAdjustRatio": 0.7,
-                    "riskItemScore": "95",
-                    "kindItemList": [
-                        {
-                            "kindCode": "PCR040101",
-                            "sumAmount": 122000,
-                            "premium": 950,
-                            "kindItemScore": "80",
-                            "kindName": "机动车交通事故责任强制保险",
-                            "premiumVatExclu": 896.23,
-                        }
-                    ],
-                    "riskName": "交强险",
-                    "sumPremiumVatExclu": 896.23,
-                }
-            ],
+            "riskList": carrier_risks,
             "extSaleList": [
                 {
                     "productCode": slots.get("productCode", "PA2F"),
@@ -108,6 +92,53 @@ def _redacted_carrier_quote_response(slots: dict[str, Any]) -> dict[str, Any]:
             "extInfo": {},
         },
     }
+
+
+def _carrier_risks_from_request(requested_risks: list[dict[str, Any]], quote_no: str) -> list[dict[str, Any]]:
+    if not requested_risks:
+        requested_risks = [{"riskCode": "PCR04", "riskName": "交强险", "kindItemList": [{"kindCode": "PCR040101"}]}]
+    premiums = {
+        "PCR04": 950,
+        "DEMO_CAR_DAMAGE": 620,
+        "DEMO_THIRD_PARTY": 260,
+        "DEMO_DRIVER_SEAT": 45,
+        "DEMO_PASSENGER_SEAT": 80,
+        "DEMO_EXTRA_MEDICAL": 55,
+        "DEMO_ROAD_RESCUE": 0,
+        "DEMO_HOLIDAY_DOUBLE": 25,
+    }
+    response: list[dict[str, Any]] = []
+    for risk in requested_risks:
+        risk_code = risk.get("riskCode", "")
+        premium = premiums.get(risk_code, 50)
+        if risk_code == "DEMO_THIRD_PARTY":
+            kind_items = risk.get("kindItemList", [])
+            amount = int(kind_items[0].get("sumAmount") or 3_000_000) if kind_items else 3_000_000
+            premium = {2_000_000: 220, 3_000_000: 260, 5_000_000: 340}.get(amount, 260)
+        kinds = []
+        for kind in risk.get("kindItemList", []) or [{"kindCode": risk_code}]:
+            kinds.append({
+                "kindCode": kind.get("kindCode", risk_code),
+                "sumAmount": kind.get("sumAmount", 122000 if risk_code == "PCR04" else None),
+                "premium": premium,
+                "kindItemScore": "80",
+                "kindName": kind.get("kindName", risk.get("riskName", risk_code)),
+                "premiumVatExclu": round(premium / 1.06, 2),
+            })
+        response.append({
+            "riskCode": risk_code,
+            "quoteNo": quote_no,
+            "effectiveTime": "20260617000000",
+            "expiredTime": "20270616235959",
+            "sumPremium": premium,
+            "clauseTypeCode": risk.get("clauseTypeCode", ""),
+            "claimAdjustRatio": 0.7,
+            "riskItemScore": "95",
+            "kindItemList": kinds,
+            "riskName": risk.get("riskName", risk_code),
+            "sumPremiumVatExclu": round(premium / 1.06, 2),
+        })
+    return response
 
 
 def _summarize_risks(carrier_response: dict[str, Any]) -> str:
@@ -146,6 +177,7 @@ class BusinessToolRegistry:
     """Local function-calling registry for the five insurance business tools."""
 
     def __init__(self) -> None:
+        self._order_links: dict[str, dict[str, Any]] = {}
         self._handlers: dict[str, ToolHandler] = {
             "bind_vehicle": self._bind_vehicle,
             "quote": self._quote,
@@ -201,7 +233,12 @@ class BusinessToolRegistry:
                 parameters={
                     "carrier": "Carrier code.",
                     "quote_id": "Selected quote id.",
-                    "plate_no": "Vehicle plate number.",
+                    "plan_version": "Confirmed quote plan version.",
+                    "plan_digest": "Stable confirmed plan digest.",
+                    "request_digest": "Stable quote request digest.",
+                    "expiry": "Quote expiry time in yyyyMMddHHmmss.",
+                    "final_quote_digest": "Stable final quote digest.",
+                    "idempotency_key": "Stable idempotency key for this final quote.",
                 },
             ),
         ]
@@ -220,8 +257,11 @@ class BusinessToolRegistry:
                 success=False,
             )
 
-        merged: dict[str, Any] = dict(slots)
-        merged.update({key: value for key, value in call.arguments.items() if value})
+        if call.name == "create_order_link":
+            merged = {key: value for key, value in call.arguments.items() if value}
+        else:
+            merged = dict(slots)
+            merged.update({key: value for key, value in call.arguments.items() if value})
         return handler(merged)
 
     def _bind_vehicle(self, slots: dict[str, Any]) -> ToolResult:
@@ -249,6 +289,23 @@ class BusinessToolRegistry:
             return self._execute_quote(slots)
 
     def _execute_quote(self, slots: dict[str, Any]) -> ToolResult:
+        quote_request = slots.get("quote_request") if isinstance(slots.get("quote_request"), dict) else {}
+        request_digest = quote_request.get("requestDigest") or slots.get("quote_request_digest", "")
+        if request_digest and slots.get("quote_submitted_digest") == request_digest and slots.get("quote_id"):
+            return ToolResult(
+                name="quote_idempotent",
+                observation=f"Duplicate quote confirmation ignored; existing quote_id={slots.get('quote_id')}.",
+                data={
+                    "quote_id": slots.get("quote_id", ""),
+                    "quote_no": slots.get("quote_no", slots.get("quote_id", "")),
+                    "quote_status": slots.get("quote_status", "success"),
+                    "quote_total_premium": slots.get("quote_total_premium", ""),
+                    "quote_precheck_status": "passed",
+                    "next_action": "guide_to_order",
+                    "quote_submitted_digest": request_digest,
+                },
+            )
+
         precheck = validate_quote_request(slots)
         if precheck.blocking:
             return ToolResult(
@@ -362,15 +419,88 @@ class BusinessToolRegistry:
             )
 
     def _create_order_link(self, slots: dict[str, Any]) -> ToolResult:
-        carrier = slots.get("carrier", "pingan")
-        quote_id = slots.get("quote_id", "QUOTE-DEMO-20260707")
+        required = [
+            "quote_id",
+            "carrier",
+            "plan_version",
+            "plan_digest",
+            "request_digest",
+            "expiry",
+            "final_quote_digest",
+            "idempotency_key",
+        ]
+        missing = [field for field in required if not slots.get(field)]
+        if missing:
+            return ToolResult(
+                name="create_order_link_invalid",
+                observation=f"Cannot create order link; missing fields: {', '.join(missing)}.",
+                data={"order_link_status": "invalid_request", "missing_fields": ",".join(missing)},
+                success=False,
+            )
+        if any(key in slots for key in ("plate_no", "vin", "owner_name", "id_no", "credentialNo", "licenceNo")):
+            return ToolResult(
+                name="create_order_link_invalid",
+                observation="Cannot create order link; request contains PII fields.",
+                data={"order_link_status": "invalid_request", "tool_error": "pii_not_allowed"},
+                success=False,
+            )
+        try:
+            if datetime.strptime(str(slots["expiry"]), "%Y%m%d%H%M%S") <= datetime.now():
+                return ToolResult(
+                    name="create_order_link_invalid",
+                    observation="Cannot create order link; quote is expired.",
+                    data={"order_link_status": "expired", "tool_error": "quote_expired"},
+                    success=False,
+                )
+        except ValueError:
+            return ToolResult(
+                name="create_order_link_invalid",
+                observation="Cannot create order link; invalid expiry time.",
+                data={"order_link_status": "invalid_request", "tool_error": "invalid_expiry"},
+                success=False,
+            )
+        digest_payload = {
+            key: slots[key]
+            for key in ("quote_id", "carrier", "plan_version", "plan_digest", "request_digest", "expiry")
+        }
+        expected_digest = hashlib.sha256(
+            json.dumps(digest_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()[:32]
+        if slots["final_quote_digest"] != expected_digest or slots["idempotency_key"] != f"order-link:{expected_digest}":
+            return ToolResult(
+                name="create_order_link_invalid",
+                observation="Cannot create order link; final quote digest does not match the request.",
+                data={"order_link_status": "invalid_request", "tool_error": "digest_mismatch"},
+                success=False,
+            )
+        idempotency_key = str(slots["idempotency_key"])
+        existing = self._order_links.get(idempotency_key)
+        if existing:
+            return ToolResult(
+                name="create_order_link_idempotent",
+                observation="Existing demo order link returned for the same final quote.",
+                data=dict(existing),
+            )
+        token_payload = {
+            "carrier": slots["carrier"],
+            "plan_version": slots["plan_version"],
+            "plan_digest": slots["plan_digest"],
+            "request_digest": slots["request_digest"],
+            "final_quote_digest": slots["final_quote_digest"],
+            "idempotency_key": idempotency_key,
+        }
+        token = hashlib.sha256(json.dumps(token_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()[:24]
+        data = {
+            "order_link": f"https://example.com/auto-insurance/order/t/{token}",
+            "order_link_status": "ready",
+            "order_link_token": token,
+            "order_link_final_digest": slots["final_quote_digest"],
+        }
+        self._order_links[idempotency_key] = data
         return ToolResult(
             name="create_order_link",
-            observation=f"Created demo order link for carrier={carrier}, quote_id={quote_id}.",
-            data={
-                "order_link": f"https://example.com/auto-insurance/order/{quote_id}",
-                "order_link_status": "created",
-            },
+            observation=f"Created demo order link for carrier={slots['carrier']}, plan_version={slots['plan_version']}.",
+            data=dict(data),
         )
 
 
