@@ -46,6 +46,8 @@ powershell -ExecutionPolicy Bypass -File scripts\run-agent.ps1 "我想给沪A123
 docker compose up -d
 ```
 
+两台设备共享同一套依赖时，使用 Tailscale 私网和 `scripts/start-shared-dependencies.ps1` 启动，不要把 Milvus/Redis 直接暴露到公网。详见 `docs/shared-dependencies.md`。
+
 服务端口：
 
 - Redis: `6379`

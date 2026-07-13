@@ -25,8 +25,8 @@ def _message_requests_new_user(message: str) -> bool:
 
 
 def main() -> None:
-    setup_observability()
     load_dotenv()
+    setup_observability()
     parser = argparse.ArgumentParser(description="Auto insurance ReAct agent demo")
     parser.add_argument("message", nargs="?", default="quote for plate HU-A12345")
     parser.add_argument("--session-id")

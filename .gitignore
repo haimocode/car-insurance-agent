@@ -6,6 +6,8 @@ frontend/dist/
 frontend/node_modules/
 .env
 .env.local
+.env.infrastructure
+.env.remote
 .agent-state/
 *.log
 *.tsbuildinfo
@@ -14,5 +16,6 @@ __pycache__/
 data/milvus/
 data/redis/
 data/
+backups/
 bin/
 knowledge-base/generated/
