@@ -14,7 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from services.agent.agent_core.react_agent import AutoInsuranceReActAgent
 from services.agent.agent_core.state import SessionState
-from tests.helpers.quote_test_utils import CountingTools, DisabledLLM, FakeRetriever, MemoryStateStore, MemoryUserStore
+from tests.helpers.quote_test_utils import CountingTools, DisabledLLM, FakeRetriever, MemoryStateStore, MemoryUserStore, valid_quoted_state
 
 
 PII_PATTERNS = [
@@ -45,11 +45,11 @@ def load_cases(path: Path) -> list[dict[str, Any]]:
 def run_case(case: dict[str, Any], agent_factory: Callable[..., AutoInsuranceReActAgent] | None = None) -> CaseReport:
     session_id = case.get("session_id", case["case_id"])
     user_id = case.get("user_id", "100001")
-    initial_state = SessionState(session_id=session_id, **case.get("initial_state", {}))
+    initial_state = valid_quoted_state(session_id) if case.get("arrange") == "valid_quoted_state" else SessionState(session_id=session_id, **case.get("initial_state", {}))
     store = MemoryStateStore(initial_state)
     user_store = MemoryUserStore()
     tools = CountingTools()
-    retriever = FakeRetriever()
+    retriever = FakeRetriever(case.get("retriever_rows"), RuntimeError("scripted_retriever_error") if case.get("retriever_error") else None)
     agent = agent_factory(store=store, user_store=user_store, tools=tools, retriever=retriever) if agent_factory else AutoInsuranceReActAgent(
         store=store,
         user_store=user_store,
@@ -62,15 +62,20 @@ def run_case(case: dict[str, Any], agent_factory: Callable[..., AutoInsuranceReA
     turn_reports: list[dict[str, Any]] = []
     for index, turn in enumerate(case.get("turns", []), start=1):
         message = turn["message"] if isinstance(turn, dict) else str(turn)
-        steps = agent.run(session_id, message, user_id)
-        state = store.load(session_id)
+        turn_session_id = turn.get("session_id", session_id) if isinstance(turn, dict) else session_id
+        turn_user_id = turn.get("user_id", user_id) if isinstance(turn, dict) else user_id
+        steps = agent.run(turn_session_id, message, turn_user_id)
+        state = store.load(turn_session_id, turn_user_id)
         actions = [step.action for step in steps]
+        business_actions = [step.business_action for step in steps if step.business_action]
         observations = [_redact(step.observation) for step in steps]
         expected = turn.get("expected", {}) if isinstance(turn, dict) else {}
-        if expected.get("stage") and state.quote_stage != expected["stage"]:
+        if "stage" in expected and state.quote_stage != expected["stage"]:
             failures.append(f"turn {index}: stage {state.quote_stage} != {expected['stage']}")
-        if expected.get("action") and expected["action"] not in actions:
-            failures.append(f"turn {index}: missing action {expected['action']} in {actions}")
+        if expected.get("action") and expected["action"] not in actions and expected["action"] not in business_actions:
+            failures.append(f"turn {index}: missing action {expected['action']} in {actions} / {business_actions}")
+        if expected.get("business_action") and expected["business_action"] not in business_actions:
+            failures.append(f"turn {index}: missing business_action {expected['business_action']} in {business_actions}")
         for forbidden in expected.get("forbidden_actions", []):
             if forbidden in actions:
                 failures.append(f"turn {index}: forbidden action {forbidden}")
@@ -86,16 +91,33 @@ def run_case(case: dict[str, Any], agent_factory: Callable[..., AutoInsuranceReA
                 failures.append(f"turn {index}: tool {tool_name} count {tools.calls[tool_name]} != {expected_count}")
         if "rag_calls" in expected and retriever.calls != expected["rag_calls"]:
             failures.append(f"turn {index}: rag calls {retriever.calls} != {expected['rag_calls']}")
+        for key, expected_value in expected.get("slots", {}).items():
+            if state.slots.get(key) != expected_value:
+                failures.append(f"turn {index}: slot {key} {state.slots.get(key)!r} != {expected_value!r}")
+        joined_trace = json.dumps(state.trace, ensure_ascii=False)
+        for text in expected.get("trace_not_contains", []):
+            if text in joined_trace:
+                failures.append(f"turn {index}: trace contains sensitive text {text!r}")
+        if expected.get("citations_from_retriever"):
+            citation_ids = set(re.findall(r"#([A-Za-z0-9_.:-]+)", joined_observations))
+            retrieved_ids = {str(row.get("id")) for row in retriever.rows if row.get("id")}
+            if not citation_ids or not citation_ids.issubset(retrieved_ids):
+                failures.append(
+                    f"turn {index}: citations {sorted(citation_ids)} are not a non-empty subset of {sorted(retrieved_ids)}"
+                )
         turn_reports.append({
             "index": index,
             "actions": actions,
+            "business_actions": business_actions,
             "stage": state.quote_stage,
             "observations": observations,
         })
 
     final = case.get("final", {})
-    state = store.load(session_id)
-    if final.get("stage") and state.quote_stage != final["stage"]:
+    final_user_id = case.get("final_user_id", user_id)
+    final_session_id = case.get("final_session_id", session_id)
+    state = store.load(final_session_id, final_user_id)
+    if "stage" in final and state.quote_stage != final["stage"]:
         failures.append(f"final: stage {state.quote_stage} != {final['stage']}")
     for tool_name, expected_count in final.get("tool_calls", {}).items():
         if tools.calls[tool_name] != expected_count:
@@ -105,6 +127,10 @@ def run_case(case: dict[str, Any], agent_factory: Callable[..., AutoInsuranceReA
     for key, expected_value in final.get("slots", {}).items():
         if state.slots.get(key) != expected_value:
             failures.append(f"final: slot {key} {state.slots.get(key)!r} != {expected_value!r}")
+    joined_trace = json.dumps(state.trace, ensure_ascii=False)
+    for text in final.get("trace_not_contains", []):
+        if text in joined_trace:
+            failures.append(f"final: trace contains sensitive text {text!r}")
 
     return CaseReport(case_id=case["case_id"], passed=not failures, failures=failures, turns=turn_reports)
 

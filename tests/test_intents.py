@@ -51,6 +51,25 @@ class IntentClassifierTests(unittest.TestCase):
         self.assertNotEqual(low.name, "quote")
         self.assertEqual(invalid.name, "needs_clarification")
 
+    def test_pending_control_cannot_be_overridden_by_model(self) -> None:
+        payload = {
+            "intent": "quote",
+            "confidence": 0.99,
+            "secondary_intents": [],
+            "entities": {},
+            "requires_confirmation": True,
+            "reason": "incorrect model override",
+        }
+        with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "llm"}):
+            result = classify_intent(
+                "不继续了",
+                context={"pending_action": "formal_quote"},
+                llm_client=FakeLLM(payload),
+            )
+
+        self.assertEqual(result.name, "deny")
+        self.assertEqual(result.source, "rule")
+
     def test_schema_rejects_missing_and_extra_fields(self) -> None:
         base = {
             "intent": "plan_advice",

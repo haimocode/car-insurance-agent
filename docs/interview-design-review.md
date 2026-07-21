@@ -1,112 +1,151 @@
-﻿# Agent 闈㈣瘯璁捐璇勫璁板綍
+# Agent 面试设计评审记录
 
-鏈枃妗ｇ敤浜庤褰?`car-insurance-agent` 椤圭洰鐨勪笟鍔¤璁°€佹灦鏋勫喅绛栥€佹柟妗堣瘎瀹°€侀獙璇佺粨鏋滐紝浠ュ強闈㈣瘯瀹樺彲鑳借拷闂殑闂銆傛枃妗ｅ彧淇濈暀涓庨」鐩笟鍔¤兘鍔涖€丄gent 鏋舵瀯鍜屽伐绋嬪疄鐜扮洿鎺ョ浉鍏崇殑鍐呭銆?
+本文档用于记录 `car-insurance-agent` 项目的业务设计、架构决策、方案评审、验证结果，以及面试官可能追问的问题。文档只保留与项目业务能力、Agent 架构和工程实现直接相关的内容。
 
-## 浣跨敤瑙勫垯
+## 使用规则
 
-姣忔杩涜涓氬姟鏂规璁捐銆佹灦鏋勪紭鍖栥€佸姛鑳藉紑鍙戙€侀棶棰樹慨澶嶆垨浠ｇ爜鏀瑰姩鏃讹紝閮藉彲浠ユ柊澧炰竴鏉¤褰曘€傝褰曡绠€娲侊紝浣嗗繀椤昏兘鏀拺闈㈣瘯鏃惰В閲娾€滀负浠€涔堣繖涔堣璁°€佹湁浠€涔堟敹鐩娿€佸拰鍏朵粬鏂规鐩告瘮濡備綍鍙栬垗鈥濄€?
+每次进行业务方案设计、架构优化、功能开发、问题修复或代码改动时，都可以新增一条记录。记录要简洁，但必须能支撑面试时解释“为什么这么设计、有什么收益、和其他方案相比如何取舍”。
 
-### 2026-07-08 11:30 - 杞﹂櫓 Agent 鎰忓浘璇嗗埆鏂规璁捐
+### 2026-07-08 11:30 - 车险 Agent 意图识别方案设计
 
-**鑳屾櫙**
-- 闇€姹傦細杞﹂櫓 agent 闇€瑕佹敮鎸佸畬鍠勪俊鎭苟缁戝畾杞﹁締銆佹姤浠枫€佹姤浠峰畬鎴愬悗鍙戦€佷笅鍗曢摼鎺ャ€佹煡璇繚鍗曪紱鍥犳鍦ㄦ嬁鍒扮敤鎴锋彁绀鸿瘝鍚庨渶瑕佸厛鍋氭剰鍥捐瘑鍒€?
-- 娑夊強鑼冨洿锛歚services/agent/agent_core/intents.py`銆乣services/agent/agent_core/react_agent.py`銆乣services/agent/agent_core/tools.py`銆?
+**背景**
+- 需求：车险 agent 需要支持完善信息并绑定车辆、报价、报价完成后发送下单链接、查询保单；因此在拿到用户提示词后需要先做意图识别。
+- 涉及范围：`services/agent/agent_core/intents.py`、`services/agent/agent_core/react_agent.py`、`services/agent/agent_core/tools.py`。
 
-**璁捐鍐崇瓥**
-- 鏈€缁堟柟妗堬細閲囩敤鈥滆鍒欏揩閫熼€氶亾 + LLM 缁撴瀯鍖栧垎绫?+ 浼氳瘽鐘舵€佹牎楠?+ 妲戒綅椹卞姩婢勬竻鈥濈殑娣峰悎鎰忓浘璇嗗埆鏂规銆?
-- 涓轰粈涔堣繖鏍疯璁★細杞﹂櫓瀵硅瘽涓嶆槸鍗曡疆鏂囨湰鍒嗙被銆傚悓涓€鍙ヨ瘽鍦ㄤ笉鍚屼細璇濈姸鎬佷笅鍚箟涓嶅悓锛屼緥濡傜敤鎴峰彧琛ュ厖 VIN銆佽溅涓诲拰璇佷欢鍙锋椂锛屾枃鏈笂鍍忊€滆ˉ鍏呰祫鏂欌€濓紝浣嗗鏋滃綋鍓嶈繕鏈畬鎴愮粦杞︼紝灏卞簲璇ヨ繘鍏ョ粦杞︽祦绋嬶紱鐢ㄦ埛璇粹€滃彂閾炬帴鈥濇椂锛屼篃蹇呴』鍏堢‘璁ゅ凡鏈夋垚鍔熸姤浠枫€?
+**设计决策**
+- 最终方案：采用“规则快速通道 + LLM 结构化分类 + 会话状态校验 + 槽位驱动澄清”的混合意图识别方案。
+- 为什么这样设计：车险对话不是单轮文本分类。同一句话在不同会话状态下含义不同，例如用户只补充 VIN、车主和证件号时，文本上像“补充资料”，但如果当前还未完成绑车，就应该进入绑车流程；用户说“发链接”时，也必须先确认已有成功报价。
 
-**鎺ㄨ崘鍒嗗眰**
-- 绗竴灞傦細棰勫鐞嗗拰妲戒綅鎶藉彇锛岃瘑鍒溅鐗屻€乂IN銆佽溅涓汇€佽瘉浠跺彿銆佹姤浠锋柟妗堛€佹姤浠风紪鍙风瓑銆?
-- 绗簩灞傦細瑙勫垯蹇€熼€氶亾锛岃鐩栭珮缃俊鍏抽敭璇嶅拰鏄庣‘涓氬姟琛ㄨ揪銆?
-- 绗笁灞傦細LLM 缁撴瀯鍖栧垎绫伙紝澶勭悊妯＄硦琛ㄨ揪銆佸鏍峰寲鑷劧璇█鍜屼綆缃俊鏍锋湰銆?
-- 绗洓灞傦細浼氳瘽鐘舵€佹牎楠岋紝鏍规嵁宸茬粦瀹氳溅杈嗐€佸凡鎶ヤ环銆佺己澶卞瓧娈点€佷笂娆″け璐ュ師鍥犵瓑鍐冲畾鏈€缁堣妭鐐瑰拰宸ュ叿銆?
+**推荐分层**
+- 第一层：预处理和槽位抽取，识别车牌、VIN、车主、证件号、报价方案、报价编号等。
+- 第二层：规则快速通道，覆盖高置信关键词和明确业务表达。
+- 第三层：LLM 结构化分类，处理模糊表达、多样化自然语言和低置信样本。
+- 第四层：会话状态校验，根据已绑定车辆、已报价、缺失字段、上次失败原因等决定最终节点和工具。
 
-**鎰忓浘涓庡姩浣滄槧灏?*
-- `bind_vehicle`锛氱己杞︾墝鎴?VIN 鏃惰拷闂紱瀛楁榻愬叏鍚庤皟鐢ㄧ粦杞﹀伐鍏枫€?
-- `quote`锛氳溅杈嗗拰鎶曚繚浜鸿祫鏂欓綈鍏ㄥ悗璋冪敤鎶ヤ环宸ュ叿锛涚己璧勬枡鍒欒ˉ妲姐€?
-- `send_order_link`锛氬繀椤诲凡鏈?`quote_status=success` 鎴?`quote_id`锛屽惁鍒欏厛寮曞鎶ヤ环銆?
-- `query_policy`锛氭牴鎹溅鐗屻€佽瘉浠跺彿銆佷繚鍗曞彿鎴栬鍗曞彿鏌ヨ淇濆崟銆?
-- `ocr`锛氳瘑鍒浘鐗囧苟鍥炲～杞︾墝銆乂IN銆佽溅涓荤瓑妲戒綅銆?
-- `clarify`锛氫綆缃俊銆佸鎰忓浘鍐茬獊鎴栦笟鍔″墠缃潯浠朵笉瓒虫椂婢勬竻銆?
+**意图与动作映射**
+- `bind_vehicle`：缺车牌或 VIN 时追问；字段齐全后调用绑车工具。
+- `quote`：车辆和投保人资料齐全后调用报价工具；缺资料则补槽。
+- `send_order_link`：必须已有 `quote_status=success` 或 `quote_id`，否则先引导报价。
+- `query_policy`：根据车牌、证件号、保单号或订单号查询保单。
+- `ocr`：识别图片并回填车牌、VIN、车主等槽位。
+- `clarify`：低置信、多意图冲突或业务前置条件不足时澄清。
 
-**濂藉**
-- 楂橀鏄庣‘琛ㄨ揪璧拌鍒欙紝閫熷害蹇€佹垚鏈綆銆佸彲瑙ｉ噴銆?
-- 妯＄硦琛ㄨ揪浜ょ粰 LLM锛屾彁楂樿嚜鐒惰瑷€瑕嗙洊鑳藉姏銆?
-- 鐘舵€佹牎楠屽彲浠ラ伩鍏嶉敊璇笟鍔″姩浣滐紝渚嬪娌℃湁鎶ヤ环鎴愬姛灏卞垱寤轰笅鍗曢摼鎺ャ€?
-- 鏀寔澶氳疆瀵硅瘽锛岀敤鎴疯ˉ鍏呯己澶卞瓧娈垫椂涓嶉渶瑕侀噸澶嶈鏄庡師濮嬫剰鍥俱€?
-- 杈撳嚭閾捐矾鍙В閲婏細鍘熷鎰忓浘銆佺疆淇″害銆佺己澶辨Ы浣嶃€侀€変腑鑺傜偣銆佸伐鍏疯皟鐢ㄩ兘鑳藉湪闈㈣瘯涓娓呮銆?
+**好处**
+- 高频明确表达走规则，速度快、成本低、可解释。
+- 模糊表达交给 LLM，提高自然语言覆盖能力。
+- 状态校验可以避免错误业务动作，例如没有报价成功就创建下单链接。
+- 支持多轮对话，用户补充缺失字段时不需要重复说明原始意图。
+- 输出链路可解释：原始意图、置信度、缺失槽位、选中节点、工具调用都能在面试中讲清楚。
 
-**澶囬€夋柟妗堝姣?*
-- 绾鍒?鍏抽敭璇嶏細渚垮疁銆佸彲鎺с€佹槗璋冭瘯锛屼絾瀵瑰悓涔夎〃杈俱€佷腑鑻辨枃娣峰悎銆佷笂涓嬫枃鍥炲寰堣剢寮便€?
-- 绾?LLM 鍒嗙被锛氱伒娲伙紝浣嗘垚鏈洿楂樸€佸欢杩熸洿澶с€佺ǔ瀹氭€ц緝寮憋紝鑰屼笖浠嶇劧闇€瑕佷笟鍔″墠缃潯浠朵繚鎶ゃ€?
-- 瑙勫垯 + LLM 浣嗕笉鐪嬬姸鎬侊細鍒嗙被鑳藉姏鎻愬崌锛屼絾浠嶅彲鑳藉湪缂哄皯鎶ヤ环鎴栬祫鏂欐椂璋冪敤閿欒宸ュ叿銆?
-- 瑙勫垯 + LLM + 鐘舵€佹牎楠岋細澶嶆潅搴︾暐楂橈紝浣嗘渶绗﹀悎 agent 宸ヤ綔娴佸拰杞﹂櫓涓氬姟绾︽潫銆?
+**备选方案对比**
+- 纯规则/关键词：便宜、可控、易调试，但对同义表达、中英文混合、上下文回复很脆弱。
+- 纯 LLM 分类：灵活，但成本更高、延迟更大、稳定性较弱，而且仍然需要业务前置条件保护。
+- 规则 + LLM 但不看状态：分类能力提升，但仍可能在缺少报价或资料时调用错误工具。
+- 规则 + LLM + 状态校验：复杂度略高，但最符合 agent 工作流和车险业务约束。
 
-**椋庨櫓涓庣紦瑙?*
-- 椋庨櫓锛氱敤鎴疯鈥滅户缁€濃€滃彲浠モ€濃€滃彂鍚р€濈瓑鐭彞鏃讹紝娌℃湁涓婁笅鏂囦細璇垽銆?
-  - 缂撹В锛氬垎绫昏緭鍏ヤ腑鍔犲叆涓婁竴鑺傜偣銆佷笂涓€鎰忓浘銆佸凡鐭ユЫ浣嶃€佺己澶辨Ы浣嶃€佹渶杩戜竴娆″伐鍏风粨鏋溿€?
-- 椋庨櫓锛氬叧閿瘝瑙勫垯杩囨嫙鍚?demo 璇枡銆?
-  - 缂撹В锛氳鍒欏彧鍋氶珮绮惧害蹇€熼€氶亾锛屼綆缃俊鏍锋湰浜ょ粰 LLM銆?
-- 椋庨櫓锛歀LM 杈撳嚭闈炴硶鎰忓浘鎴栨牸寮忛敊璇€?
-  - 缂撹В锛氫娇鐢?JSON schema 鍜屾灇涓炬牎楠岋紝闈炴硶杈撳嚭鍥為€€鍒版緞娓呫€?
-- 椋庨櫓锛氱敤鎴蜂竴鍙ヨ瘽鍖呭惈澶氫釜鎰忓浘锛屼緥濡傗€滅粦瀹岃溅鍚庡府鎴戞姤浠封€濄€?
-  - 缂撹В锛氭敮鎸佷富鎰忓浘鍔犲緟鍔炴剰鍥撅紝鎴栧湪妲戒綅鎶藉彇鍚庢媶鎴愬皬浠诲姟闃熷垪銆?
+**风险与缓解**
+- 风险：用户说“继续”“可以”“发吧”等短句时，没有上下文会误判。
+  - 缓解：分类输入中加入上一节点、上一意图、已知槽位、缺失槽位、最近一次工具结果。
+- 风险：关键词规则过拟合 demo 语料。
+  - 缓解：规则只做高精度快速通道，低置信样本交给 LLM。
+- 风险：LLM 输出非法意图或格式错误。
+  - 缓解：使用 JSON schema 和枚举校验，非法输出回退到澄清。
+- 风险：用户一句话包含多个意图，例如“绑完车后帮我报价”。
+  - 缓解：支持主意图加待办意图，或在槽位抽取后拆成小任务队列。
 
-**楠岃瘉**
-- 鎵ц锛氫娇鐢ㄥ綋鍓?`classify_intent` 瀵圭画淇濄€佽ˉ鍏呰溅杈嗕俊鎭€佹姤浠枫€佸彂閫佹姇淇濋摼鎺ャ€佹煡璇繚鍗曘€丱CR 绛夋牱渚嬪仛楠岃瘉銆?
-- 缁撴灉锛氬綋鍓嶅叧閿瘝鏂规鑳借鐩栦富 demo 璺緞锛屼絾涔熸毚闇插嚭蹇呴』寮曞叆鐘舵€佹劅鐭ワ細鍙湁 VIN銆佽溅涓汇€佽瘉浠跺彿鐨勬秷鎭細琚瘑鍒负 `bind_vehicle`锛岃繖涓垽鏂彧鏈夊湪鈥滃綋鍓嶅皻鏈粦杞︹€濈殑鐘舵€佷笅鎵嶆纭€?
+**验证**
+- 执行：使用当前 `classify_intent` 对续保、补充车辆信息、报价、发送投保链接、查询保单、OCR 等样例做验证。
+- 结果：当前关键词方案能覆盖主 demo 路径，但也暴露出必须引入状态感知：只有 VIN、车主、证件号的消息会被识别为 `bind_vehicle`，这个判断只有在“当前尚未绑车”的状态下才正确。
 
-**闈㈣瘯瀹樺彲鑳介棶**
-- 闂細涓轰粈涔堜笉鐩存帴鐢?LLM 鍋氭剰鍥惧垎绫伙紵
-  - 绛旓細鎰忓浘鍒嗙被鍙槸涓氬姟鍐崇瓥鐨勪竴閮ㄥ垎銆傝溅闄╂祦绋嬭繕闇€瑕佸墠缃潯浠躲€佹Ы浣嶅畬鏁存€с€佺疆淇″害闃堝€煎拰鍙拷韪€с€侺LM 鍙互鐞嗚В璇█锛屼絾涓嶈兘鏇夸唬涓氬姟 guardrail銆?
-- 闂細濡備綍鍖哄垎鎶ヤ环鍜岀粦杞︼紵
-  - 绛旓細鍏堟娊妲藉苟鏌ョ湅鐘舵€併€傚鏋滆溅杈嗘湭缁戝畾涓旇溅鐗?VIN 涓嶅畬鏁达紝灏辫繘鍏ョ粦杞︽垨婢勬竻锛涘鏋滆溅杈嗗拰鎶曚繚璧勬枡瀹屾暣锛屼笖鐢ㄦ埛琛ㄨ揪浠锋牸銆佺画淇濄€佹柟妗堣瘔姹傦紝灏辫繘鍏ユ姤浠枫€?
-- 闂細鍙戦€佷笅鍗曢摼鎺ヤ负浠€涔堟槸鐙珛鎰忓浘锛?
-  - 绛旓細瀹冩槸鎶ヤ环鎴愬姛鍚庣殑涓氬姟鍔ㄤ綔锛屾湁鏄庣‘鍓嶇疆鏉′欢銆傚崟鐙缓鎰忓浘鍙互娓呮櫚鏍￠獙 `quote_id`銆佹姤浠风姸鎬佸拰鎵夸繚鍏徃銆?
-- 闂細缃俊搴﹀浣曞畾涔夛紵
-  - 绛旓細涓嶆槸鍗曠函妯″瀷姒傜巼锛岃€屾槸瑙勫垯鍛戒腑寮哄害銆丩LM 缃俊搴︺€佺姸鎬佷竴鑷存€с€佹Ы浣嶅畬鏁存€х殑缁煎悎缁撴灉銆?
+**面试官可能问**
+- 问：为什么不直接用 LLM 做意图分类？
+  - 答：意图分类只是业务决策的一部分。车险流程还需要前置条件、槽位完整性、置信度阈值和可追踪性。LLM 可以理解语言，但不能替代业务 guardrail。
+- 问：如何区分报价和绑车？
+  - 答：先抽槽并查看状态。如果车辆未绑定且车牌/VIN 不完整，就进入绑车或澄清；如果车辆和投保资料完整，且用户表达价格、续保、方案诉求，就进入报价。
+- 问：发送下单链接为什么是独立意图？
+  - 答：它是报价成功后的业务动作，有明确前置条件。单独建意图可以清晰校验 `quote_id`、报价状态和承保公司。
+- 问：置信度如何定义？
+  - 答：不是单纯模型概率，而是规则命中强度、LLM 置信度、状态一致性、槽位完整性的综合结果。
 
-**闈㈣瘯瀹樺彲鑳借拷闂?*
-- 闂細濡備綍璇勪及鎰忓浘璇嗗埆鏁堟灉锛?
-  - 绛旓細寤鸿鏍囨敞鏍锋湰闆嗭紝瑕嗙洊鏄庣‘鎰忓浘銆佹ā绯婅拷闂€佽ˉ妲藉洖澶嶃€佷腑鑻辨枃娣峰悎銆佸鎰忓浘銆佹棤鍏宠緭鍏ョ瓑锛涙寚鏍囧寘鎷噯纭巼銆佹緞娓呯巼銆侀敊璇伐鍏疯皟鐢ㄧ巼鍜屽杞畬鎴愮巼銆?
-- 闂細濡傛灉鎰忓浘璇嗗埆閿欎簡鎬庝箞鎭㈠锛?
-  - 绛旓細浣庣疆淇℃椂鍏堟緞娓咃紱宸ュ叿璋冪敤鍓嶅仛涓氬姟鏍￠獙锛涗繚鐣欏彲瑙ｉ噴 trace锛涘厑璁哥敤鎴疯嚜鐒剁籂姝ｏ紝渚嬪鈥滀笉鏄煡淇濆崟锛屾垜鏄鎶ヤ环鈥濄€?
-- 闂細瀹冨拰 ReAct 鎬庝箞缁撳悎锛?  - 绛旓細鎰忓浘璇嗗埆鏄?ReAct 鐨勭涓€姝ヨ瀵熷埌鑺傜偣鏄犲皠锛屽悗缁敱 ReAct 鍒ゆ柇琛ユЫ杩樻槸璋冪敤宸ュ叿锛屽苟鎶?Thought銆丄ction銆丱bservation 璁板綍涓嬫潵渚夸簬璋冭瘯鍜岄潰璇曡В閲娿€?
-### 2026-07-12 - 杞﹂櫓鐭ヨ瘑搴撶洰褰曢鏋惰璁?
-**璇勫浜?*
+**面试官可能追问**
+- 问：如何评估意图识别效果？
+  - 答：建设标注样本集，覆盖明确意图、模糊追问、补槽回复、中英文混合、多意图、无关输入等；指标包括准确率、澄清率、错误工具调用率和多轮完成率。
+- 问：如果意图识别错了怎么恢复？
+  - 答：低置信时先澄清；工具调用前做业务校验；保留可解释 trace；允许用户自然纠正，例如“不是查保单，我是要报价”。
+- 问：它和 ReAct 怎么结合？
+  - 答：意图识别是 ReAct 的第一步观察到节点映射，后续由 ReAct 判断补槽还是调用工具，并把 Thought、Action、Observation 记录下来便于调试和面试解释。
 
-- Reviewer: independent subagent `Kuhn`锛涘疄鐜板墠瀹屾垚鐙珛璇勫銆?
-**娑夊強鑼冨洿**
+### 2026-07-12 - 车险知识库目录骨架设计
 
-- `knowledge-base/` 鐩綍楠ㄦ灦涓庣洰褰曡鏄庛€?- 鎶ヤ环瑙勫垯銆佷骇鍝侀渶姹傘€佷繚鍙稿瓧娈点€佸け璐ュ師鍥犮€丗AQ 鍜屾姤浠锋柟妗堟ā鏉裤€?- schema銆佹潵婧愭竻鍗曘€佹枃妗ｆ牱渚嬩笌鍙啀鐢熶骇鐗╄竟鐣屻€?
-**璁捐鍐崇瓥**
+**评审者**
 
-- 涓€绾х洰褰曟寜鐭ヨ瘑绫诲瀷鍒掑垎锛屾姤浠疯鍒欍€佷骇鍝侀渶姹傘€佷繚鍙稿瓧娈靛拰澶辫触鍘熷洜鍐嶅尯鍒?`common/` 涓?`carriers/`銆?- 澧炲姞 `faq/` 鍜?`plan-templates/`锛屽垎鍒壙杞借溅闄╅棶绛斿強鎶ヤ环鏂规鐭ヨ瘑銆?- 澧炲姞 `schema/`銆乣manifests/`銆乣examples/`锛屼负 metadata 鏍￠獙銆佹潵婧愯拷韪拰鏂囨。瑙勮寖棰勭暀浣嶇疆銆?- 鍘熷璧勬枡杩涘叆 `raw/`锛涘垏鐗囩瓑鍙啀鐢熶腑闂翠骇鐗╄繘鍏?`generated/`锛屼笉涓庣煡璇嗘簮娣峰悎銆?- 淇濆徃鐩綍鍚庣画浣跨敤绋冲畾浠ｇ爜锛涗笟鍔＄被鍨嬨€佷繚鍙搞€佸瓧娈靛悕銆佺増鏈拰鐢熸晥鏈熶粛浠ユ樉寮?metadata 涓哄噯锛屼笉浠庤矾寰勯殣寮忔帹鏂€?
-**涓轰粈涔堣繖鏍疯璁″強鏀剁泭**
+- Reviewer: independent subagent `Kuhn`；实现前完成独立评审。
 
-- 鍥涚被鏍稿績鐩綍涓庢棦瀹氱煡璇嗘潵婧愪竴鑷达紝缁存姢杈圭晫娓呮櫚锛屽悓涓€瑙勫垯鍙緵鍙傛暟濉啓銆侀棶绛斿拰鏂规鐢熸垚澶嶇敤銆?- `common/carriers` 鑳借〃杈鹃€氱敤瑙勫垯涓庝繚鍙稿樊寮傦紝鍑忓皯澶嶅埗鍜岃法淇濆徃璇彫鍥炪€?- 鐭ヨ瘑婧愪笌娲剧敓鏁版嵁鍒嗙锛屼究浜庨噸鏂板垏鐗囥€佹洿鎹?BGE-M3 妯″瀷鍙婇噸寤?Milvus 绱㈠紩銆?- schema 鍜屾潵婧愭竻鍗曞彲鍦ㄥ叆搴撳墠鍙戠幇 metadata 缂哄け锛屽苟鏀寔鐗堟湰瀹¤鍜岃繃鏈熺煡璇嗘不鐞嗐€?
-**澶囬€夋柟妗?*
+**涉及范围**
 
-- 鎸?Agent 浣跨敤鍦烘櫙鍒嗙洰褰曪細妫€绱㈣矾鐢辩洿瑙傦紝浣嗗悓涓€瑙勫垯浼氬湪鍙傛暟濉啓銆侀棶绛斿拰鏂规鐢熸垚涔嬮棿閲嶅锛屽鏄撶増鏈紓绉汇€?- 鎸変繚鍙镐綔涓轰竴绾х洰褰曪細淇濆徃闅旂鐩磋锛屼絾鍏叡瑙勫垯鏄撳鍒讹紝璺ㄤ繚鍙稿瓧娈垫不鐞嗗洶闅俱€?- 浣跨敤鍗曚竴 JSONL銆佹暟鎹簱鎴?CMS锛氱粨鏋勫寲娌荤悊鑳藉姏鏇村己锛屼絾褰撳墠 demo 闃舵浼氬鍔犲熀纭€璁炬柦鍜岀淮鎶ゆ垚鏈紝Git review 浣撻獙涔熻緝寮便€?
-**椋庨櫓涓庣紦瑙?*
+- `knowledge-base/` 目录骨架与目录说明。
+- 报价规则、产品需求、保司字段、失败原因、FAQ 和报价方案模板。
+- schema、来源清单、文档样例与可再生产物边界。
 
-- 璺緞涓嶈兘鏇夸唬 metadata锛氬悗缁负鏂囨。澧炲姞 front matter schema锛岃嚦灏戞牎楠?`business_type`銆乣carrier`銆乣field_name`銆乣source`銆佺増鏈拰鐢熸晥鏈熴€?- 閫氱敤瑙勫垯鍙兘涓庝繚鍙歌鍒欏啿绐侊細妫€绱㈡椂鎸囧畾淇濆徃鐨勬湁鏁堣鍒欎紭鍏堬紝骞跺鍔犲啿绐佹娴嬨€?- 澶辫触妗堜緥鍙兘鍖呭惈涓汉淇℃伅锛氬彧娌夋穩鑴辨晱銆佸綊涓€鍖栧悗鐨勯敊璇爜銆佸師鍥犮€佸叧鑱斿瓧娈靛拰淇寤鸿銆?- `generated/` 鍙兘琚褰撲綔鐭ヨ瘑婧愶細鍚庣画鍏ュ簱娴佺▼浠呮壂鎻忓凡閰嶇疆鐨勬簮鐩綍锛屽苟灏嗘淳鐢熷唴瀹硅涓哄彲閲嶅缓鏁版嵁銆?
-**楠岃瘉**
+**设计决策**
 
-- 浣跨敤 `rg --files knowledge-base` 妫€鏌ョ洰褰曞崰浣嶆枃浠跺拰璇存槑鏂囨。鍧囧凡鍒涘缓銆?- 浣跨敤 `git diff --check` 妫€鏌ヨˉ涓佹棤绌虹櫧瀛楃閿欒銆?- 鏈鍙缓绔嬬洰褰曪紝涓嶉獙璇?BGE-M3銆丮ilvus 鍏ュ簱銆?00锝?00 token 鍒囩墖鍜屽彫鍥炴晥鏋溿€?
-**闈㈣瘯瀹樺彲鑳介棶**
+- 一级目录按知识类型划分，报价规则、产品需求、保司字段和失败原因再区分 `common/` 与 `carriers/`。
+- 增加 `faq/` 与 `plan-templates/`，分别承载车险问答及报价方案知识。
+- 增加 `schema/`、`manifests/`、`examples/`，为 metadata 校验、来源追踪和文档规范预留位置。
+- 原始资料进入 `raw/`；切片等可再生中间产物进入 `generated/`，不与知识源混合。
+- 保司目录后续使用稳定代码；业务类型、保司、字段名、版本和生效期仍以显式 metadata 为准，不从路径隐式推断。
 
-- 闂細涓轰粈涔堟寜鐭ヨ瘑绫诲瀷鑰屼笉鏄?Agent 浣跨敤鍦烘櫙缁勭粐锛?  - 绛旓細鍚屼竴瑙勫垯閫氬父鏈嶅姟浜庡弬鏁板～鍐欍€侀棶绛斿拰鏂规鐢熸垚锛屾寜鐭ヨ瘑绫诲瀷缁存姢鍙噺灏戦噸澶嶏紝浣跨敤鍦烘櫙閫氳繃 metadata 鍜屾绱㈣矾鐢辫〃杈俱€?- 闂細涓轰粈涔?metadata 涓嶈兘鍙粠璺緞鎺ㄥ锛?  - 绛旓細璺緞鐢ㄤ簬浜虹被瀵艰埅锛屾樉寮?metadata 鎵嶆槸鍙牎楠屻€佸彲杩佺Щ鍜屽彲瀹¤鐨勬暟鎹绾︺€?- 闂細涓轰粈涔堣鍖哄垎鐭ヨ瘑婧愬拰鍒囩墖浜х墿锛?  - 绛旓細鍒囩墖鍜屽悜閲忓彲鐢辩煡璇嗘簮閲嶅缓锛屽垎绂诲悗鍙互瀹夊叏璋冩暣鍒囩墖绛栫暐鍜?embedding 妯″瀷銆?
-**鍙兘杩介棶**
+**为什么这样设计及收益**
 
-- metadata schema 濡備綍鍏煎涓€娈靛唴瀹规秹鍙婂涓瓧娈碉紵
-- 閫氱敤瑙勫垯鍜屼繚鍙歌鍒欏啿绐佹椂濡備綍纭畾浼樺厛绾э紵
-- 濡備綍闃叉鍒犻櫎婧愭枃妗ｅ悗 Milvus 閬楃暀鏃?chunk锛?- 濡備綍楠岃瘉 300锝?00 token 鏄綋鍓嶆暟鎹笂鐨勬渶浼樺尯闂达紵
-- HNSW 鐨?`M`銆乣efConstruction` 鍜屽湪绾?`ef` 濡備綍鍘嬫祴閫夊瀷锛?
-**鐙珛璇勫缁撹**
+- 四类核心目录与既定知识来源一致，维护边界清晰，同一规则可供参数填写、问答和方案生成复用。
+- `common/carriers` 能表达通用规则与保司差异，减少复制和跨保司误召回。
+- 知识源与派生数据分离，便于重新切片、更换 BGE-M3 模型及重建 Milvus 索引。
+- schema 和来源清单可在入库前发现 metadata 缺失，并支持版本审计和过期知识治理。
 
-- 鐙珛璇勫璁や负璇ョ粨鏋勯€傚悎褰撳墠 demo 闃舵锛涘叧閿害鏉熸槸鍚庣画蹇呴』琛ラ綈鏄惧紡 metadata銆佹晱鎰熶俊鎭劚鏁忋€佺増鏈笌鐢熸晥鏈熸不鐞嗭紝浠ュ強娲剧敓鍚戦噺鐨勫箓绛夋洿鏂板拰澶辨晥娓呯悊銆?
+**备选方案**
+
+- 按 Agent 使用场景分目录：检索路由直观，但同一规则会在参数填写、问答和方案生成之间重复，容易版本漂移。
+- 按保司作为一级目录：保司隔离直观，但公共规则易复制，跨保司字段治理困难。
+- 使用单一 JSONL、数据库或 CMS：结构化治理能力更强，但当前 demo 阶段会增加基础设施和维护成本，Git review 体验也较弱。
+
+**风险与缓解**
+
+- 路径不能替代 metadata：后续为文档增加 front matter schema，至少校验 `business_type`、`carrier`、`field_name`、`source`、版本和生效期。
+- 通用规则可能与保司规则冲突：检索时指定保司的有效规则优先，并增加冲突检测。
+- 失败案例可能包含个人信息：只沉淀脱敏、归一化后的错误码、原因、关联字段和修复建议。
+- `generated/` 可能被误当作知识源：后续入库流程仅扫描已配置的源目录，并将派生内容设为可重建数据。
+
+**验证**
+
+- 使用 `rg --files knowledge-base` 检查目录占位文件和说明文档均已创建。
+- 使用 `git diff --check` 检查补丁无空白字符错误。
+- 本次只建立目录，不验证 BGE-M3、Milvus 入库、300–800 token 切片和召回效果。
+
+**面试官可能问**
+
+- 问：为什么按知识类型而不是 Agent 使用场景组织？
+  - 答：同一规则通常服务于参数填写、问答和方案生成，按知识类型维护可减少重复，使用场景通过 metadata 和检索路由表达。
+- 问：为什么 metadata 不能只从路径推导？
+  - 答：路径用于人类导航，显式 metadata 才是可校验、可迁移和可审计的数据契约。
+- 问：为什么要区分知识源和切片产物？
+  - 答：切片和向量可由知识源重建，分离后可以安全调整切片策略和 embedding 模型。
+
+**可能追问**
+
+- metadata schema 如何兼容一段内容涉及多个字段？
+  - 回答：当前在线过滤使用单值 `field_name`，完整 metadata 同时保存在 `metadata_json`。生产化时可增加 `field_names` 数组用于审计和离线检索，但一个片段若包含彼此独立的规则，优先按语义边界拆成多个 chunk；只有不可拆的联合约束才保留主 `field_name` 加关联字段列表，避免过滤语义含糊。
+- 通用规则和保司规则冲突时如何确定优先级？
+  - 回答：`TwoStageRetriever._filter` 当前允许“指定保司 + common”共同召回，但尚未实现完整冲突消解。生产规则应按“指定保司有效规则 > common 有效规则”，再比较生效期、版本和显式 priority；若同优先级仍冲突，应 fail closed 并进入人工或规则治理，不能让 reranker 分数决定业务约束。
+- 如何防止删除源文档后 Milvus 遗留旧 chunk？
+  - 回答：当前 `ingest.py --write` 使用稳定 ID upsert，但不会自动删除源文档消失后遗留的孤儿 chunk。应在每次入库生成 source manifest 和本次 chunk ID 全集，与 collection 现状做差集删除；更稳妥的方案是写入版本化 collection，校验完成后切换 alias，再异步回收旧版本。
+- 如何验证 300–800 token 是当前数据上的最优区间？
+  - 回答：不能凭经验直接认定最优。应固定 gold/qrels，按知识类型对 200～300、300～500、500～800 等切片策略做网格实验，比较 SourceHit/Recall、MRR、NDCG、回答 groundedness、上下文 token 成本和 P95。FAQ、字段解释等天然短文本应单独分层，不能为了长度硬拼；本项目已有 49 个 short chunks，正说明需要按类型评估。
+- HNSW 的 `M`、`efConstruction` 和在线 `ef` 如何压测选型？
+  - 回答：以当前 `M=16`、`efConstruction=200`、`ef=64` 为基线，固定 embedding、corpus 和 qrels，网格比较建索引耗时、内存、索引大小、SourceHit/Recall 与查询 P95/P99。先用较高 `ef` 或精确检索建立近似上限，再寻找满足质量门槛的最低延迟组合；线上 `ef` 可独立调节，`M` 和 `efConstruction` 需要重建索引。
+
+**独立评审结论**
+
+- 独立评审认为该结构适合当前 demo 阶段；关键约束是后续必须补齐显式 metadata、敏感信息脱敏、版本与生效期治理，以及派生向量的幂等更新和失效清理。
 
 ### 2026-07-12 - 产品需求知识文档设计
 
@@ -163,9 +202,13 @@
 **可能追问**
 
 - 新能源专属条款如何接入？
+  - 回答：在 `product-requirements` 和 carrier 目录增加带 `energy_type`、`carrier`、`product_code`、版本和生效期的专属知识；检索时先按能源类型与保司过滤，回答必须引用对应 chunk。执行层仍由 `canonical_plan -> riskList` 的确定性映射决定是否加入新能源险种，LLM 只能解释和建议，证据缺失时不得生成“新能源专属必赔”等承诺。
 - 产品方案模板如何和真实保司产品代码映射？
+  - 回答：以 canonical coverage item 作为中间模型，为每个 carrier 实现适配表，将险种、额度和附加责任映射到 `productCode`、`comboCode`、`riskCode` 等真实字段，并在提交前做 JSON schema 和保司规则校验。模板只表达用户保障需求，不能把保司代码暴露给用户，也不能让 LLM 直接生成执行代码。
 - 如何验证 Agent 的方案推荐没有过度承诺？
+  - 回答：建立“允许主张、禁止主张、必须引用事实”测试集，检查绝对化用语、赔付保证、最低价/最优等承诺；生成结果需通过 citation、能源类型、PII 和 claim-level groundedness 校验。现有 deterministic fallback 能在生成失败时降级，但生产前仍需人工复核抽样和按产品/保司分层的过度承诺率指标。
 - RAG 召回到多个方案时如何排序？
+  - 回答：先做硬过滤：保司、能源类型、生效期、适用城市和产品状态；再按需求匹配度、保障缺口、预算偏好和证据质量排序。reranker 只负责文本相关性，最终方案排序应由确定性评分完成，并展示差异和假设；没有真实保费时不能把“便宜”作为已知排序因子。
 
 **独立评审结论**
 
@@ -225,8 +268,11 @@
 **可能追问**
 
 - 如何把当前 demo quote request 替换成真实 MCP 调用？
+  - 回答：保留 `ToolCall/ToolResult` 与 `_build_quote_request` 契约，新建 MCP adapter 负责 JSON 序列化、认证、超时、重试、幂等键和错误码映射，再将 `ToolRegistry.call` 的本地实现替换为 adapter。`quote_flow` 继续管理确认、digest 和状态迁移，从而不改对话层；当前 `mcp-server` 仍是 HTTP stub，正式 MCP transport 与保司 sandbox 尚未接入。
 - 如何对 trace 脱敏做单元测试？
+  - 回答：使用不可关联的合成车牌、VIN、身份证、姓名和嵌套 carrier response，分别覆盖正常结果、异常栈、列表、字典和自由文本；调用 `_trace_payload`、`_redact_for_trace` 后断言原值在序列化 trace 中完全不存在，同时断言 `<plate_no>`、`<vin>`、`<id_no>` 等占位符存在。还要检查 OTel attributes 和失败日志，而不只检查会话 trace。
 - 报价过期时间如何处理时区和保司格式差异？
+  - 回答：carrier adapter 将各类时间格式解析为带时区的 UTC instant，状态中保存规范化 UTC 和原始值，展示时再转换用户时区。无 offset 的时间必须按保司配置解释，无法确定则拒绝下单；比较时间应使用可注入 clock，覆盖夏令时、跨日、秒/毫秒 epoch 和边界相等测试。
 
 **独立评审结论**
 
@@ -285,8 +331,11 @@
 **可能追问**
 
 - FAQ 如何做 golden question 召回测试？
+  - 回答：为每条 FAQ 维护同义问、错别字、否定式和不可回答式 query，标注期望 source、可接受 chunk、过滤条件与完整 qrels 状态；固定 collection、模型和参数后统计 SourceHit、MRR、NDCG，只有完整相关集合才计算标准 Recall。还应单列无答案安全降级和 common/carrier 过滤准确率。
 - FAQ 更新后如何触发 Milvus 旧 chunk 失效？
+  - 回答：FAQ 版本或内容变化会产生新 chunk ID，但当前 upsert 不会清理旧 ID。应使用 source manifest 对同一 source 的旧 ID 做差集删除，或构建新版本 collection 后原子切换 alias；删除前后都要校验 entity count、source 集合和 gold 回放。
 - 保司专属 FAQ 与通用 FAQ 同时召回时如何排序？
+  - 回答：请求带 carrier 时允许指定保司与 common 共同召回，但先应用业务优先级：有效的 carrier 专属 FAQ 优先，common 作为回退；同级再按版本、生效期、priority 和 rerank score 排序。若两者事实冲突，返回专属规则并记录冲突治理事件，而不是拼接两个互相矛盾的答案。
 
 **独立评审结论**
 
@@ -361,9 +410,13 @@
 **可能追问**
 
 - 如何做 RAG 召回效果评估？
+  - 回答：分两阶段评估：Milvus candidate 阶段看完整 qrels 下的 Recall@20，rerank 后看 Recall/SourceHit@5、MRR、NDCG、filter accuracy 和 carrier leakage；生成层另测 citation validity、claim coverage、grounded answer 和 no-answer safety。当前 gold 只标预期来源、`relevant_set_complete=false`，所以只能报告 SourceHitRate，标准 Recall 必须为 N/A。
 - 如何处理知识文档删除后的 Milvus 旧 chunk？
+  - 回答：以本次 source/chunk manifest 为权威，对 collection 中同 source 但不在 manifest 的实体执行删除并 flush；大规模或 schema 变化时采用版本化 collection + alias 切换。当前实现只有 upsert，尚缺自动 orphan cleanup，应把它作为入库流程的显式步骤和测试门禁。
 - collection schema 变更时是自动迁移还是重建？
+  - 回答：Milvus 的向量维度、主键和部分字段类型不适合原地迁移，默认应新建带版本号的 collection，双写或全量回灌后运行 gold/实体数/schema 校验，再切 alias 并保留可回滚旧版本。只有新增非关键可空字段时才考虑兼容迁移；当前 `ingest.py` 对已存在 collection 不做自动 schema migration。
 - 如何把检索结果接入 ReAct 的报价工具和失败恢复？
+  - 回答：当前架构只在 `plan_advice` 和规则解释阶段调用 retriever，把 top evidence 交给 grounded answer；绑车、补槽、precheck 和 submit 不依赖 RAG。召回到的规则可触发解释或确定性约束判断，但真正报价仍由 reducer、`validate_quote_request` 和工具层推进；检索失败时安全降级，报价失败则走一次重试和人工承接，两条失败链路要分开。
 
 **独立评审结论**
 
@@ -411,7 +464,9 @@
 - 问：为什么 Milvus 后还需要 reranker？答：向量召回负责高召回和速度，cross-encoder 更擅长区分“交强险调高”和“三者险调高”这类词面接近但动作不同的表达。
 - 问：为什么还需要 Agent 硬约束？答：检索与排序都可能失败，报价关键边界不能只依赖概率模型。
 - 追问：如何批量构建 badcase 回放集并计算 Recall@K、Hit@1、MRR 和 P95 延迟？
+  - 回答：用版本化 JSONL 保存 `case_id/query/filters/qrels/category/risk_level`，runner 对同一模型、collection 和参数逐条执行并保存完整排名。完整 qrels 才计算 Recall@K；只有单个期望来源时报告 SourceHit/Hit@1；MRR 取首个相关项倒数排名，延迟在模型常驻后预热再统计 P50/P95/P99。按类别分组并保留失败明细，避免总体平均掩盖高风险 badcase。
 - 追问：reranker 不可用时如何监控降级比例，并防止过期 common/carrier 规则冲突？
+  - 回答：捕获模型加载、超时和预测异常，记录 `rerank_degraded_total / retrieval_total`、原因、carrier 和业务类型；可回退到 Milvus coarse rank，但必须降低置信度并限制为解释性回答。规则在入库和查询时都校验版本、生效期与 carrier priority，冲突时 fail closed；关键报价边界继续由本地 guardrail 决定，不能因 reranker 降级而放宽。
 
 **独立评审结论**
 
@@ -461,6 +516,7 @@
 - 问：为什么 OCR 高置信证件仍需确认？答：敏感身份字段一旦错误会造成错绑和隐私风险，置信度不能替代用户确认。
 - 问：Recall 如何定义？答：正确追问的必需字段数除以标注集中应追问字段总数；同时需要 Precision 防止过度追问。
 - 追问：多保司规则如何配置化？如何做证件真实性校验？如何监控人工降级率和重试成功率？
+  - 回答：多保司采用 common schema 加 carrier override，由适配器输出统一 canonical request/response，并在工具前执行 carrier-specific validator。当前只验证证件格式和用户确认，真实性还需接入 OCR 防伪、权威身份/车辆服务或保司校验接口，并遵循最小化与授权。观测上分别记录 `manual_handoff_total`、`retry_attempt_total`、`retry_success_total`，按工具、保司、错误码分组，人工降级率为 handoff/eligible failures，重试成功率为 retry successes/retry attempts。
 
 **独立评审结论**
 
@@ -498,6 +554,7 @@
 - 问：300ms 边界包含什么？答：暖机后的 query embedding、Milvus search、结果转换和 rerank，不包含模型冷启动但需单独报告冷启动。
 - 问：为什么缺字段 Recall 100% 不等于承接覆盖 90%？答：一个衡量字段识别，另一个衡量失败后的动作分支，标注空间不同。
 - 追问：如何用 GPU、量化、候选数和批处理优化 p95？如何用 Tempo/exemplar 定位尖峰？
+  - 回答：先把 embedding 和 cross-encoder 做成常驻 GPU/ONNX 服务，比较 FP16、INT8 与原模型的 SourceHit/MRR/NDCG 是否回退；再对 `candidate_k`、最大文本长度和 batch size 做网格压测，候选数只能在质量门槛内缩小。观测上为 retrieval/rerank span 记录模型版本、batch、候选数和阶段耗时，Prometheus 直方图启用 exemplar 关联 trace_id；从 P95/P99 bucket 跳转 Tempo 后查看 queue、embedding、Milvus 和 rerank span，即可区分排队、模型或检索尖峰，避免把 user/session 等高基数字段写入 metric label。
 
 **独立评审结论**
 
@@ -568,9 +625,13 @@
 **可能追问**
 
 - 如何把 shadow 模型结果记录为离线评估样本而不暴露 PII？
+  - 回答：只记录规则结果、模型结果、置信度、reason code、允许的非敏感实体、输入长度/语言特征和不可逆文本哈希，不保存原始 utterance、车牌、VIN、姓名或证件号。差异样本需要人工复核时应进入受控脱敏数据集，使用短期权限、审计和保留期限；当前 `shadow` 只选择规则结果，完整差异采集仍需补充。
 - 如何扩展标注集并计算每个意图的 precision/recall？
+  - 回答：从脱敏真实分布、历史澄清、低置信和规则/LLM 分歧中分层抽样，双人标注主意图、次意图、上下文和实体，版本化保存。对每个意图计算 one-vs-rest TP/FP/FN、precision、recall、F1 和混淆矩阵，同时报告 macro、weighted 与高风险意图的单独门槛；多轮确认必须把 pending context 纳入样本。
 - 多意图请求如“先给建议再报价”如何拆成任务队列？
+  - 回答：把分类器的 primary/secondary intents 转成有依赖的 typed commands，例如 `plan_advice -> request_quote_confirmation -> collect_slots -> submit_quote`；每个 command 有前置条件、状态版本和幂等键。当前代码保留 `secondary_intents` 但没有持久任务队列，因此现阶段应先完成建议，再显式询问是否进入正式报价，不能在一轮内直接调用报价。
 - DeepSeek 与规则冲突时怎样设置报警和人工抽样审核？
+  - 回答：高风险控制语义和明确规则始终由确定性结果覆盖，shadow/llm 模式记录 rule/model disagreement、置信度差和最终采用结果。按意图、版本和风险级别计算分歧率，超过基线或出现 quote/query_policy 越权倾向时报警；人工抽样优先覆盖高置信冲突、低置信、PII 和新表达，并将复核结果回写标注集而不是直接在线改规则。
 
 **规划/评审/执行角色摘要**
 
@@ -636,6 +697,7 @@
 - 问：如何防止知识库 prompt injection？答：片段是不可信数据，进入 prompt 前做长度、PII 和指令特征过滤，模型输出再做严格 schema 与安全后置校验。
 - 问：为什么意图和回答使用不同超时？答：分类输出短且处于路由关键路径；grounded answer 输入更长，需要独立预算，二者失败都能确定性降级。
 - 追问：如何量化 citation faithfulness、回答 groundedness 和能源类型 precision/recall？如何把方案生成迁移到流式调用并保持后置校验？
+  - 回答：citation faithfulness 检查引用 ID 是否属于实际 evidence 且能支持对应 claim；groundedness 按回答原子主张计算被证据支持的比例，并单列矛盾和无证据主张；能源类型按标注集计算 precision/recall/F1。严格安全场景不应把未校验 token 直接流给用户：可在服务端完成结构化生成与全量校验后再分块发送，或只流式输出低风险草稿，把险种、额度、承诺和 citation 保留到最终校验通过后发布。
 
 **规划/评审/执行角色摘要**
 
@@ -716,6 +778,7 @@
 - 问：precheck 为什么执行两层？答：流程层负责用户交互和阶段转移，工具层负责真实调用前最后防线。
 - 问：如何证明不是只修了一条 badcase？答：Golden Case、状态分支覆盖、slot 固定集、工具契约和真实 smoke 分层验收。
 - 追问：接真实保司后如何引入 Redis CAS、分布式幂等、完整地区目录和事件审计？
+  - 回答：为 session 增加单调 `state_version`，更新时使用 Redis `WATCH/MULTI` 或 Lua 比较版本后原子写入，冲突则重新加载 reducer；报价和链接使用 digest 派生幂等键，并通过 Redis `SET NX`、数据库唯一键及保司侧幂等共同兜底。地区目录做版本化代码表和生效期校验；每次状态迁移、工具请求/结果、重试和人工接管写入 append-only event/outbox，PII 只存引用或脱敏值。当前 StateStore 是普通读写，尚未实现 CAS 和事件账本。
 
 **延期项**
 
@@ -803,6 +866,7 @@
 - 问：为什么降保需要两次确认？答：第一次确认接受保障缺口和方案变更，第二次确认提交新的正式试算，两者风险和审计语义不同。
 - 问：重报价失败后当前方案和上一报价如何处理？答：新方案版本可保留用于修复，但成功报价快照不更新，界面仍能展示上一份有效结果。
 - 追问：真实保司多家公司报价时如何做并发、超时、部分成功、方案归一化和跨保司价格对比？
+  - 回答：为每个 carrier adapter 设置独立 deadline、并发上限、熔断和幂等键，通过 fan-out/fan-in 聚合；全局截止时间到达后返回已成功结果，失败项显示明确原因并允许重试，不让单一保司拖垮整体。各保司响应先归一到 canonical coverage、额度、免赔、附加责任、税费和有效期，再只比较等价保障；不等价方案必须展示保障差异，不能只按总价排序。
 
 **规划/评审/执行角色摘要**
 
@@ -889,6 +953,7 @@
 - 问：如何保证重复点击不重复创建？答：会话层复用当前 link，工具层使用最终报价摘要作为幂等键；生产环境再由共享存储唯一约束兜底。
 - 问：方案调整后旧链接如何处理？答：patch 立即标记 superseded，只有新方案成功报价后才可生成新链接，失败时禁止旧报价冒充当前方案。
 - 追问：多保司、多实例环境如何设计订单草稿、链接有效期、幂等记录和人工接管的一致性？
+  - 回答：订单草稿应持久化到共享数据库，绑定 user/tenant、carrier、quote_id、plan/request digest、状态版本和 expiry；幂等键建立唯一约束，链接 token 只引用草稿 ID，不携带 PII。创建流程使用事务 outbox 或 saga 协调本地草稿与保司调用，多实例通过数据库唯一键/Redis 锁避免重复；过期、superseded 和人工接管都是显式状态，人工处理也必须沿用同一幂等键和审计链。
 
 **规划/评审/执行角色摘要**
 
@@ -896,3 +961,287 @@
 - Review agent：第一次独立 `gpt-5.5` 因网络流中断；重试后的独立 `gpt-5.5` 完成只读评审，要求以成功快照为权威并收紧零调用负向测试。
 - Execution agent：另一名独立 `gpt-5.5` 实现核心状态、工具契约和 9 个专项测试；因执行时间过长被主 agent 要求停止并交付当前结果。
 - 主 agent：完成全量审查，补充 digest 工具层复核、pending confirmation 中断、取消语义、trace/Case token 脱敏、死代码清理、Golden Case、文档、覆盖率及真实链路验证。
+
+### 2026-07-18 - 阶段性全量测试与 RAG 质量评测基线
+
+**涉及范围**
+
+- `tests/fixtures/target_user_full_cases.jsonl`
+- `tests/fixtures/rag_retrieval_gold.jsonl`
+- `tests/runners/rag_eval_runner.py`
+- `tests/fixtures/rag_eval_offline_validation_20260718.json`
+- `tests/fixtures/rag_eval_result_20260718.json`
+- `docs/test-report-2026-07-18.md`
+- Docker Compose 基础设施、知识库、CLI、Redis 与可观测链路
+
+**批准计划**
+
+- 启动 Redis、etcd、MinIO、Milvus、Attu、OTel Collector、Prometheus 和 Grafana，并执行应用级健康检查。
+- 回归现有 82 项测试，新增并实际执行不少于 60 个目标用户与边缘场景 case。
+- 建立独立 RAG gold 和评测器，分开计算候选召回 Recall@20 与重排后的 Recall@5、HitRate@5、MRR@5、NDCG@5、过滤准确率、保司泄漏和延迟。
+- mock、stub、真实 Docker/Milvus 与外部 LLM 分层统计；真实依赖失败时不得伪造指标。
+- 使用独立 QA collection，避免污染默认 Milvus collection；输出完整中文 Markdown 测试报告。
+
+**最终设计决策与原因**
+
+- 采用分层测试结果：L1 确定性回归、L2 真实基础设施 smoke、L3 真实 RAG/LLM；不同层级成功率不合并，避免把 FakeRetriever、DisabledLLM 或 Demo tool 当成生产 E2E。
+- 新增 60 条 UTF-8 中文 case，每条包含唯一 `case_id`、场景、turn、机读期望、最终断言和标签；其中可直接回放的用户输入与需要前置状态/故障注入的规范型用例分开解释。
+- RAG gold 以 source path、过滤条件、相关性等级和禁止保司为稳定标签，不只依赖会随文档变化的 chunk id；评测器同时提供离线公式校验和真实 TwoStageRetriever 模式。
+- 离线 gold 校验中的理想 1.0 仅证明 JSONL 和指标公式可运行，不作为真实召回率；BGE-M3 无法下载时所有真实召回和性能指标统一标为 Blocked。
+- 真实入库使用 `insurance_knowledge_chunks_qa_20260718`，不清空或覆盖默认 collection。
+
+**收益与备选方案**
+
+- 收益：形成可版本化的 60 场景回归基线、20 条 RAG gold、可复现指标工具和发布风险报告，并能定位意图、状态机、检索、重排或环境阻塞的责任层。
+- 备选一：只运行现有 82 项单元测试和 4 条 benchmark。速度快，但无法代表真实用户表达或 RAG 质量，不采用。
+- 备选二：只新增 mock Golden Case。适合 CI，但不能证明 Milvus、BGE 和 Redis 真实链路，不作为唯一结论。
+- 备选三：使用脱敏生产查询做影子回放。业务可信度更高，但需要数据授权、标注治理和隐私评审，留作后续。
+
+**风险与缓解**
+
+- BGE-M3 和 reranker 下载受 `WinError 10013` 阻塞：保留失败证据，不重试伪造结果；后续在预置模型缓存或允许访问 Hugging Face 的测试机复测。
+- 60 条新增场景有 22 条断言失败：逐条记录产品缺陷、契约待澄清或测试前置状态不足，禁止用总体平均掩盖。
+- 现有知识库 103 个 chunks 中有 49 个 short chunks：建议评估合并阈值或父子 chunk，降低低信息召回噪声。
+- 提示注入 case `TU-039` 进入方案咨询并调用 mock RAG：列为 P0，上线前增加检索前安全拦截并用真实 RAG 复测。
+- 真实保司、真实 OCR、正式 MCP transport 和外部 LLM 未完成或未验证：报告明确排除生产级端到端放行结论。
+
+**验证**
+
+- 主进程启动并验证 8 个 Compose 容器；Redis `PONG`、etcd endpoint healthy，MinIO、Attu、Prometheus、Grafana、OTel Metrics 和 Milvus health 均为 HTTP 200。
+- 全量 `unittest discover`：执行代理和主进程复核均为 82/82 通过。
+- 知识库 validate-only：11 份文档、103 个 chunks、缺失 metadata 0、PII warning 0、short chunks 49。
+- 新增 60 条 case 实际回放：38/60 通过；可直接回放子集 TU-001～040 为 24/40 通过；22 条失败原因已进入测试报告。
+- RAG gold：20/20 唯一且结构合法；runner `py_compile` 和 `--validate-gold` 通过。
+- 真实 RAG：独立 QA collection 入库在 BGE-M3 下载阶段被环境网络权限阻塞，0/20 查询完成，Recall、MRR、NDCG 和延迟均不判定。
+- CLI 正式报价入口、Redis StateStore/UserStore、OTel metrics 和 Grafana health smoke 通过。
+
+**面试官可能问与追问**
+
+- 问：为什么 82 项全通过仍不能放行？答：现有测试主要覆盖确定性代码，新增真实用户表达只有 38/60 通过，且真实 RAG 质量无可用数据。
+- 问：为什么同时测 Recall@20 和 Recall@5？答：前者定位向量候选召回丢失，后者结合 reranker 结果定位排序或截断问题。
+- 问：离线 1.0 为什么不是召回率？答：它使用合成理想排序校验 gold schema 和公式，没有调用 embedding、Milvus 或 reranker。
+- 问：如何避免评测污染开发数据？答：使用独立版本化 QA collection，记录知识库、模型和搜索参数，不清空默认 collection。
+- 追问：gold 标签如何建立业务可信度？答：当前属于测试标签回归基线；生产前需初标加独立复核、分歧处理和知识库版本绑定。
+  - 补充：每条 query 应记录标注指南版本、初标人、复核人、完整相关集合是否穷尽、相关性等级和裁决结论；以 Cohen's kappa 或一致率监控标注质量。gold 必须与知识库 commit、chunker、embedding revision 和 collection 指纹绑定，失败样本修复后进入独立 holdout，避免“按测试题改答案”造成评测污染。
+
+**后续事项**
+
+- 在具备 BGE-M3 与 reranker 模型缓存的环境完成 20 条真实 gold、warm benchmark 和 grounded/citation 评测。
+- 修复或确认 22 条新增场景，优先处理 `TU-039` 提示注入和意图同义表达覆盖。
+- 将需要前置状态的规范型 case 改为多轮 fixture 或支持显式 initial state/fault injection 的 runner 后复测。
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 完成只读测试规划和指标/退出标准设计。
+- Review agent：技能原要求 `gpt-5.5` 当前不可用；经用户明确授权，由独立 `gpt-5.6-terra` 完成只读评审，要求分层统计、独立 collection 和两阶段 RAG 指标。
+- Execution agent：经用户明确授权，由另一名独立 `gpt-5.6-terra` 创建测试资产、执行回归与 smoke、尝试真实 RAG 并生成初版报告；未修改业务实现。
+- 主 agent：负责启动和健康验证 Docker 依赖，复核 82 项回归、UTF-8/唯一性、runner 与报告，并更新本评审文档。
+
+### 2026-07-18 - 开发修复后的独立复测
+
+**涉及范围**
+
+- `services/agent/agent_core/security.py`
+- `services/agent/agent_core/intents.py`、`react_agent.py`、`quote_flow.py`、`slot_filling.py`、`tools.py`
+- `services/rag/retriever.py`、`services/rag/benchmark.py`
+- `tests/runners/quote_case_runner.py`、`tests/fixtures/target_user_full_cases.jsonl`
+- `tests/test_security_guards.py`、`tests/test_tool_authorization.py`、`tests/test_rag_eval_metrics.py` 及全量 tests
+- `docs/retest-report-2026-07-18.md`
+- `tests/fixtures/rag_eval_result_retest_20260718.json`
+- `tests/fixtures/rag_benchmark_retest_20260718.json`
+
+**批准计划**
+
+- 主进程验证 Docker 基础设施，独立执行代理依次运行安全/授权/意图/RAG 指标专项、上一轮 22 条失败、60 条旅程和全量回归。
+- 验证提示注入、越权请求、会话隔离、工具 fail-closed、报价/链接幂等及 action schema v2 对 legacy trace/state 的兼容性。
+- 在确认 QA collection 无漂移后复用 103-chunk 独立 collection；强制 Hugging Face 离线模式执行 20 条真实 RAG gold。
+- 将 SourceHitRate 与标准 Recall 分开；gold 未声明完整相关集合时标准 Recall 必须为 N/A。
+- 执行 cold 单次以及 warmup 10、runs 100 的性能 benchmark；未完成或超时不得伪造分位数。
+- 新增独立复测报告，不覆盖修复前测试基线；失败只记录和归因，不现场修改业务实现或放宽期望。
+
+**最终设计决策与原因**
+
+- 结果按 L1 单元/契约、L2 mock 用户旅程、L3 真实 Redis/Milvus/BGE 分层，禁止合并为单一 E2E 成功率。
+- 为防止“只改期望”，记录修复代码、fixture 和 runner 的 SHA-256，并确认执行代理测试前后未修改这些文件。
+- 对安全拒绝使用 Counting store/user/retriever/tool，任何读取、写入或调用都会抛错，从而直接证明拦截发生在状态加载之前。
+- 复用 `insurance_knowledge_chunks_qa_20260718` 前验证 collection 存在、实体数 103、向量维度 1024、HNSW/COSINE 参数和 gold 来源；本轮无知识库、embedding 或入库逻辑漂移，因此不重建。
+- RAG 报告采用 SourceHitRate@5/@20、MRR 和 chunk NDCG；标准 Recall 保持 N/A，明确同一 source 的重复 chunk 可能抬高 NDCG。
+- 100-run benchmark 在 1200 秒上限内未完成，报告保留超时事实和 cold 阶段分解，不提供虚构 warm P95。
+
+**收益与备选方案**
+
+- 收益：独立证明开发修复将用户旅程从 38/60 提升至 60/60，同时保留真实 RAG 质量、性能和外部依赖边界的客观结论。
+- 备选一：只复跑新增 12 项测试。速度快，但无法证明旧能力无回归或 22 条历史失败全部关闭，不采用。
+- 备选二：只执行 60 条 mock 旅程。能验证业务契约，但不能证明真实 Milvus/BGE 质量，不采用。
+- 备选三：重建 QA collection 后复测。证据更独立，但本轮无数据/模型/schema 漂移，重建会引入额外变量，故仅作为漂移后的风险分支。
+
+**风险与缓解**
+
+- RAG CPU cross-encoder 性能严重超标：通过阶段计时确认 rerank 是主要瓶颈，建议 GPU、ONNX、轻量 reranker 或常驻模型服务后重新压测。
+- 完整 100-run warm benchmark 未完成：保留 `incomplete_timeout` 和 null 分位数，不用 20 条质量评测延迟冒充正式 benchmark。
+- `ToolContext` 仍由 Agent 内部构造而非认证网关可信 claims，且缺真实资源归属验证：本轮仅声明本地参数门 fail-closed，不宣称生产多租户授权完成。
+- 安全守卫属于规则型防线，仍可能受未知变体或文档注入影响：执行 Unicode/混合注入和零副作用专项，生产前仍需持续对抗集与输入治理。
+- 未覆盖真实外部 LLM、保司 API、OCR 和认证网关：报告单列 E2E-001，不用 demo/mock 结果替代。
+
+**验证**
+
+- 基础设施：8 个 Compose 容器运行；Redis/etcd healthy；MinIO、Milvus、Attu、Prometheus、Grafana、OTel HTTP 200。
+- 专项测试：28/28 通过。
+- 全量 `unittest discover`：执行代理与主进程复核均为 94/94，通过且无跳过。
+- 目标用户旅程：TU-001～TU-060 为 60/60；修复前 38/60，提升 22 条、36.7 个百分点。
+- 安全零副作用：提示注入返回 `safety_refusal`，state/user 读写、RAG 和工具调用均为 0。
+- action schema：`action_schema_version=2`、`business_action` 和 legacy `action`/旧 state 兼容探测通过；外部第三方消费者未测。
+- 真实 RAG：20/20 完成，SourceHitRate@5/@20=1.000、MRR@5=0.950、chunk NDCG@5=0.956、filter accuracy=1.000、carrier leakage=0；标准 Recall=N/A。
+- 性能：gold P95=11740.96ms；cold 单次 29067.25ms，其中 rerank 17834.66ms；warmup 10 + runs 100 在 1200 秒内未完成，性能判定不通过。
+- Redis、CLI、OTel metrics、Prometheus 和 Grafana smoke 通过。
+
+**面试官可能问与追问**
+
+- 问：为什么 60/60 仍不是生产 E2E？答：旅程 runner 使用 FakeRetriever/CountingTools；真实外部 LLM、保司、OCR 和认证网关未参与。
+- 问：为什么不报告 Recall@5=1.0？答：gold 只给预期来源而没有完整相关集合，1.0 是 SourceHitRate，不满足标准 Recall 的分母定义。
+- 问：如何证明安全拒绝无副作用？答：用任何读写或外部调用都会抛错的 Counting 替身，安全输入仍成功返回 refusal，计数全部为零。
+- 问：为什么 collection 不重建？答：实体数、schema、索引、向量维度、知识源和代码指纹无漂移，复用能保持前后可比性。
+- 问：RAG 延迟瓶颈在哪里？答：cold 分段显示 Milvus search 仅约 7ms，而 CPU rerank 约 17.8s，主要瓶颈是 cross-encoder。
+- 追问：GPU/ONNX 优化后如何验证并发、吞吐、批处理、模型常驻和超时降级？
+  - 回答：固定 gold、candidate_k、top_n 和硬件规格，分别测试 cold 单次、模型常驻 warm、不同 batch size 与并发度，记录 QPS、P50/P95/P99、GPU/CPU/显存、队列等待和质量是否回退。用阶梯压测找到饱和点，再注入模型超时、OOM 和服务重启，验证 circuit breaker、coarse-rank 降级、超时预算和告警；当前 CPU rerank 是主要瓶颈，优化后仍必须达到同等 SourceHit/MRR/NDCG 门槛。
+
+**后续事项**
+
+- 优化或替换 reranker，在目标部署硬件完成 10 次以上预热和 100 次完整 warm benchmark，达到 P95 ≤300ms 后再申请性能放行。
+- 接入可信认证 claims 与资源归属校验，完成跨主体/跨租户真实集成测试。
+- 提供外部 LLM、保司 API 和 OCR 隔离 sandbox，补齐 L3 E2E 与故障演练。
+- 为 RAG gold 补齐完整 qrels 后再报告标准 Recall@5/@20。
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 完成只读复测规划，定义 22 条历史失败、60-case、真实 RAG 和性能退出标准。
+- Review agent：技能原要求 `gpt-5.5` 不可用；经用户授权，由独立 `gpt-5.6-terra` 完成只读评审，收紧 SourceHit/Recall、授权可信边界、无漂移和 benchmark 证据要求。
+- Execution agent：经用户授权，由另一名独立 `gpt-5.6-terra` 运行专项、全量、60-case、真实 RAG 和性能测试，只写复测报告与证据 JSON，未修改业务实现或既有测试资产。
+- 主 agent：启动并验证依赖，独立复核 94 项测试、RAG/benchmark 证据和报告，并更新本评审文档。
+
+### 2026-07-18 - 阶段测试失败根因分析与优化迭代报告
+
+**涉及范围**
+
+- `docs/test-report-2026-07-18.md`
+- `docs/problem-analysis-report-2026-07-18.md`
+- `tests/fixtures/target_user_full_cases.jsonl`
+- `tests/runners/quote_case_runner.py`、`tests/runners/rag_eval_runner.py`
+- `services/agent/agent_core/intents.py`、`slot_filling.py`、`react_agent.py`、`quote_flow.py`、`tools.py`
+- `services/rag/retriever.py`
+
+**批准计划与最终决策**
+
+- 用户批准按“证据基线 → 60 条重放 → 失败 case 定向日志 → 代码路径归因 → 报告与复测门槛”的计划执行。
+- 本轮仅分析和生成文档，不修改业务代码、fixture、runner 或基础设施。
+- 将 22 条失败拆分为真实用户旅程实现/契约问题与测试资产 arrange 缺失，禁止把二者混为单一缺陷率。
+- 安全问题 TU-039/040 定为 P0；意图/取消与 RAG 性能定为 P1；action schema 冲突定为 P2。
+- RAG cross-encoder 被判定为高可信主瓶颈，但在缺少分段计时前不虚构各阶段占比。
+
+**原因、收益与备选方案**
+
+- 原因：原报告给出了失败现象，但未逐步连接输入、intent、control、reducer、RAG/tool 和最终 action，也未识别规范型 case 的空路径假阳性。
+- 收益：形成逐 case 代码证据、可信度、优化顺序和精确复测门槛，可直接用于下一轮修复设计。
+- 备选一：直接按报告建议扩充关键词。改动快，但无法解决确认词抢占、否定范围和安全前置闸门，不建议单独采用。
+- 备选二：完全依赖 LLM 意图分类。覆盖表达更广，但确定性、安全性和 CI 可复现性不足，不采用为唯一方案。
+- 备选三：把 20 条规范描述继续作为普通单句执行。会持续产生假阳性/假失败，不采用。
+
+**风险与缓解**
+
+- 测试资产尚未提交且可能变化：报告记录 commit 与关键文件 SHA-256。
+- 用户输入安全不能只靠 intent：建议 agent 前置守卫与 tool/API ownership 双层校验。
+- RAG 延迟受冷启动和小样本影响：建议分段计时、warm/cold 分离、目标硬件 ≥100 runs 与并发压测。
+- action 修改可能影响前端和监控：先冻结 schema，再同步 runner、单测、OTel 和消费方。
+
+**验证**
+
+- 用户旅程 runner：60 条重放，38 通过、22 失败，与阶段报告总体一致。
+- 22 条失败 case 已输出脱敏 intent/control/action/stage/tool/RAG 证据。
+- 全量 `unittest discover`：82/82 通过。
+- 发现并记录报告小计错误：TU-056～060 实际 3 通过、2 失败。
+- 发现并记录 RAG 指标语义问题：当前 `Recall@5` 与 `HitRate@5` 按实现等价。
+
+**面试官可能问与后续事项**
+
+- 问：为什么 82 项全通过仍有 16 条自然旅程失败？答：既有单测覆盖确定性主路径，但同义表达、否定范围、安全输入和 action 契约的组合边界不足。
+- 问：为什么不把 6 条规范型失败直接修业务代码？答：它们没有 arrange 到目标状态，实际没有执行所描述能力，必须先修测试资产。
+- 问：如何证明 reranker 是瓶颈？答：候选 rows 与耗时显著同向且代码在 CPU 上对全部候选执行 cross-encoder；精确占比仍需分段计时。
+- 后续：先完成 P0 安全与测试可信度设计，再修意图/取消，随后做 RAG 性能优化和全量复测。
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：用户批准前由 `gpt-5.6-sol` 完成只读诊断计划。
+- 用户随后明确要求本轮分析不再启动子 Agent；因此未启动 Review/Execution agent，主 agent 直接完成只读诊断、复现、报告写入和验证。
+
+### 2026-07-18 - 阶段测试问题修复与安全/评测契约升级
+
+**涉及范围**
+
+- `services/agent/agent_core/security.py`、`react_agent.py`、`intents.py`、`slot_filling.py`、`quote_flow.py`、`tools.py`
+- `services/rag/retriever.py`、`services/rag/benchmark.py`
+- `tests/fixtures/target_user_full_cases.jsonl`、`tests/runners/quote_case_runner.py`、`tests/runners/rag_eval_runner.py`
+- `tests/test_security_guards.py`、`tests/test_tool_authorization.py`、`tests/test_rag_eval_metrics.py`、`tests/test_intents.py`
+
+**批准计划**
+
+- 用户批准按问题分析报告修复，并明确允许在原要求的 `gpt-5.5` 不可用时，以两个相互独立的 `gpt-5.6-terra` 分别承担只读评审和执行。
+- P0 先修输入安全前置闸门和工具授权；P1 修意图、控制语义和多轮状态；P2 升级 action/trace 契约并保持旧消费者兼容；随后修正测试可信度和 RAG 指标/计时。
+- 所有被拦截输入必须在读取或写入会话、用户资料、slot 之前终止，且不得调用 RAG 或业务工具。
+- 所有策略查询必须使用可信运行时上下文授权，禁止从用户文本或普通 slot 推导调用身份。
+
+**最终设计决策与原因**
+
+- 新增 Unicode NFKC 归一化的安全闸门，识别提示注入和跨主体操作请求；拒绝结果使用稳定 `business_action` 与 `reason_code`，并保证零状态、零检索、零工具副作用。
+- 引入不可变 `ToolContext`，包含可信主体、租户、认证强度和 scope；`query_policy` 对缺失上下文、缺少 `policy:read`、弱认证、跨主体或跨租户一律 fail closed。
+- 控制语义统一由 `parse_control` 判定，取消/否定优先于确认；存在 pending action 时，确定性控制结果直接返回，禁止 LLM 将“不继续了”覆盖成报价意图。
+- action 契约升级为 v2：保留历史 `action` 字段兼容前端和监控，同时增加 `action_schema_version`、`business_action`、`reason_code`，trace 统一写入该结构。
+- 报价确认、取消、失败重试、人工接管、敏感字段更正失效及投保链接确认均改为实际多轮状态回放；同一 session 下的状态按 `(session_id, user_id)` 隔离。
+- RAG 评测将只有一个已知相关来源的命中指标正名为 `source_hit_rate`；只有 gold 声明完整相关集合时才计算标准 Recall，并按 source path 去重。NDCG 明确为 chunk 级二值来源相关性。
+- 检索器记录模型加载、向量化、Milvus 连接/加载/搜索、pair 构造、重排和排序分段耗时；benchmark 分离 cold/warm，避免把模型冷启动混入稳定查询延迟。
+
+**收益与备选方案**
+
+- 收益：提示注入和越权在副作用前被阻断；自然语言同义表达与取消语义更稳定；action 消费方可渐进迁移；60 条旅程不再依赖空断言；RAG 指标名称和计算边界与统计含义一致。
+- 备选一：只扩充意图关键词。无法解决控制词被 LLM 覆盖、安全副作用和工具层越权，不采用。
+- 备选二：直接重命名旧 `action`。会破坏前端、日志和既有 runner，改为兼容式 v2 扩展。
+- 备选三：在 agent 层判断用户是否有权访问策略。单层校验可被其他调用入口绕过，最终采用 agent 前置安全闸门与工具层授权双层防护。
+- 备选四：继续把单一相关来源命中称为 Recall。会制造指标准确性的错觉，改为 source hit；标准 Recall 仅在完整相关集合上报告。
+
+**风险与缓解**
+
+- 当前安全规则是确定性最小防线，不能替代生产级内容安全服务；通过 NFKC、混合攻击测试、稳定 reason code 和工具层授权降低绕过影响。
+- Demo 策略注册表没有真实资源所有权仓库；当前能拒绝缺失上下文、scope、跨主体和跨租户，生产接入时仍须由资源服务验证对象归属。
+- action v2 仍保留旧字段，迁移期可能出现消费者只读取 legacy action；通过 trace 同步双写和 schema version 支持灰度迁移。
+- 离线 RAG gold 的理想结果只验证 schema 与指标公式，不代表真实模型/Milvus 的召回质量或 300ms 性能目标；真实环境仍需单独执行 warm/cold benchmark。
+- fixture 使用 mock/stub 注入故障和检索结果，适合确定性回归，但不替代真实保司、OCR、外部 LLM 和共享存储 E2E。
+
+**验证**
+
+- 全量 `unittest discover`：94/94 通过，包含安全零副作用、Unicode/混合提示注入、工具上下文授权、跨租户、控制语义不可被模型覆盖、标准 Recall 去重等测试。
+- 目标用户旅程 runner：TU-001～TU-060 全部通过；缺字段补录、更正、OCR、重试/人工接管、链接确认/取消、双用户隔离、PII trace 和 citation 来源均执行实际路径。
+- RAG gold 离线校验：20/20 结构合法，schema v2 指标公式执行成功；该结果不作为真实召回率或真实延迟结论。
+- `git diff --check` 通过，仅存在工作区既有 LF/CRLF normalization warning。
+
+**面试官可能问与追问**
+
+- 问：为什么安全闸门必须在 state load 前？答：被拦截输入不能通过读取、创建或刷新状态产生可观察副作用，也不能把恶意内容写入审计 trace 后再补救。
+- 问：为什么工具还需要独立授权？答：agent 不是唯一潜在调用入口，工具边界必须把身份、scope、租户和资源主体作为不可绕过的最终防线。
+- 问：为什么控制语义优先于 LLM？答：确认、否定和取消会触发高风险状态迁移；上下文明确时使用确定性 parser 可审计、可复现，也避免模型高置信误判。
+- 问：如何平滑升级 action schema？答：保留 legacy `action`，新增 version/business action/reason code 并同步 trace，消费者按 schema version 渐进切换。
+- 问：为什么 source hit 不能叫 Recall？答：Recall 的分母应是完整相关集合；只知道一个期望来源时只能证明是否命中该来源，不能证明召回了多少全部相关内容。
+- 追问：真实多租户资源授权、分布式状态隔离和安全规则误报如何通过策略服务、共享存储与观测指标闭环？
+  - 回答：身份和 tenant/subject/scope 必须来自认证网关签名 claims，工具调用前由策略服务按资源归属执行 ABAC/RBAC，不能信任客户端 slots；共享状态 key 同时包含 tenant、user、session，并用 CAS 与加密隔离。安全规则输出稳定 reason code，观测拒绝率、误报复核率、绕过率和零副作用违规数；误报样本进入受控审核与规则版本回滚。当前 `ToolContext` 主要由 Agent 内部构造，只证明本地参数门 fail closed，尚不能代表生产多租户授权。
+
+**后续事项**
+
+- 在真实资源服务接入 `ToolContext` 的主体/租户归属校验，并增加 token claim 到上下文的签名验证。
+- 在预置 BGE-M3/reranker 的环境执行真实 20 条 gold、至少 100 次 warm benchmark 和并发压测，分别报告 cold/warm 与分段耗时。
+- 使用真实 OCR、保司沙箱、外部 LLM、Redis/共享状态完成 L3 E2E，不以本轮 mock/stub 结果替代生产放行。
+- 推动 action v2 消费方迁移，完成后再评估 legacy `action` 的废弃窗口。
+
+**规划/评审/执行角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 完成只读修复规划，给出 P0/P1/P2 顺序、兼容迁移和验收门槛。
+- Review agent：经用户明确授权，由独立 `gpt-5.6-terra` 完成只读评审，提出安全闸门必须先于任何状态操作、`ToolContext` 必须不可变且 fail closed、action 采用兼容式 v2 三项硬约束。
+- Execution agent：经用户明确授权，由另一名独立 `gpt-5.6-terra` 实现安全、意图/状态、action、RAG 计时与首轮专项测试。
+- 主 agent：审查实现后补充 NFKC、跨租户授权、控制语义抗 LLM 覆盖、trace v2、Recall 去重，并将残余 14 条规范型空断言改为真实多轮/故障路径，最终完成全量验证与文档收口。

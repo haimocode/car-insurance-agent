@@ -1,0 +1,543 @@
+{
+  "collection": "insurance_knowledge_chunks_qa_20260718",
+  "metrics": {
+    "queries_total": 20,
+    "queries_completed": 20,
+    "recall_at_5": 1.0,
+    "recall_at_20": 1.0,
+    "hit_rate_at_5": 1.0,
+    "mrr_at_5": 0.95,
+    "ndcg_at_5": 0.956,
+    "filter_accuracy": 1.0,
+    "carrier_leakage_rows": 0,
+    "latency_ms": {
+      "p50": 6966.94,
+      "p95": 10638.97,
+      "p99": 20246.05
+    }
+  },
+  "results": [
+    {
+      "case_id": "RAG-001",
+      "elapsed_ms": 20246.05,
+      "returned": 13,
+      "paths": [
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 13,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-002",
+      "elapsed_ms": 10288.09,
+      "returned": 13,
+      "paths": [
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 13,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-003",
+      "elapsed_ms": 3486.2,
+      "returned": 6,
+      "paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "faq/car-insurance-faq.initial.jsonl",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "relevant_at_5": 4,
+      "relevant_at_20": 5,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 0.95583,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-004",
+      "elapsed_ms": 3506.29,
+      "returned": 6,
+      "paths": [
+        "faq/car-insurance-faq.initial.jsonl",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "relevant_at_5": 4,
+      "relevant_at_20": 5,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 0.5,
+      "ndcg_at_5": 0.76064,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-005",
+      "elapsed_ms": 7027.01,
+      "returned": 9,
+      "paths": [
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md"
+      ],
+      "expected_source_paths": [
+        "carrier-fields/common/quote-response-fields.md"
+      ],
+      "relevant_at_5": 4,
+      "relevant_at_20": 7,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 0.95583,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-006",
+      "elapsed_ms": 10638.97,
+      "returned": 13,
+      "paths": [
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 13,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-007",
+      "elapsed_ms": 7310.06,
+      "returned": 11,
+      "paths": [
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/carriers/wbmk1000000/product-requirements.md",
+        "product-requirements/carriers/wbmk1000000/product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md"
+      ],
+      "expected_source_paths": [
+        "product-requirements/common/car-insurance-product-requirements.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 9,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-008",
+      "elapsed_ms": 4015.5,
+      "returned": 6,
+      "paths": [
+        "product-requirements/common/product-plan-templates.initial.json",
+        "faq/car-insurance-faq.initial.jsonl",
+        "product-requirements/common/product-plan-templates.initial.json",
+        "faq/car-insurance-faq.initial.jsonl",
+        "faq/car-insurance-faq.initial.jsonl",
+        "faq/car-insurance-faq.initial.jsonl"
+      ],
+      "expected_source_paths": [
+        "product-requirements/common/product-plan-templates.initial.json"
+      ],
+      "relevant_at_5": 2,
+      "relevant_at_20": 2,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 0.919721,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-009",
+      "elapsed_ms": 3452.55,
+      "returned": 6,
+      "paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "faq/car-insurance-faq.initial.jsonl",
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "relevant_at_5": 4,
+      "relevant_at_20": 5,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-010",
+      "elapsed_ms": 481.49,
+      "returned": 1,
+      "paths": [
+        "faq/car-insurance-faq.initial.jsonl"
+      ],
+      "expected_source_paths": [
+        "faq/car-insurance-faq.initial.jsonl"
+      ],
+      "relevant_at_5": 1,
+      "relevant_at_20": 1,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-011",
+      "elapsed_ms": 5573.42,
+      "returned": 10,
+      "paths": [
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md",
+        "faq/car-insurance-faq.md"
+      ],
+      "expected_source_paths": [
+        "faq/car-insurance-faq.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 10,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-012",
+      "elapsed_ms": 10437.18,
+      "returned": 13,
+      "paths": [
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 13,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-013",
+      "elapsed_ms": 7092.83,
+      "returned": 9,
+      "paths": [
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+        "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md"
+      ],
+      "expected_source_paths": [
+        "carrier-fields/common/quote-response-fields.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 7,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-014",
+      "elapsed_ms": 7229.38,
+      "returned": 11,
+      "paths": [
+        "product-requirements/carriers/wbmk1000000/product-requirements.md",
+        "product-requirements/carriers/wbmk1000000/product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md",
+        "product-requirements/common/car-insurance-product-requirements.md"
+      ],
+      "expected_source_paths": [
+        "product-requirements/carriers/wbmk1000000/product-requirements.md"
+      ],
+      "relevant_at_5": 2,
+      "relevant_at_20": 2,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-015",
+      "elapsed_ms": 6906.88,
+      "returned": 9,
+      "paths": [
+        "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+        "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md",
+        "carrier-fields/common/quote-response-fields.md"
+      ],
+      "expected_source_paths": [
+        "carrier-fields/carriers/wbmk1000000/quote-response-fields.md"
+      ],
+      "relevant_at_5": 2,
+      "relevant_at_20": 2,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-016",
+      "elapsed_ms": 5260.69,
+      "returned": 7,
+      "paths": [
+        "quote-rules/carriers/wbmk1000000/ext-sale-rules.md",
+        "quote-rules/common/ext-sale-company-products.initial.json",
+        "faq/car-insurance-faq.initial.jsonl",
+        "quote-rules/carriers/wbmk1000000/ext-sale-rules.md",
+        "quote-rules/common/ext-sale-company-products.initial.json",
+        "quote-rules/common/ext-sale-company-products.initial.json",
+        "faq/car-insurance-faq.initial.jsonl"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/ext-sale-company-products.initial.json"
+      ],
+      "relevant_at_5": 2,
+      "relevant_at_20": 3,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 0.5,
+      "ndcg_at_5": 0.624051,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-017",
+      "elapsed_ms": 3437.34,
+      "returned": 6,
+      "paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "faq/car-insurance-faq.initial.jsonl",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "relevant_at_5": 4,
+      "relevant_at_20": 5,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 0.904717,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-018",
+      "elapsed_ms": 10270.88,
+      "returned": 13,
+      "paths": [
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 13,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-019",
+      "elapsed_ms": 10257.25,
+      "returned": 13,
+      "paths": [
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md",
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-request-initial-rules.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 13,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    },
+    {
+      "case_id": "RAG-020",
+      "elapsed_ms": 3484.37,
+      "returned": 6,
+      "paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "quote-rules/common/quote-flow-and-failure-rules.md",
+        "faq/car-insurance-faq.initial.jsonl"
+      ],
+      "expected_source_paths": [
+        "quote-rules/common/quote-flow-and-failure-rules.md"
+      ],
+      "relevant_at_5": 5,
+      "relevant_at_20": 5,
+      "hit_at_5": true,
+      "reciprocal_rank_at_5": 1.0,
+      "ndcg_at_5": 1.0,
+      "filter_ok": true,
+      "carrier_leakage": []
+    }
+  ],
+  "errors": []
+}

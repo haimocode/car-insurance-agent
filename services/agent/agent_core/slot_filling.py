@@ -62,7 +62,7 @@ def parse_slot_turn(user_input: str, current_slots: dict[str, Any] | None = None
     corrections: set[str] = set()
     errors: list[str] = []
 
-    control = _parse_control(compact, lowered)
+    control = parse_control(text)
     if _looks_like_correction(compact):
         corrections.update(QUOTE_SLOT_KEYS)
 
@@ -123,8 +123,11 @@ def parse_slot_turn(user_input: str, current_slots: dict[str, Any] | None = None
     )
 
 
-def _parse_control(compact: str, lowered: str) -> str:
-    if compact in {"取消", "退出", "中止", "先不办了", "不用了", "不继续", "不要继续"}:
+def parse_control(text: str) -> str:
+    """Parse a standalone control utterance with cancellation taking precedence."""
+    compact = re.sub(r"\s+", "", normalize_text(text))
+    lowered = compact.lower()
+    if compact in {"取消", "退出", "中止", "先不办了", "不用了", "不继续", "不要继续"} or compact.startswith(("不继续", "不用继续", "不要继续")):
         return "cancel"
     if compact in {"否", "不", "不是", "不确认", "不要", "不需要"} or lowered in {"no", "n", "deny", "cancel"}:
         return "deny"
@@ -135,6 +138,11 @@ def _parse_control(compact: str, lowered: str) -> str:
     if lowered in {"yes", "y", "ok", "confirm"}:
         return "confirm"
     return ""
+
+
+# Kept private alias for integrations that imported the old helper during the exercise.
+def _parse_control(compact: str, lowered: str) -> str:
+    return parse_control(compact)
 
 
 def _looks_like_correction(compact: str) -> bool:

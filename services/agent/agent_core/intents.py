@@ -8,6 +8,7 @@ from typing import Any, Protocol
 
 from .llm import DeepSeekClient
 from .observability import observe_node
+from .slot_filling import parse_control
 
 
 INTENTS = {
@@ -84,6 +85,10 @@ def _classify_intent(
 ) -> IntentResult:
     mode = os.getenv("INTENT_CLASSIFIER_MODE", "llm").lower()
     rule_result = _rule_fallback(user_input, context, source="rule")
+    # Standalone control utterances are deterministic protocol tokens. An LLM must
+    # never reinterpret a pending cancel/deny/confirm and advance the wrong state.
+    if parse_control(user_input):
+        return rule_result
     if mode == "keyword_only":
         return rule_result
 
@@ -196,13 +201,11 @@ def _rule_fallback(user_input: str, context: dict[str, Any], *, source: str) -> 
     has_pending = bool(context.get("pending_action"))
     entities = _energy_entity(text)
 
-    bare_denial = compact in {"取消", "不要", "不需要", "否", "不是"} or compact.startswith(("不要继续", "不用继续"))
-    if (bare_denial or normalized in {"no", "n", "deny", "cancel"}) and not entities:
-        confidence = 0.91 if has_pending else 0.70
-        return IntentResult("deny", confidence, "User rejected a pending action." if has_pending else "Denial has no pending action.", source=source)
-    if _matches_any(compact, ["确认", "可以", "好的", "是的", "继续", "没问题"]) or normalized in {"yes", "y", "ok", "confirm"}:
-        confidence = 0.91 if has_pending else 0.70
-        return IntentResult("confirm", confidence, "User affirmed a pending action." if has_pending else "Affirmation has no pending action.", source=source)
+    control = parse_control(text)
+    if control and not entities:
+        if has_pending:
+            return IntentResult("confirm" if control == "confirm" else "deny", 0.91, "User controlled a pending action.", source=source)
+        return IntentResult("needs_clarification", 0.82, "Standalone control has no pending action.", source=source)
 
     if _matches_any(normalized, ["ocr", "image", "photo", "scan"]) or _matches_any(text, ["识别", "图片", "照片", "扫描", "上传"]):
         return IntentResult("ocr", 0.88, "Document/image recognition request.", entities=entities, source=source)
@@ -223,14 +226,16 @@ def _rule_fallback(user_input: str, context: dict[str, Any], *, source: str) -> 
             )
         return IntentResult("bind_vehicle", 0.84, "Vehicle binding information.", entities=entities, source=source)
 
-    explicit_quote = _matches_any(normalized, ["quote", "premium", "price", "renew"]) or _matches_any(
-        text, ["报价", "保费", "续保", "多少钱", "算一下价格", "正式报价"]
+    renewal_price = ("续保" in text or "renew" in normalized) and _matches_any(text + normalized, ["报价", "保费", "价格", "多少钱", "正式", "quote", "price", "premium"])
+    explicit_quote = _matches_any(normalized, ["quote", "premium", "price", "formal quote"]) or _matches_any(
+        text, ["报价", "保费", "多少钱", "算一下价格", "正式报价", "出报价", "报个正式价格"]
     )
-    advice = _matches_any(text, ["怎么选择", "怎么选", "应该怎么", "买什么", "方案建议", "推荐", "适合", "油车", "新能源"])
+    explicit_quote = explicit_quote or renewal_price
+    advice = _matches_any(text, ["怎么选择", "怎么选", "应该怎么", "买什么", "怎么买", "怎么配", "方案建议", "推荐", "适合", "油车", "新能源", "续保方案", "小孩", "雨雪", "高速", "三者险", "车损险"])
     insurance = _matches_any(normalized, ["insurance", "coverage", "plan"]) or _matches_any(text, ["车险", "保险", "方案", "险种"])
     if explicit_quote:
         return IntentResult("quote", 0.86, "User explicitly requested quote/price calculation.", entities=entities, requires_confirmation=True, source=source)
-    if advice and insurance:
+    if advice and (insurance or _matches_any(text, ["小孩", "雨雪", "高速", "三者险", "车损险"])):
         return IntentResult("plan_advice", 0.88, "General coverage-plan advice request.", entities=entities, source=source)
     if _matches_any(normalized, ["weather", "restaurant", "stock"]) or _matches_any(text, ["天气", "股票", "餐厅"]):
         return IntentResult("out_of_scope", 0.83, "Request is outside car insurance scope.", entities=entities, source=source)

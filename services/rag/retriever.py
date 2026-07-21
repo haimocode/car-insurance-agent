@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from time import perf_counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
@@ -69,18 +70,23 @@ class TwoStageRetriever:
         self.search_ef = search_ef or int(os.getenv("MILVUS_SEARCH_EF", "64"))
         self._embedding_model: Any = None
         self._reranker: Any = None
+        self.last_timings_ms: dict[str, float] = {}
 
     def _models(self) -> tuple[Any, Any]:
         from sentence_transformers import CrossEncoder, SentenceTransformer
 
+        started = perf_counter()
         if self._embedding_model is None:
             self._embedding_model = SentenceTransformer(self.embedding_model_name)
+        self.last_timings_ms["model_load_embedding"] = round((perf_counter() - started) * 1000, 2)
+        started = perf_counter()
         if self._reranker is None:
             self._reranker = CrossEncoder(
                 self.reranker_model_name,
                 activation_fn=None,
                 device=os.getenv("RERANKER_DEVICE") or None,
             )
+        self.last_timings_ms["model_load_reranker"] = round((perf_counter() - started) * 1000, 2)
         return self._embedding_model, self._reranker
 
     @staticmethod
@@ -117,21 +123,31 @@ class TwoStageRetriever:
         candidate_k: int,
         top_n: int,
     ) -> list[dict[str, Any]]:
+        self.last_timings_ms = {}
         from pymilvus import Collection, connections
 
         embedding_model, reranker = self._models()
         with observe_node("milvus_retrieval", {"business_type": business_type}):
+            started = perf_counter()
             connections.connect(alias="default", host=self.milvus_host, port=self.milvus_port)
+            self.last_timings_ms["milvus_connect"] = round((perf_counter() - started) * 1000, 2)
+            started = perf_counter()
             collection = Collection(self.collection)
             collection.load()
+            self.last_timings_ms["milvus_load"] = round((perf_counter() - started) * 1000, 2)
+            started = perf_counter()
             vector = embedding_model.encode([query], normalize_embeddings=True)[0].tolist()
+            self.last_timings_ms["embedding"] = round((perf_counter() - started) * 1000, 2)
+            started = perf_counter()
             results = collection.search(
                 data=[vector], anns_field="embedding",
                 param={"metric_type": "COSINE", "params": {"ef": self.search_ef}},
                 limit=candidate_k, expr=self._filter(business_type, carrier, field_name),
                 output_fields=["text", "source_path", "metadata_json"],
             )
+            self.last_timings_ms["milvus_search"] = round((perf_counter() - started) * 1000, 2)
 
+        started = perf_counter()
         rows: list[dict[str, Any]] = []
         for hit in results[0]:
             entity = hit.entity
@@ -147,12 +163,19 @@ class TwoStageRetriever:
                 "source_path": entity.get("source_path"),
                 "metadata": metadata,
             })
+        self.last_timings_ms["pair_build"] = round((perf_counter() - started) * 1000, 2)
 
         if not rows:
+            self.last_timings_ms.setdefault("rerank", 0.0)
+            self.last_timings_ms.setdefault("sort", 0.0)
             return []
         with observe_node("rerank", {"business_type": business_type}):
+            started = perf_counter()
             scores = reranker.predict([(query, row["text"]) for row in rows], show_progress_bar=False)
+            self.last_timings_ms["rerank"] = round((perf_counter() - started) * 1000, 2)
+        started = perf_counter()
         for row, score in zip(rows, scores):
             row["rerank_score"] = float(score)
         rows.sort(key=lambda row: row["rerank_score"], reverse=True)
+        self.last_timings_ms["sort"] = round((perf_counter() - started) * 1000, 2)
         return rows[:top_n]

@@ -111,6 +111,13 @@ def reduce_quote_turn(
             clear_pending_confirmation=True,
         )
 
+    if pending_action == "formal_quote" and slot_result.control in {"deny", "cancel"}:
+        return QuoteDecision(
+            action="cancelled",
+            message="已取消进入正式报价流程。",
+            updates={"active_process": "", "quote_stage": "", "pending_action": ""},
+            clear_pending_confirmation=True,
+        )
     if _is_pending_entry_from_advice(pending_action, slot_result.control):
         return _after_entry_confirmed(slots, from_advice=True)
 
@@ -346,7 +353,7 @@ def _consume_confirmation(
     slot_result: SlotFillResult,
 ) -> QuoteDecision:
     kind = pending_confirmation.get("kind", "")
-    if slot_result.control == "deny":
+    if slot_result.control in {"deny", "cancel"}:
         if kind == ConfirmationKind.QUOTE_ENTRY.value:
             return QuoteDecision(
                 action="cancelled",

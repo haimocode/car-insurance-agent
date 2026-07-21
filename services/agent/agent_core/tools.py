@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import hashlib
-from typing import Any, Callable
+from typing import Any, Callable, FrozenSet
 
 from .quote_validation import validate_quote_request
 from .observability import add_event, observe_node
@@ -29,6 +29,33 @@ class ToolDefinition:
 class ToolCall:
     name: str
     arguments: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ToolContext:
+    """Trusted request metadata. It is deliberately separate from LLM slots/arguments."""
+    subject_id: str
+    tenant_id: str = "default"
+    scopes: FrozenSet[str] = frozenset()
+    authn_level: str = "anonymous"
+    request_id: str = ""
+
+
+def authorize_tool_call(call: ToolCall, context: ToolContext | None) -> str:
+    """Return a stable denial reason; query-policy authorization is fail-closed."""
+    if call.name != "query_policy":
+        return ""
+    if context is None or not context.subject_id:
+        return "missing_trusted_context"
+    if "policy:read" not in context.scopes or context.authn_level not in {"authenticated", "strong"}:
+        return "insufficient_authorization"
+    supplied_subject = str(call.arguments.get("subject_id") or call.arguments.get("user_id") or "")
+    if supplied_subject and supplied_subject != context.subject_id:
+        return "cross_subject_request"
+    supplied_tenant = str(call.arguments.get("tenant_id") or "")
+    if supplied_tenant and supplied_tenant != context.tenant_id:
+        return "cross_tenant_request"
+    return ""
 
 
 ToolHandler = Callable[[dict[str, Any]], ToolResult]
@@ -243,11 +270,11 @@ class BusinessToolRegistry:
             ),
         ]
 
-    def call(self, call: ToolCall, slots: dict[str, str]) -> ToolResult:
+    def call(self, call: ToolCall, slots: dict[str, str], context: ToolContext | None = None) -> ToolResult:
         with observe_node("tool_call", {"tool_name": call.name}):
-            return self._call(call, slots)
+            return self._call(call, slots, context)
 
-    def _call(self, call: ToolCall, slots: dict[str, str]) -> ToolResult:
+    def _call(self, call: ToolCall, slots: dict[str, str], context: ToolContext | None = None) -> ToolResult:
         handler = self._handlers.get(call.name)
         if handler is None:
             return ToolResult(
@@ -256,6 +283,10 @@ class BusinessToolRegistry:
                 data={"tool_error": "unknown_tool"},
                 success=False,
             )
+        denial = authorize_tool_call(call, context)
+        if denial:
+            # Do not disclose whether any requested policy exists.
+            return ToolResult(call.name, "Policy access is not authorized.", {"tool_error": "authorization_denied", "reason_code": denial}, False)
 
         if call.name == "create_order_link":
             merged = {key: value for key, value in call.arguments.items() if value}

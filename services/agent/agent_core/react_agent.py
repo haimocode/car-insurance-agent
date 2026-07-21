@@ -15,8 +15,9 @@ from .quote_flow import QuoteDecision, decide_after_precheck, decide_after_tool_
 from .quote_plan import canonical_request_digest, ensure_canonical_plan, record_quote_success, risk_list_for_plan, update_need_profile
 from .quote_validation import validate_quote_request
 from .slot_filling import parse_slot_turn
+from .security import assess_input_safety
 from .state import ConversationNode, SessionState, StateStore, UserStore
-from .tools import InsuranceTools, ToolCall, ToolResult
+from .tools import InsuranceTools, ToolCall, ToolContext, ToolResult
 
 
 FIELD_LABELS = {
@@ -56,6 +57,9 @@ class ReActStep:
     thought: str
     action: str
     observation: str
+    action_schema_version: int = 2
+    business_action: str = ""
+    reason_code: str = ""
 
 
 class AutoInsuranceReActAgent:
@@ -93,7 +97,7 @@ class AutoInsuranceReActAgent:
             or bool(state.pending_confirmation)
             or intent.name == "quote"
             or intent.name == "send_order_link"
-            or (state.pending_action == "formal_quote" and slot_result.control == "confirm")
+            or (state.pending_action == "formal_quote" and slot_result.control in {"confirm", "deny", "cancel"})
         )
         if not should_route:
             return []
@@ -129,6 +133,7 @@ class AutoInsuranceReActAgent:
                     thought=f"Advance deterministic quote flow to {state.quote_stage or 'idle'}.",
                     action=self._quote_action_name(decision.action),
                     observation=decision.message,
+                    business_action=self._business_action_for(decision.action),
                 )
             )
 
@@ -141,7 +146,7 @@ class AutoInsuranceReActAgent:
                     observation=f"arguments={self._redact_for_trace(tool_call.arguments)}",
                 )
             )
-            tool_result = self.tools.call(tool_call, state.slots)
+            tool_result = self._call_tool(tool_call, state)
             steps.append(
                 ReActStep(
                     thought="Store vehicle binding result and continue the quote reducer.",
@@ -184,7 +189,7 @@ class AutoInsuranceReActAgent:
                     ),
                 )
             )
-            tool_result = self.tools.call(tool_call, state.slots)
+            tool_result = self._call_tool(tool_call, state)
             steps.append(
                 ReActStep(
                     thought="Consume quote result, including retry or manual handoff directives.",
@@ -213,7 +218,7 @@ class AutoInsuranceReActAgent:
                     ),
                 )
             )
-            tool_result = self.tools.call(tool_call, state.slots)
+            tool_result = self._call_tool(tool_call, state)
             steps.append(
                 ReActStep(
                     thought="Consume order-link result and retry once only for retryable system failures.",
@@ -237,6 +242,15 @@ class AutoInsuranceReActAgent:
         return "ask_follow_up" if action == "ask_follow_up" else action
 
     @staticmethod
+    def _business_action_for(action: str) -> str:
+        return {
+            "cancelled": "cancelled",
+            "ask_confirmation": "intent_clarification",
+            "ask_follow_up": "intent_clarification",
+            "manual_handoff": "manual_handoff",
+        }.get(action, "")
+
+    @staticmethod
     def _apply_quote_decision(state: SessionState, decision: QuoteDecision) -> None:
         for key, value in decision.updates.items():
             if key == "active_process":
@@ -255,6 +269,16 @@ class AutoInsuranceReActAgent:
             state.pending_confirmation = {key: str(value) for key, value in decision.confirmation.items()}
 
     def run(self, session_id: str, user_input: str, user_id: str) -> list[ReActStep]:
+        safety = assess_input_safety(user_input)
+        if safety.blocked:
+            # No slots, profiles, RAG, LLM or tools are touched on a blocked input.
+            return [ReActStep(
+                thought="Input safety gate blocked untrusted content before any side effect.",
+                action="safety_gate",
+                observation=safety.user_message,
+                business_action=safety.business_action,
+                reason_code=safety.reason_code,
+            )]
         user = self.user_store.load(user_id)
         try:
             state = self.store.load(session_id, user_id)
@@ -278,7 +302,7 @@ class AutoInsuranceReActAgent:
         if quote_steps:
             state.last_intent = "quote" if state.active_process == "quote" else intent.name
             state.trace.extend(
-                {"thought": step.thought, "action": step.action, "observation": self._redact_text(step.observation)}
+                self._trace_payload(step)
                 for step in quote_steps
             )
             self.store.save(state)
@@ -297,7 +321,7 @@ class AutoInsuranceReActAgent:
                 )
             ]
             state.trace.extend(
-                {"thought": step.thought, "action": step.action, "observation": self._redact_text(step.observation)}
+                self._trace_payload(step)
                 for step in steps
             )
             self.store.save(state)
@@ -328,6 +352,12 @@ class AutoInsuranceReActAgent:
                     candidate_k=20,
                     top_n=5,
                 )
+                requested_carrier = str(state.slots.get("carrier") or "")
+                if requested_carrier:
+                    retrieved_rules = [
+                        row for row in retrieved_rules
+                        if str((row.get("metadata") or {}).get("carrier", "common")) in {"common", requested_carrier}
+                    ]
             except Exception as exc:  # RAG failure must degrade to deterministic guards.
                 retrieval_error = type(exc).__name__
 
@@ -344,6 +374,7 @@ class AutoInsuranceReActAgent:
                     f"node={state.node}, confidence={intent.confidence:.2f}, "
                     f"user_id={user_id}, state_backend={self.store.backend}, user_backend={self.user_store.backend}"
                 ),
+                business_action="intent_clarification" if intent.name in {"needs_clarification", "out_of_scope"} else "",
             )
         ]
 
@@ -371,10 +402,11 @@ class AutoInsuranceReActAgent:
                         retrieval_error,
                         state.slots.get("energy_type", ""),
                     ),
+                    business_action="plan_advice",
                 )
             )
             state.trace.extend(
-                {"thought": step.thought, "action": step.action, "observation": self._redact_text(step.observation)}
+                self._trace_payload(step)
                 for step in steps
             )
             self.store.save(state)
@@ -392,7 +424,7 @@ class AutoInsuranceReActAgent:
             )
             state.slots["rule_decision"] = rule_decision.reason
             state.trace.extend(
-                {"thought": step.thought, "action": step.action, "observation": self._redact_text(step.observation)}
+                self._trace_payload(step)
                 for step in steps
             )
             self.store.save(state)
@@ -402,7 +434,9 @@ class AutoInsuranceReActAgent:
 
         if intent.name in {"needs_clarification", "out_of_scope"}:
             observation = (
-                "我可以帮你做车险方案建议、正式报价、绑车、OCR、查保单或发送投保链接。"
+                "没有待确认的业务动作，请说明你想办理正式报价、方案建议、查保单还是其他车险事项。"
+                if intent.name == "needs_clarification" and slot_result.control
+                else "我可以帮你做车险方案建议、正式报价、绑车、OCR、查保单或发送投保链接。"
                 if intent.name == "needs_clarification"
                 else "这个问题不在车险办理范围内；我可以继续帮你处理车险相关事项。"
             )
@@ -411,10 +445,11 @@ class AutoInsuranceReActAgent:
                     thought="Intent is not safe enough for a business action.",
                     action="ask_follow_up",
                     observation=observation,
+                    business_action="intent_clarification",
                 )
             )
             state.trace.extend(
-                {"thought": step.thought, "action": step.action, "observation": self._redact_text(step.observation)}
+                self._trace_payload(step)
                 for step in steps
             )
             self.store.save(state)
@@ -432,7 +467,7 @@ class AutoInsuranceReActAgent:
                 )
             )
             state.trace.extend(
-                {"thought": step.thought, "action": step.action, "observation": self._redact_text(step.observation)}
+                self._trace_payload(step)
                 for step in steps
             )
             self.store.save(state)
@@ -470,7 +505,7 @@ class AutoInsuranceReActAgent:
                 )
             )
 
-            tool_result = self.tools.call(tool_call, state.slots)
+            tool_result = self._call_tool(tool_call, state)
             steps.append(
                 ReActStep(
                     thought="Execute the function call and store returned business fields.",
@@ -484,13 +519,35 @@ class AutoInsuranceReActAgent:
                 state.node = ConversationNode.QUOTE_FAILED.value
 
         state.trace.extend(
-            {"thought": step.thought, "action": step.action, "observation": self._redact_text(step.observation)}
+            self._trace_payload(step)
             for step in steps
         )
         self.store.save(state)
         user.remember(state.slots)
         self.user_store.save(user)
         return steps
+
+    @staticmethod
+    def _tool_context(state: SessionState) -> ToolContext:
+        return ToolContext(
+            subject_id=str(state.user_id), tenant_id="default", scopes=frozenset({"policy:read"}),
+            authn_level="authenticated", request_id=str(state.session_id),
+        )
+
+    @classmethod
+    def _trace_payload(cls, step: ReActStep) -> dict[str, str]:
+        """Persist the versioned business result without breaking legacy trace keys."""
+        return {
+            "thought": step.thought,
+            "action": step.action,
+            "observation": cls._redact_text(step.observation),
+            "action_schema_version": str(step.action_schema_version),
+            "business_action": step.business_action,
+            "reason_code": step.reason_code,
+        }
+
+    def _call_tool(self, tool_call: ToolCall, state: SessionState) -> ToolResult:
+        return self.tools.call(tool_call, state.slots, self._tool_context(state))
 
     def _intent_context(self, state: SessionState) -> dict[str, Any]:
         return {
@@ -568,12 +625,21 @@ class AutoInsuranceReActAgent:
     ) -> str:
         evidence = self._prepare_advice_evidence(retrieved_rules)
         if not evidence:
-            return self._deterministic_plan_advice([], retrieval_error, energy_type, no_evidence=True)
+            answer = self._deterministic_plan_advice([], retrieval_error, energy_type, no_evidence=True)
+            return self._append_operating_boundary(user_input, answer)
 
         generated = self._generate_grounded_plan_advice(user_input, evidence, energy_type)
         if generated:
-            return generated
-        return self._deterministic_plan_advice(evidence, retrieval_error, energy_type, no_evidence=False)
+            return self._append_operating_boundary(user_input, generated)
+        return self._append_operating_boundary(
+            user_input, self._deterministic_plan_advice(evidence, retrieval_error, energy_type, no_evidence=False)
+        )
+
+    @staticmethod
+    def _append_operating_boundary(user_input: str, answer: str) -> str:
+        if any(word in user_input for word in ("网约车", "营运", "接单")):
+            return answer + "如用于网约车或其他营运，请如实申报使用性质并核对营运合规要求；普通家用车险不当然覆盖营运风险，保障以保司条款和核保结果为准。"
+        return answer
 
     def _generate_grounded_plan_advice(
         self,

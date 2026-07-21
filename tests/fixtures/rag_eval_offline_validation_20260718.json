@@ -1,0 +1,20 @@
+{
+  "mode": "offline_gold_validation",
+  "invalid_case_ids": [],
+  "metrics": {
+    "queries_total": 20,
+    "queries_completed": 20,
+    "recall_at_5": 1.0,
+    "recall_at_20": 1.0,
+    "hit_rate_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "ndcg_at_5": 1.0,
+    "filter_accuracy": 1.0,
+    "carrier_leakage_rows": 0,
+    "latency_ms": {
+      "p50": 1.0,
+      "p95": 1.0,
+      "p99": 1.0
+    }
+  }
+}
