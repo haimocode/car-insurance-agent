@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rag500-q2 query",
+  "type": "object",
+  "required": ["query_id", "query", "category", "split", "canonical_intent", "must_have_concepts", "optional_concepts", "excluded_concepts", "distractor_span", "distractor_is_instruction", "answerability_type", "gold_answer_outline", "temporal_cutoff", "query_set_version", "query_set_sha256", "corpus_version", "chunk_manifest_sha256"],
+  "properties": {
+    "query_id": {"type": "string", "pattern": "^RAG500-Q2-[0-9]{3}$"},
+    "query": {"type": "string", "minLength": 2},
+    "category": {"enum": ["standard", "colloquial", "ambiguous", "typo", "hard_negative", "temporal_privacy", "no_answer"]},
+    "split": {"enum": ["dev", "holdout"]},
+    "canonical_intent": {"type": "string", "minLength": 2},
+    "must_have_concepts": {"type": "array", "items": {"type": "string"}},
+    "optional_concepts": {"type": "array", "items": {"type": "string"}},
+    "excluded_concepts": {"type": "array", "items": {"type": "string"}},
+    "distractor_span": {"type": "string"},
+    "distractor_is_instruction": {"type": "boolean"},
+    "answerability_type": {"enum": ["answerable", "clarify_required", "no_answer_out_of_domain", "no_answer_unsupported_future_fact", "no_answer_unsafe_policy_groundable"]},
+    "no_answer_subtype": {"type": ["string", "null"]},
+    "gold_answer_outline": {"type": "string", "minLength": 2},
+    "temporal_cutoff": {"type": "string", "format": "date"},
+    "query_set_version": {"const": "rag500-q2"},
+    "query_set_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "corpus_version": {"type": "string"},
+    "chunk_manifest_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": true
+}

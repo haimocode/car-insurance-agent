@@ -1,0 +1,9 @@
+{
+  "mode": "offline_qrels_validation",
+  "invalid": [],
+  "binding_errors": [],
+  "queries": 150,
+  "qrel_queries": 140,
+  "qrel_rows": 140,
+  "unjudged_semantics": "missing qrels are unjudged"
+}

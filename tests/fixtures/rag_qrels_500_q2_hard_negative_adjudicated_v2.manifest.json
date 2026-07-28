@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "operation": "mechanical_review_merge_only",
+  "input_qrels": {
+    "path": "tests/fixtures/rag_qrels_500_q2_full.jsonl.gz",
+    "sha256": "19fd49ad0c9cd6dcab29c85e68038d754bb38223c0a0f7ffa1a626549d3f34bf"
+  },
+  "review": {
+    "path": "tests/fixtures/rag_hard_negative_qrels_adjudicated_v2.jsonl",
+    "sha256": "393490d1ba470975871d128ebdafcc042b15d9e61e345adc481fd640c1d6bef3",
+    "model": "gpt-5.6-sol",
+    "task_path": "/root/hard_negative_qrel_review",
+    "rubric_version": "hard-negative-top20-independent-review-v1"
+  },
+  "ranking_result": {
+    "path": "tests/fixtures/rag_eval_result_v500_q2_new_scheme_20260727.json",
+    "sha256": "53b6f982e70e1c907c7e2e2944b4d76b13e4c29d8f4f2a66f601f4887c272d29"
+  },
+  "output_qrels": {
+    "path": "tests/fixtures/rag_qrels_500_q2_hard_negative_adjudicated_v2.jsonl.gz",
+    "sha256": "2551504e8a854fd262417d749e10f3c69962d3132d3829f59e3fab29ab767f8a"
+  },
+  "expected_query_ids": [
+    "RAG500-Q2-116",
+    "RAG500-Q2-117",
+    "RAG500-Q2-118",
+    "RAG500-Q2-119",
+    "RAG500-Q2-120",
+    "RAG500-Q2-121",
+    "RAG500-Q2-122",
+    "RAG500-Q2-123",
+    "RAG500-Q2-124",
+    "RAG500-Q2-125",
+    "RAG500-Q2-126",
+    "RAG500-Q2-127",
+    "RAG500-Q2-128",
+    "RAG500-Q2-129",
+    "RAG500-Q2-130"
+  ],
+  "reviewed_queries": 15,
+  "reviewed_pairs": 300,
+  "qrel_rows": 73200,
+  "chunks_per_query": 488,
+  "non_reviewed_rows_preserved": 72900
+}

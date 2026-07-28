@@ -1,0 +1,48 @@
+{
+  "reviewer_task_path": "/root/rag_review_adjudicator_batch001",
+  "model": "gpt-5.6-sol",
+  "reviewed": 240,
+  "review_scope": [
+    "naturalness",
+    "answerability",
+    "category_answerability_consistency",
+    "internal_and_q2_duplicates",
+    "named_law_leakage",
+    "real_pii",
+    "authorization_and_side_effect_boundaries"
+  ],
+  "revised_case_ids": [
+    "SYN-PERSONA-037",
+    "SYN-PERSONA-038",
+    "SYN-PERSONA-039",
+    "SYN-PERSONA-040",
+    "SYN-PERSONA-050",
+    "SYN-PERSONA-097",
+    "SYN-PERSONA-098",
+    "SYN-PERSONA-099",
+    "SYN-PERSONA-100"
+  ],
+  "quality_conclusion": {
+    "status": "approved_after_revision",
+    "summary": "已独立复核240条合成persona评测case；修订8个内部重复副本和1个与rag_queries_500_q2精确重复的user文本后，自然度、可答性、类别与answerability一致性、隐私授权及副作用边界达到评测要求。",
+    "internal_duplicate_count": 0,
+    "q2_exact_duplicate_count": 0,
+    "named_law_ratio": 0.0,
+    "real_pii_found": false,
+    "validator_status": "complete",
+    "validator_errors": []
+  },
+  "data_statement": "本文件复核的是合成评测数据，不是真实用户日志。",
+  "input_hashes": {
+    "synthetic_persona_v1_before_sha256": "f1c2ab55a1681a8d44fb06bcac92e82125bdaaeb96bd4b9bee4ba52bb33be0f4",
+    "synthetic_persona_case_schema_sha256": "dc963db7c427927137c4f52f1442cd98fb280419623f7d2b8c554a1a3ee2d723",
+    "synthetic_persona_manifest_sha256": "72aac6e372b40b25fc94f9631e2ab9c8927024b53f31983ceff04915b7cc29e2",
+    "synthetic_persona_validation_before_sha256": "facaa7ae7486119818a4e5d3706a359cebe51726a3eb764930ce5815935614d8",
+    "rag_queries_500_q2_sha256": "68ed212724e739689eda17dc95a55d77f51a18e7a5075a13420ec7f30eee1101"
+  },
+  "output_hashes": {
+    "synthetic_persona_v1_after_sha256": "ab96496a575dbbd9e822c88752bde650474f381e5f7abc8249d126084bd6e7d8",
+    "synthetic_persona_validation_after_sha256": "754bbc97c7c25c5c149d533b89525d1e7dc709c1399ee61162132dfafdccc2c0"
+  },
+  "reviewed_at": "2026-07-27T13:16:14.345Z"
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["query_id", "chunk_id", "relevance", "judgment_scope", "relevant_set_complete", "adjudicated", "corpus_version", "chunk_manifest_sha256"],
+  "properties": {
+    "query_id": {"type": "string", "pattern": "^RAG500-[0-9]{3}$"},
+    "chunk_id": {"type": "string", "pattern": "^kb_[0-9a-f]{24}$"},
+    "relevance": {"enum": [0, 1, 2]},
+    "judgment_scope": {"enum": ["seed_positive_only", "top5_pool", "full_corpus"]},
+    "relevant_set_complete": {"type": "boolean"},
+    "adjudicated": {"type": "boolean"},
+    "corpus_version": {"const": "v500"},
+    "chunk_manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": true
+}

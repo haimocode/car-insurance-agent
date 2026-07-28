@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "status": "semantic_labels_incomplete",
+  "cases": 240,
+  "turns": 341,
+  "split_turn_counts": {
+    "dev": 231,
+    "frozen_holdout": 110
+  },
+  "source_file": "synthetic_persona_v1.jsonl",
+  "source_sha256": "ab96496a575dbbd9e822c88752bde650474f381e5f7abc8249d126084bd6e7d8",
+  "turns_file": "synthetic_persona_turns_v1.jsonl",
+  "turns_sha256": "7d7ad6e6c69aa404a30b42060f5909382ab06bce569b7551961c4b8a3a74fc93",
+  "blind_label_file": "synthetic_persona_target_labels_blind_v1.jsonl",
+  "blind_label_sha256": "e8fcdc73202b00588ce1ad7836b696d8aa133a2e4823e0c170b7edc1cf5823fd",
+  "frozen_holdout_file": "synthetic_persona_turns_holdout_v1.jsonl",
+  "frozen_holdout_sha256": "3e043c68ed66b269b314c2ed8d9ba74e7e3cbd1f9a2c47e7b4b9887a50cc3843",
+  "semantic_label_file": null,
+  "semantic_label_status": "pending_agent_label",
+  "target_chunks_inferred_by_script": false
+}

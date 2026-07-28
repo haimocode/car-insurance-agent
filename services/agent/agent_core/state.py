@@ -8,6 +8,8 @@ from enum import StrEnum
 from pathlib import Path
 from time import time
 
+from .execution_trace import merge_trace_groups, sanitize_execution_trace
+
 try:
     import redis
 except ImportError:  # pragma: no cover - optional runtime dependency
@@ -22,7 +24,7 @@ class ConversationNode(StrEnum):
     POLICY_QUERY = "policy_query"
 
 
-STATE_SCHEMA_VERSION = 2
+STATE_SCHEMA_VERSION = 3
 SESSION_ONLY_SLOT_KEYS = {
     "active_process",
     "quote_stage",
@@ -92,6 +94,7 @@ class SessionState:
     state_schema_version: int = STATE_SCHEMA_VERSION
     state_revision: int = 0
     trace: list[dict[str, str]] = field(default_factory=list)
+    execution_trace: list[dict[str, object]] = field(default_factory=list)
 
     def remember(self, values: dict[str, str]) -> None:
         for key, value in values.items():
@@ -211,15 +214,30 @@ class StateStore:
 
 
 def _session_from_payload(payload: dict, *, session_id: str) -> SessionState:
+    if not isinstance(payload, dict):
+        return SessionState(session_id=session_id)
     known = set(SessionState.__dataclass_fields__)
     data = {key: value for key, value in payload.items() if key in known}
     data.setdefault("session_id", session_id)
     data.setdefault("state_schema_version", 1)
     data.setdefault("state_revision", 0)
-    state = SessionState(**data)
-    if not state.state_schema_version or state.state_schema_version < STATE_SCHEMA_VERSION:
-        state.state_schema_version = STATE_SCHEMA_VERSION
+    # Legacy business trace is independent of the execution trace. Malformed
+    # execution payloads must never poison session loading.
+    data["trace"] = data.get("trace") if isinstance(data.get("trace"), list) else []
+    data["execution_trace"] = sanitize_execution_trace(data.get("execution_trace"))
+    try:
+        state = SessionState(**data)
+    except (TypeError, ValueError):
+        return SessionState(session_id=session_id)
+    # Loaded payloads (including future/malformed versions) are projected onto
+    # this runtime's validated schema before they can be saved again.
+    state.state_schema_version = STATE_SCHEMA_VERSION
     return state
+
+
+def persist_execution_trace(state: SessionState, current_events: list[dict[str, object]]) -> None:
+    """Retain bounded whole invocation groups, never arbitrary event tails."""
+    state.execution_trace = merge_trace_groups(state.execution_trace, current_events)
 
 
 class UserStore:

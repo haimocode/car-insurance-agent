@@ -4,6 +4,34 @@
 
 当前阶段重点是项目骨架、会话 state、5 类业务 tool 的 function calling 封装、MCP server 雏形、OCR/RAG/Milvus 环境配置和文档。
 
+## LangGraph 编排
+
+`AutoInsuranceReActAgent` 保留原有构造函数和 `run(session_id, user_input, user_id) -> list[ReActStep]` 门面，但每个 Agent 实例会在依赖注入完成后编译一次独立的 LangGraph `StateGraph`。实际拓扑为：
+
+```text
+START -> safety_gate
+  blocked -> blocked_response -> END
+  allowed -> load_state -> parse_and_fill -> classify_intent -> quote_decision
+    quote -> quote_effect -> quote_effect（有后续 effect 时）/ finalize
+    general -> general_prepare
+      plan_advice -> retrieve_knowledge -> verify_retrieval
+        -> generate_plan_advice -> verify_citations -> finalize
+      other -> general_action / finalize
+finalize -> END
+```
+
+安全拦截分支不会读取或保存用户、会话状态，也不会调用 RAG、LLM 或业务工具。所有正常终止分支只经过一次 `finalize`，并严格按 `StateStore.save`、`UserStore.save` 的顺序持久化。`StateStore`/`UserStore` 仍是唯一业务持久化边界；图状态只在单次调用内存在，`steps` 使用 append reducer 聚合。当前不使用 LangGraph checkpointer、`interrupt` 或框架自动重试。
+
+报价 reducer 和 plan helper 会修改嵌套槽位，因此 load 节点先深拷贝 store 返回的 session/profile，失败调用不会通过对象别名污染已保存状态。报价 effect 使用显式的 transition/effect 计数限制循环；LangGraph recursion limit 只作为第二道框架保护。
+
+## Verification 与全链路 Trace
+
+`plan_advice` 的 RAG 路径增加两层确定性校验：`verify_retrieval` 分别记录在线检索是否返回、证据是否通过路径/编号/分数/安全过滤；`verify_citations` 只接受服务端生成的 `EvidenceRef` 中存在且不重复的 chunk ID。模型返回未知、缺失或重复引用时，其正文不会直接交付，系统改用确定性降级回答。
+
+每条可用证据包含 `source_path`、`chunk_id`、`chunk_index`、`rank`、向量分数、重排分数和受限 metadata；用户侧来源也会展示文件、chunk ID 与 chunk index。Trace schema v3 按 invocation 记录 run、node、route、verification、persistence、耗时、reason code、异常类型和 OTel trace/span ID，不保存用户原文或 chunk 正文。可通过 `run_detailed(...)` 获取当前调用结果，或使用 CLI 的 `--trace-json` 输出机器可读 trace。
+
+这里的 `online_retrieval_returned` 只表示在线检索器返回了候选，不代表候选对问题真正相关；相关性仍由独立 RAG gold 的 SourceHit/MRR/NDCG 等离线指标评估。引用校验保证来源身份闭包，不等价于逐句 claim-level faithfulness。
+
 ## 5 类业务 Tool
 
 当前先用本地 function calling 实现，统一由 `BusinessToolRegistry.call(ToolCall, slots)` 执行：
@@ -98,6 +126,28 @@ python services/rag/ingest.py --output knowledge-base/generated/chunks.jsonl
 ```powershell
 python services/rag/ingest.py --write
 ```
+
+约 500-chunk 的冻结评测语料使用来源 manifest、corpus manifest 和独立 collection，避免覆盖旧基线：
+
+```powershell
+python scripts/build_kb500_corpus.py --raw-dir <official-html-snapshot-directory>
+python services/rag/ingest.py --validate-only --strict-quality `
+  --source-manifest knowledge-base/manifests/sources-v500.json `
+  --corpus-version v500
+python services/rag/ingest.py --write --strict-quality `
+  --source-manifest knowledge-base/manifests/sources-v500.json `
+  --corpus-version v500
+python tests/runners/rag_eval_runner.py `
+  --queries tests/fixtures/rag_queries_500.jsonl `
+  --qrels tests/fixtures/rag_qrels_500.jsonl `
+  --corpus-manifest knowledge-base/manifests/corpus-v500.json `
+  --collection insurance_knowledge_chunks_v500_673b2b5b521b `
+  --profile production-parity `
+  --output tests/fixtures/rag_eval_result_v500_20260724.json `
+  --judgment-pool-output tests/fixtures/rag_judgment_pool_v500_20260724.jsonl
+```
+
+当前 v500 有效语料为 488 chunks。缺失 qrel 表示未判定：Top-5 未全部判定时 `Precision@5` 为 N/A，完整相关集合未标注时标准 Recall 为 N/A；单种子正例仅用于 Known-positive Hit@K 诊断。
 
 在线检索采用 Milvus TopK 20 粗召回，再用 `BAAI/bge-reranker-v2-m3` 重排并保留 Top 5；可按 `business_type`、`carrier`、`field_name` 过滤，HNSW 在线 `ef=64`：
 

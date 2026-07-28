@@ -35,7 +35,10 @@ class MemoryStateStore:
     def save(self, state: SessionState) -> None:
         key = f"{state.user_id}:{state.session_id}" if state.user_id else state.session_id
         self.states[key] = state
-        self.states.setdefault(state.session_id, state)
+        # The production graph works on a deep copy so failed turns cannot mutate
+        # a live store alias. Keep the legacy unscoped test lookup pointed at the
+        # newly saved snapshot as well.
+        self.states[state.session_id] = state
 
 
 class MemoryUserStore:

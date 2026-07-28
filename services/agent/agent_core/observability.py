@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import logging
 from contextlib import contextmanager
 from time import perf_counter
 from typing import Any, Iterator
@@ -16,6 +17,7 @@ except ImportError:  # Observability must never block the quote path.
 
 
 _initialized = False
+logger = logging.getLogger(__name__)
 
 
 def setup_observability(service_name: str = "car-insurance-agent") -> None:
@@ -26,9 +28,8 @@ def setup_observability(service_name: str = "car-insurance-agent") -> None:
         from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
         from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
         from opentelemetry.sdk.metrics import MeterProvider
-        from opentelemetry.sdk.metrics.aggregation import ExplicitBucketHistogramAggregation
         from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
-        from opentelemetry.sdk.metrics.view import View
+        from opentelemetry.sdk.metrics.view import ExplicitBucketHistogramAggregation, View
         from opentelemetry.sdk.resources import Resource
         from opentelemetry.sdk.trace import TracerProvider
         from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -50,8 +51,12 @@ def setup_observability(service_name: str = "car-insurance-agent") -> None:
         )
         metrics.set_meter_provider(MeterProvider(resource=resource, metric_readers=[metric_reader], views=[latency_view]))
         _initialized = True
-    except Exception:
+    except Exception as exc:
         _initialized = False
+        logger.warning(
+            "OpenTelemetry initialization failed; observability is disabled (error_type=%s)",
+            type(exc).__name__,
+        )
 
 
 def _instruments() -> tuple[Any, Any]:
@@ -67,7 +72,11 @@ def _instruments() -> tuple[Any, Any]:
 @contextmanager
 def observe_node(node: str, attributes: dict[str, str] | None = None) -> Iterator[Any]:
     """Record one of the bounded business stages without PII/high-cardinality labels."""
-    attrs = {"node": node, **(attributes or {})}
+    safe_attributes = {
+        key: value for key, value in (attributes or {}).items()
+        if key in {"business_type", "outcome", "route"}
+    }
+    attrs = {"node": node, **safe_attributes}
     tracer = trace.get_tracer("car_insurance.agent", "0.1.0") if trace else None
     duration, calls = _instruments()
     start = perf_counter()
@@ -88,6 +97,24 @@ def observe_node(node: str, attributes: dict[str, str] | None = None) -> Iterato
             duration.record(perf_counter() - start, metric_attrs)
         if calls:
             calls.add(1, metric_attrs)
+        if span_cm:
+            span_cm.__exit__(None, None, None)
+
+
+@contextmanager
+def observe_run(trace_id: str) -> Iterator[Any]:
+    """Create exactly one internal root span; the trace id is never a metric label."""
+    tracer = trace.get_tracer("car_insurance.agent", "0.1.0") if trace else None
+    span_cm = tracer.start_as_current_span("agent_run", attributes={"agent.trace_id": trace_id}) if tracer else None
+    span = span_cm.__enter__() if span_cm else None
+    try:
+        yield span
+    except Exception as exc:
+        if span:
+            span.record_exception(exc)
+            span.set_status(Status(StatusCode.ERROR, type(exc).__name__))
+        raise
+    finally:
         if span_cm:
             span_cm.__exit__(None, None, None)
 

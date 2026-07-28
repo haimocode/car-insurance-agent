@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "status": "capture_complete",
+  "split": "frozen_holdout",
+  "llm_layer": "configured",
+  "business_tools_layer": "zero_side_effect_recording_fake",
+  "turns_expected": 110,
+  "turns_captured": 110,
+  "turns_source_sha256": "7d7ad6e6c69aa404a30b42060f5909382ab06bce569b7551961c4b8a3a74fc93",
+  "frozen_outputs_sha256": "1a7267909802e8f58aefcf71e63cdee8bd2d52679d41e6408a167afb7a67782c",
+  "semantic_labels_status": "not_evaluated_by_capture_runner",
+  "judge_status": "agent_judged_incomplete"
+}

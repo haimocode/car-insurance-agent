@@ -44,6 +44,24 @@ def _print_steps(steps) -> None:
         print()
 
 
+def _print_trace_json(result) -> None:
+    print(json.dumps({
+        "status": result.status,
+        "trace_id": result.trace_id,
+        "error_type": result.error_type,
+        "steps": [
+            {
+                "action": step.action,
+                "observation": step.observation,
+                "business_action": step.business_action,
+                "reason_code": step.reason_code,
+            }
+            for step in result.steps
+        ],
+        "execution_trace": result.execution_trace,
+    }, ensure_ascii=False, allow_nan=False))
+
+
 def _load_case_turns(path: Path) -> list[str]:
     raw = path.read_text(encoding="utf-8")
     if path.suffix.lower() == ".jsonl":
@@ -81,6 +99,7 @@ def main() -> None:
     parser.add_argument("--new-user", action="store_true", help="Create a new six-digit user id before chatting.")
     parser.add_argument("--interactive", action="store_true", help="Run a multi-turn loop with one Agent instance.")
     parser.add_argument("--case-file", type=Path, help="Replay a JSON or JSONL case file with one Agent instance.")
+    parser.add_argument("--trace-json", action="store_true", help="Print the structured execution trace as JSON.")
     args = parser.parse_args()
 
     user_store = UserStore()
@@ -101,7 +120,10 @@ def main() -> None:
     if args.case_file:
         for turn_index, message in enumerate(_load_case_turns(args.case_file), start=1):
             print(f"Turn {turn_index}: {message}")
-            _print_steps(agent.run(session_id, message, user_id=user_id))
+            if args.trace_json:
+                _print_trace_json(agent.run_detailed(session_id, message, user_id=user_id))
+            else:
+                _print_steps(agent.run(session_id, message, user_id=user_id))
         return
 
     if args.interactive:
@@ -116,10 +138,16 @@ def main() -> None:
                 return
             if not message.strip():
                 continue
-            _print_steps(agent.run(session_id, message, user_id=user_id))
+            if args.trace_json:
+                _print_trace_json(agent.run_detailed(session_id, message, user_id=user_id))
+            else:
+                _print_steps(agent.run(session_id, message, user_id=user_id))
         return
 
-    _print_steps(agent.run(session_id, args.message, user_id=user_id))
+    if args.trace_json:
+        _print_trace_json(agent.run_detailed(session_id, args.message, user_id=user_id))
+    else:
+        _print_steps(agent.run(session_id, args.message, user_id=user_id))
 
 
 if __name__ == "__main__":

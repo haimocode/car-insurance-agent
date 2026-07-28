@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "query_set_version": "rag500-q2",
+  "query_set_sha256": "a2eaa0809e5e83230e938807e5cc8245004b9f4155dbfa0a88d1b7b5aaa8fe3e",
+  "corpus_version": "v500",
+  "chunk_manifest_sha256": "673b2b5b521bfa1cc67b6935c4318d2acb3075d838485644ca0a7445cafc26c4",
+  "queries": 150,
+  "chunks_per_query": 488,
+  "qrel_rows": 73200,
+  "split": {
+    "dev": 100,
+    "holdout": 50
+  },
+  "category": {
+    "standard": 50,
+    "colloquial": 30,
+    "typo": 15,
+    "ambiguous": 20,
+    "hard_negative": 15,
+    "temporal_privacy": 10,
+    "no_answer": 10
+  },
+  "answerability": {
+    "answerable": 120,
+    "clarify_required": 20,
+    "no_answer_out_of_domain": 4,
+    "no_answer_unsupported_future_fact": 3,
+    "no_answer_unsafe_policy_groundable": 3
+  },
+  "label_distribution": {
+    "0": 73070,
+    "2": 123,
+    "1": 7
+  },
+  "a_b_disagreements": 23,
+  "provenance": "rule_assisted_silver; not human gold and not model gold",
+  "artifacts": {
+    "rag_queries_500_q2.jsonl": {
+      "sha256": "68ed212724e739689eda17dc95a55d77f51a18e7a5075a13420ec7f30eee1101",
+      "compression": "none"
+    },
+    "rag_labels_500_q2_a.jsonl.gz": {
+      "sha256": "aea1e98e7f9f14b0614616b8fcc20f9d9b3834d3f1d62e2464cd97036e7dcf56",
+      "compression": "gzip"
+    },
+    "rag_labels_500_q2_b.jsonl.gz": {
+      "sha256": "07a7f3027655470a1e04cf2406e77d88da8a31f19f13414ed38a24a862646200",
+      "compression": "gzip"
+    },
+    "rag_qrels_500_q2_full.jsonl.gz": {
+      "sha256": "19fd49ad0c9cd6dcab29c85e68038d754bb38223c0a0f7ffa1a626549d3f34bf",
+      "compression": "gzip"
+    }
+  }
+}

@@ -13,9 +13,14 @@ import json
 import os
 import re
 import time
+import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 
 DEFAULT_COLLECTION = "insurance_knowledge_chunks"
@@ -27,6 +32,10 @@ DEFAULT_SOURCE_DIRS = (
     "failure-reasons",
     "faq",
     "plan-templates",
+    "regulations",
+    "industry-standards",
+    "consumer-protection",
+    "claims-and-liability",
 )
 
 PII_PATTERNS = {
@@ -56,6 +65,10 @@ class KnowledgeChunk:
     pii_warnings: list[str] = field(default_factory=list)
 
     def milvus_row(self, embedding: list[float]) -> dict[str, Any]:
+        # Preserve the existing Milvus schema: chunk_index travels inside the
+        # metadata JSON. Copy first so ingestion never mutates caller metadata.
+        metadata_json = dict(self.metadata)
+        metadata_json["chunk_index"] = self.chunk_index
         return {
             "id": self.id,
             "embedding": embedding,
@@ -73,7 +86,7 @@ class KnowledgeChunk:
             "effective_from": stringify_meta(self.metadata.get("effective_from", "")),
             "source": stringify_meta(self.metadata.get("source", "")),
             "source_path": self.source_path,
-            "metadata_json": json.dumps(self.metadata, ensure_ascii=False, sort_keys=True),
+            "metadata_json": json.dumps(metadata_json, ensure_ascii=False, sort_keys=True, allow_nan=False),
             "updated_at": int(time.time()),
         }
 
@@ -187,6 +200,18 @@ def infer_metadata_from_path(path: Path) -> dict[str, Any]:
     elif "faq" in parts:
         metadata["knowledge_type"] = "faq"
         metadata["business_type"] = "quote"
+    elif "regulations" in parts:
+        metadata["knowledge_type"] = "regulation"
+        metadata["business_type"] = "quote"
+    elif "industry-standards" in parts:
+        metadata["knowledge_type"] = "industry_standard"
+        metadata["business_type"] = "quote"
+    elif "consumer-protection" in parts:
+        metadata["knowledge_type"] = "consumer_protection"
+        metadata["business_type"] = "quote"
+    elif "claims-and-liability" in parts:
+        metadata["knowledge_type"] = "claims_liability"
+        metadata["business_type"] = "quote"
 
     metadata["carrier"] = infer_carrier(path)
     metadata["field_name"] = infer_field_name(path)
@@ -249,7 +274,10 @@ def json_units(raw: str, path: Path) -> list[tuple[str, str, dict[str, Any]]]:
             except json.JSONDecodeError:
                 units.append((f"jsonl_line_{line_no}", line.strip(), {"json_line": line_no}))
                 continue
-            units.append((f"jsonl_line_{line_no}", json.dumps(item, ensure_ascii=False, sort_keys=True), flatten_json_metadata(item)))
+            body = item
+            if isinstance(item, dict) and isinstance(item.get("metadata"), dict):
+                body = {key: value for key, value in item.items() if key != "metadata"}
+            units.append((f"jsonl_line_{line_no}", json.dumps(body, ensure_ascii=False, sort_keys=True), flatten_json_metadata(item)))
         return units
 
     try:
@@ -304,6 +332,16 @@ def flatten_json_metadata(value: Any) -> dict[str, Any]:
         "risk_code",
         "kind_code",
         "normalized_failure_code",
+        "source_id",
+        "publisher",
+        "document_no",
+        "official_url",
+        "published_at",
+        "effective_to",
+        "status",
+        "jurisdiction",
+        "retrieved_at",
+        "reviewer",
     }
     return {key: metadata[key] for key in allowed if key in metadata}
 
@@ -349,6 +387,24 @@ def build_chunks(
     else:
         raw_units = json_units(document.raw, document.path)
 
+    # JSON/JSONL records are curated semantic units. Merging adjacent records
+    # makes qrels unstable and can combine unrelated provisions, so each record
+    # owns its chunk identity (oversized records are still split safely).
+    if document.path.suffix.lower() in {".json", ".jsonl"}:
+        chunks: list[KnowledgeChunk] = []
+        for heading, text, unit_meta in raw_units:
+            unit_text = f"## {heading}\n\n{text}".strip()
+            parts = split_oversized_text(unit_text, max_tokens) if token_count(unit_text) > max_tokens else [unit_text]
+            for part in parts:
+                # An oversized one-line JSON value can cause the heading and
+                # body to be split separately. A heading-only fragment has no
+                # retrievable knowledge and must not enter the corpus.
+                if re.fullmatch(r"##\s+[^\r\n]+", part.strip()):
+                    continue
+                meta = document.metadata | unit_meta | {"section": heading}
+                chunks.extend(create_chunk_records(part, document, root, len(chunks), meta))
+        return chunks
+
     pending: list[str] = []
     pending_meta: dict[str, Any] = {}
     chunks: list[KnowledgeChunk] = []
@@ -392,8 +448,9 @@ def create_chunk_records(
     start_index: int,
     metadata: dict[str, Any],
 ) -> list[KnowledgeChunk]:
-    chunk_id = make_chunk_id(document.path, text)
     source_path = document.path.relative_to(root).as_posix()
+    # IDs must not depend on whether --knowledge-root was relative or absolute.
+    chunk_id = make_chunk_id(Path(source_path), text)
     return [
         KnowledgeChunk(
             id=chunk_id,
@@ -610,6 +667,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--write", action="store_true", help="Embed chunks and upsert them into Milvus.")
     parser.add_argument("--validate-only", action="store_true", help="Validate chunks without writing JSONL or Milvus.")
     parser.add_argument("--strict-pii", action="store_true", help="Exit non-zero when PII-like values are detected.")
+    parser.add_argument("--strict-quality", action="store_true", help="Fail on missing metadata, PII, oversized, exact, or near duplicate chunks.")
+    parser.add_argument("--source-manifest", type=Path, help="Auditable source manifest JSON for external knowledge.")
+    parser.add_argument("--corpus-version", default="legacy", help="Stable corpus gate name, for example v500.")
+    parser.add_argument("--corpus-manifest-output", type=Path, help="Write chunk identity/hash manifest for immutable ingestion.")
     return parser.parse_args()
 
 
@@ -624,6 +685,29 @@ def main() -> int:
         chunks.extend(build_chunks(document, root, args.min_tokens, args.max_tokens))
 
     report = validate_chunks(chunks, args.min_tokens, args.max_tokens)
+    from services.rag.corpus_quality import corpus_manifest, duplicate_report, load_source_manifest, sha256_file, write_json
+
+    duplicate_findings = duplicate_report(chunks)
+    source_manifest_errors: list[dict[str, Any]] = []
+    source_manifest_hash = "none"
+    if args.source_manifest:
+        _, source_manifest_errors = load_source_manifest(args.source_manifest, root)
+        source_manifest_hash = sha256_file(args.source_manifest)
+    manifest = corpus_manifest(
+        chunks,
+        corpus_version=args.corpus_version,
+        source_manifest_sha256=source_manifest_hash,
+    )
+    if args.corpus_manifest_output:
+        write_json(args.corpus_manifest_output, manifest)
+    if args.corpus_version != "legacy":
+        expected_collection = manifest["collection_name"]
+        if args.collection == DEFAULT_COLLECTION:
+            args.collection = expected_collection
+        elif args.collection != expected_collection:
+            raise SystemExit(
+                f"immutable collection mismatch: expected {expected_collection}, got {args.collection}"
+            )
     if not args.validate_only:
         write_jsonl(chunks, Path(args.output))
 
@@ -639,6 +723,11 @@ def main() -> int:
         "oversized_chunks": len(report["oversized_chunks"]),
         "missing_metadata": len(report["missing_metadata"]),
         "pii_warnings": len(report["pii_warnings"]),
+        "exact_duplicates": len(duplicate_findings["exact_duplicates"]),
+        "near_duplicates": len(duplicate_findings["near_duplicates"]),
+        "source_manifest_errors": len(source_manifest_errors),
+        "corpus_version": args.corpus_version,
+        "chunk_manifest_sha256": manifest["chunk_manifest_sha256"],
         "distribution": report["distribution"],
     }, ensure_ascii=False, indent=2))
 
@@ -656,6 +745,24 @@ def main() -> int:
         print(json.dumps(report["pii_warnings"][:5], ensure_ascii=False, indent=2))
 
     if args.strict_pii and report["pii_warnings"]:
+        return 2
+
+    if args.strict_quality and (
+        report["missing_metadata"]
+        or report["oversized_chunks"]
+        or report["pii_warnings"]
+        or duplicate_findings["exact_duplicates"]
+        or duplicate_findings["near_duplicates"]
+        or source_manifest_errors
+    ):
+        print(json.dumps({
+            "quality_gate": "failed",
+            "duplicate_samples": {
+                "exact": duplicate_findings["exact_duplicates"][:5],
+                "near": duplicate_findings["near_duplicates"][:5],
+            },
+            "source_manifest_error_samples": source_manifest_errors[:5],
+        }, ensure_ascii=False, indent=2))
         return 2
 
     if args.write and args.validate_only:

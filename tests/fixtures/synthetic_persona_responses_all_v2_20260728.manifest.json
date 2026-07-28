@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "status": "capture_complete",
+  "split": "all",
+  "llm_layer": "configured",
+  "business_tools_layer": "zero_side_effect_recording_fake",
+  "turns_expected": 341,
+  "turns_captured": 341,
+  "turns_source_sha256": "7d7ad6e6c69aa404a30b42060f5909382ab06bce569b7551961c4b8a3a74fc93",
+  "collection": "insurance_knowledge_chunks_v500_673b2b5b521b",
+  "collection_binding": {
+    "schema_version": 2,
+    "collection": "insurance_knowledge_chunks_v500_673b2b5b521b",
+    "entity_count": 488,
+    "vector_dimension": 1024,
+    "collection_schema_sha256": "e47ce6e969d15cbe2741b1325c0ee6e9135127568fde0c778312b0aabf52f4d9",
+    "corpus_version": "v500",
+    "chunk_manifest_sha256": "673b2b5b521bfa1cc67b6935c4318d2acb3075d838485644ca0a7445cafc26c4",
+    "corpus_manifest_sha256": "1a5d8392e28e697bb7abc894ffcf7e53e3a0f5915cd5c84513249316d18bb6ac",
+    "embedding_model": "BAAI/bge-m3",
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "search_ef": 64
+  },
+  "frozen_outputs_sha256": "24fb5bb1e0d76a212c7475e4ca49b1572758e85d6bb3aa0038c2993b3c85202d",
+  "semantic_labels_status": "not_evaluated_by_capture_runner",
+  "judge_status": "agent_judged_incomplete"
+}

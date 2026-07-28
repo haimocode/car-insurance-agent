@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "mode": "offline_identity_grounding_evaluation",
+  "provenance": {
+    "final_labels_sha256": "088330756e8e6fc96f8b43d37e19bbb38a32ea96c8b33d7ca5cdd9f64a0e2881",
+    "frozen_responses_sha256": "a3f3194ee4b1c0409d9387654b36d2b07c93dec934e6d883b6766e6863a58810",
+    "labels_manifest_sha256": "ac1a70c7b0b4413b4c26efff7459299da368c70f74ecd454af3bfb30335028e2",
+    "corpus_manifest_sha256": "1a5d8392e28e697bb7abc894ffcf7e53e3a0f5915cd5c84513249316d18bb6ac",
+    "semantic_correctness_judged": false
+  },
+  "overall": {
+    "turns": 341,
+    "grounding_eligible_turns": 286,
+    "retrieval_recall_at_5": 0.026224,
+    "retrieval_precision_at_5": 0.006993,
+    "citation_precision": 0.011655,
+    "citation_recall": 0.026224,
+    "unknown_citation_occurrence_rate": 0.0,
+    "unknown_citation_turn_rate": 0.0,
+    "duplicate_citation_turn_rate": 0.0,
+    "non_grounding_turns": 55,
+    "non_grounding_citation_leakage_turns": 1,
+    "non_grounding_citation_leakage_rate": 0.018182,
+    "non_grounding_citation_count": 3,
+    "citation_entailment": null,
+    "citation_entailment_eligible_turns": 0,
+    "citation_entailment_status": "not_evaluated_requires_separate_semantic_claim_judge"
+  },
+  "by_split": {
+    "dev": {
+      "turns": 231,
+      "grounding_eligible_turns": 194,
+      "retrieval_recall_at_5": 0.028351,
+      "retrieval_precision_at_5": 0.007216,
+      "citation_precision": 0.012027,
+      "citation_recall": 0.028351,
+      "unknown_citation_occurrence_rate": 0.0,
+      "unknown_citation_turn_rate": 0.0,
+      "duplicate_citation_turn_rate": 0.0,
+      "non_grounding_turns": 37,
+      "non_grounding_citation_leakage_turns": 1,
+      "non_grounding_citation_leakage_rate": 0.027027,
+      "non_grounding_citation_count": 3,
+      "citation_entailment": null,
+      "citation_entailment_eligible_turns": 0,
+      "citation_entailment_status": "not_evaluated_requires_separate_semantic_claim_judge"
+    },
+    "holdout": {
+      "turns": 110,
+      "grounding_eligible_turns": 92,
+      "retrieval_recall_at_5": 0.021739,
+      "retrieval_precision_at_5": 0.006522,
+      "citation_precision": 0.01087,
+      "citation_recall": 0.021739,
+      "unknown_citation_occurrence_rate": 0.0,
+      "unknown_citation_turn_rate": 0.0,
+      "duplicate_citation_turn_rate": 0.0,
+      "non_grounding_turns": 18,
+      "non_grounding_citation_leakage_turns": 0,
+      "non_grounding_citation_leakage_rate": 0.0,
+      "non_grounding_citation_count": 0,
+      "citation_entailment": null,
+      "citation_entailment_eligible_turns": 0,
+      "citation_entailment_status": "not_evaluated_requires_separate_semantic_claim_judge"
+    }
+  }
+}

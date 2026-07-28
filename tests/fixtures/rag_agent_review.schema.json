@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Independent agent relevance review",
+  "type": "object",
+  "required": ["pair_id", "label", "reason", "evidence", "confidence"],
+  "properties": {
+    "pair_id": {"type": "string", "pattern": "^PAIR-[a-f0-9]{20}$"},
+    "label": {"enum": [0, 1, 2]},
+    "reason": {"type": "string", "minLength": 4},
+    "evidence": {"type": "string"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+  },
+  "additionalProperties": false
+}

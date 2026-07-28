@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "created_at": "2026-07-27T13:20:45.648506+00:00",
+  "rubric": "ordinal relevance: 2 direct/core, 1 useful supplement, 0 irrelevant/unsupported/distractor",
+  "batch_input": "C:/Users/Administrator/Documents/New project/tests/fixtures/agent_review/rag500-agent-review-batch-001-blind.jsonl",
+  "batch_input_sha256": "a9f2a002a7588f53c7d4c6ee69b3cca8383066b11e220b758b4a4223a94f51b5",
+  "review_a": {
+    "path": "C:/Users/Administrator/Documents/New project/tests/fixtures/agent_review/rag500-agent-review-batch-001-a.jsonl",
+    "sha256": "535da606fa307be8b5081d3a748ee564d3f22d5b92bf63f1329d548fccb4f1de",
+    "task_path": "/root/realism_eval_execution/rag_review_a_batch001",
+    "model": "gpt-5.6-sol",
+    "rubric_version": "semantic-direct-support-v1"
+  },
+  "review_b": {
+    "path": "C:/Users/Administrator/Documents/New project/tests/fixtures/agent_review/rag500-agent-review-batch-001-b.jsonl",
+    "sha256": "1b693d1f9ce4a08784af81017ad1450b61147da5b11e282c03c399f07f19390a",
+    "task_path": "/root/realism_eval_execution/rag_review_b_batch001",
+    "model": "gpt-5.6-sol",
+    "rubric_version": "counterfactual-sufficiency-v1"
+  },
+  "adjudication": {
+    "path": "tests/fixtures/agent_review/rag500-agent-review-batch-001-adjudication.jsonl",
+    "sha256": "e45d4bb40407f8f66794e6e532b6d8831d71b69df9beef65369651933f1bccc4",
+    "task_path": "/root/rag_review_adjudicator_batch001",
+    "model": "gpt-5.6-sol",
+    "rubric_version": "adjudicator-v1"
+  },
+  "rows_expected": 25,
+  "rows_double_reviewed": 25,
+  "rows_finalized": 25,
+  "disagreements": 1,
+  "agreement_rate": 0.96,
+  "gwet_ac2_ordinal": 0.971607,
+  "label_a_distribution": {
+    "2": 6,
+    "1": 4,
+    "0": 15
+  },
+  "label_b_distribution": {
+    "2": 6,
+    "1": 5,
+    "0": 14
+  },
+  "output": "C:/Users/Administrator/Documents/New project/tests/fixtures/agent_review/rag500-agent-review-batch-001-merged.jsonl",
+  "output_sha256": "671b8bd7931da163bf81f82a4c122f43d9f0d356a75b71351c90ecc398740038",
+  "hybrid_qrels": {
+    "path": "C:/Users/Administrator/Documents/New project/tests/fixtures/agent_review/rag_qrels_500_q2_hybrid_review.jsonl.gz",
+    "sha256": "840887c234096f2af402c967ad4b57bc224e54f39ae4981ef354f94dee60385a",
+    "rows": 73200
+  },
+  "coverage": {
+    "selected_review_population": 3204,
+    "double_reviewed": 25,
+    "rate": 0.00780275
+  },
+  "blindness_scope": "programmatic blindness on a shared filesystem; not physical or cryptographic isolation",
+  "overall_provenance": "hybrid agent-reviewed silver; unreviewed q2 rows remain rule_assisted"
+}

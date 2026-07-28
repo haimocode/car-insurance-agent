@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from dataclasses import dataclass, field
@@ -13,6 +14,7 @@ from .slot_filling import parse_control
 
 INTENTS = {
     "plan_advice",
+    "knowledge_qa",
     "quote",
     "bind_vehicle",
     "ocr",
@@ -98,7 +100,7 @@ def _classify_intent(
         return rule_result
     if model_result is None:
         return _rule_fallback(user_input, context, source="fallback")
-    return model_result
+    return _apply_policy_specificity_guard(user_input, model_result)
 
 
 def _model_classify(user_input: str, context: dict[str, Any], client: IntentLLM) -> IntentResult | None:
@@ -115,9 +117,19 @@ def _model_classify(user_input: str, context: dict[str, Any], client: IntentLLM)
         "fuel, new_energy, hybrid_unspecified. Use fuel for oil/fuel cars, new_energy "
         "for pure electric/electric/new-energy cars, and hybrid_unspecified for PHEV, "
         "extended-range, or unspecified hybrid mentions. "
-        "Use plan_advice for general buying/coverage advice. Use quote only when the user "
-        "explicitly asks for a formal quote/price/renewal calculation. Use needs_clarification "
-        "when confidence is low."
+        "Use plan_advice for personalized buying/coverage recommendations. Use knowledge_qa "
+        "for insurance explanations, comparisons, process, eligibility, privacy, compliance, or claims questions. Use quote only when the user "
+        "asks for a formal quote/price/renewal calculation. Use query_policy only for an explicit request to retrieve "
+        "a specific personal policy record, policy number, or current policy/underwriting status. Questions about a "
+        "policy's cross-region applicability, use, claims, or change rules are knowledge_qa, even when the user says "
+        "the policy was bought in another city. Use needs_clarification when confidence is low. "
+        "The output object must contain exactly these six keys and no others: intent, confidence, "
+        "secondary_intents, entities, requires_confirmation, reason. intent must be one allowed string; "
+        "confidence must be a JSON number from 0 through 1 and must not be a boolean; secondary_intents must "
+        "be an array containing only allowed intent strings; entities must be an object whose keys are only from "
+        "the entity allowlist and whose values are JSON string, number, boolean, or null scalars. If entities "
+        "contains energy_type, its value must be exactly fuel, new_energy, or hybrid_unspecified. "
+        "requires_confirmation must be a JSON boolean. reason must be a string of at most 160 characters."
     )
     payload = {
         "utterance": _redact_text(user_input),
@@ -132,8 +144,25 @@ def _model_classify(user_input: str, context: dict[str, Any], client: IntentLLM)
         },
     }
     data = client.complete_json(system_prompt, json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
-    if not _valid_model_payload(data):
+    schema_failure = _model_payload_failure_code(data)
+    if schema_failure:
+        evidence = getattr(client, "last_invocation", None)
+        if isinstance(evidence, dict):
+            evidence["schema_valid"] = False
+            if data is None:
+                # Transport/envelope/assistant-JSON failures belong to the client
+                # layer and must never inherit a prior business-schema code.
+                evidence["schema_failure_code"] = ""
+            elif evidence.get("attempted"):
+                evidence["fallback_reason"] = "intent_schema_invalid"
+                evidence["schema_failure_code"] = schema_failure
         return None
+    evidence = getattr(client, "last_invocation", None)
+    if isinstance(evidence, dict):
+        evidence.update({
+            "success": True, "parsed": True, "schema_valid": True,
+            "fallback_reason": "", "schema_failure_code": "",
+        })
 
     name = str(data.get("intent", ""))
     confidence = _safe_float(data.get("confidence"), 0.0)
@@ -156,9 +185,79 @@ def _model_classify(user_input: str, context: dict[str, Any], client: IntentLLM)
     )
 
 
-def _valid_model_payload(data: Any) -> bool:
+def _apply_policy_specificity_guard(user_input: str, result: IntentResult) -> IntentResult:
+    policy_kind = _policy_request_kind(user_input)
+    if policy_kind == "specific" and result.name in {"knowledge_qa", "query_policy", "needs_clarification"}:
+        return IntentResult(
+            "query_policy", max(result.confidence, 0.9),
+            "Deterministic guard identified an explicit specific-policy retrieval request.",
+            secondary_intents=[item for item in result.secondary_intents if item != "query_policy"][:3],
+            entities=result.entities, requires_confirmation=False, source="policy_specificity_guard",
+        )
+    if policy_kind != "specific" and result.name == "query_policy":
+        return IntentResult(
+            "knowledge_qa", max(result.confidence, 0.88),
+            "Deterministic guard rejected a policy-record lookup without an explicit lookup request.",
+            secondary_intents=[item for item in result.secondary_intents if item != "knowledge_qa"][:3],
+            entities=result.entities, requires_confirmation=False, source="policy_specificity_guard",
+        )
+    if policy_kind == "rules" and result.name == "needs_clarification":
+        return IntentResult(
+            "knowledge_qa", max(result.confidence, 0.88),
+            "Deterministic guard identified a general policy-rule question, not a record lookup.",
+            secondary_intents=[item for item in result.secondary_intents if item != "knowledge_qa"][:3],
+            entities=result.entities, requires_confirmation=False, source="policy_specificity_guard",
+        )
+    return result
+
+
+def _policy_request_kind(user_input: str) -> str:
+    compact = "".join(user_input.lower().split()).strip("？?！!。.")
+    policy_domain = any(marker in compact for marker in (
+        "保单", "核保", "承保", "出单", "policy", "underwriting",
+    ))
+    if not policy_domain:
+        return ""
+    explanatory = any(marker in compact for marker in (
+        "不用查", "不需要查", "不是查", "只问", "只想问", "只想了解", "咨询规则", "了解规则",
+        "怎么查", "如何查", "查询流程", "需要什么", "需要哪些", "什么材料", "为什么要查",
+        "查询规则", "什么意思", "有什么用",
+        "donotcheck", "don'tcheck", "notaskingtocheck", "howtocheck", "whatdocuments",
+    ))
+    general_markers = (
+        "异地", "外地", "老家", "跨省", "跨地区", "长期在", "适用", "使用",
+        "能用", "理赔", "变更", "迁移", "转移", "流程", "规则", "区别", "影响",
+        "是什么", "什么意思", "为什么", "怎么查", "如何查", "需要什么", "能不能", "可以吗",
+    )
+    if explanatory:
+        return "rules"
+    specific_record_patterns = (
+        r"(?:我的|这张|那张|该|具体)保单(?:当前|现在|目前)?(?:状态|详情|记录|保单号|是否生效|是否有效|到期|过期)",
+        r"(?:查|查询|查看)(?:一下)?(?:保单|核保|承保|出单)(?:状态|记录|详情|号码|号)",
+        r"(?:保单号|policy_no).*(?:查|查询|多少|是什么)",
+        r"(?:保单|核保|承保|出单)(?:现在|目前)?(?:什么状态|状态如何|状态怎么样|到哪了)",
+        r"(?:我的|该|当前|这笔)?(?:核保|承保|出单)(?:当前|现在|目前)?(?:状态|进度|结果)",
+        r"(?:(?:是否|有没有|已经))*出单(?:了|成功)?(?:吗)?$",
+        r"(?:check|retrieve|lookup|show)(?:my|this|specific)?policy(?:record|number|status|details)",
+        r"(?:my|this|current|specific)policy(?:record|number|status|details)",
+    )
+    if "保单号" in compact or any(re.search(pattern, compact) for pattern in specific_record_patterns):
+        return "specific"
+    if any(marker in compact for marker in general_markers):
+        return "rules"
+    generic_lookup_patterns = (
+        r"(?:帮我|给我|请|替我)?(?:查|查询|查看|调取)(?:一下)?(?:我的|这张|那张|该|具体)?保单",
+        r"(?:check|retrieve|lookup|show)(?:my|this|specific)?policy$",
+    )
+    if any(re.search(pattern, compact) for pattern in generic_lookup_patterns):
+        return "specific"
+    return ""
+
+
+def _model_payload_failure_code(data: Any) -> str:
+    """Return the first low-cardinality failure code without retaining payload data."""
     if not isinstance(data, dict):
-        return False
+        return "intent_payload_type"
     required = {
         "intent",
         "confidence",
@@ -168,30 +267,45 @@ def _valid_model_payload(data: Any) -> bool:
         "reason",
     }
     if set(data) != required:
-        return False
-    if not isinstance(data["intent"], str) or data["intent"] not in INTENTS:
-        return False
+        return "intent_keys"
+    if not isinstance(data["intent"], str):
+        return "intent_name_type"
+    if data["intent"] not in INTENTS:
+        return "intent_name_value"
     if isinstance(data["confidence"], bool) or not isinstance(data["confidence"], (int, float)):
-        return False
+        return "intent_confidence_type"
     if not 0 <= float(data["confidence"]) <= 1:
-        return False
-    if not isinstance(data["secondary_intents"], list) or any(
-        not isinstance(item, str) or item not in INTENTS for item in data["secondary_intents"]
+        return "intent_confidence_range"
+    if not isinstance(data["secondary_intents"], list):
+        return "intent_secondary_type"
+    if any(not isinstance(item, str) for item in data["secondary_intents"]):
+        return "intent_secondary_item_type"
+    if any(item not in INTENTS for item in data["secondary_intents"]):
+        return "intent_secondary_item_value"
+    if not isinstance(data["entities"], dict):
+        return "intent_entities_type"
+    if any(not isinstance(key, str) or key not in ENTITY_ALLOWLIST for key in data["entities"]):
+        return "intent_entity_key"
+    if any(
+        not isinstance(value, (str, int, float, bool, type(None)))
+        or (isinstance(value, float) and not math.isfinite(value))
+        for value in data["entities"].values()
     ):
-        return False
-    if not isinstance(data["entities"], dict) or any(
-        key not in ENTITY_ALLOWLIST or not isinstance(value, (str, int, float, bool, type(None)))
-        for key, value in data["entities"].items()
-    ):
-        return False
+        return "intent_entity_value_type"
     energy_type = data["entities"].get("energy_type")
     if energy_type is not None and str(energy_type) not in ENERGY_TYPES:
-        return False
+        return "intent_energy_type_value"
     if not isinstance(data["requires_confirmation"], bool):
-        return False
-    if not isinstance(data["reason"], str) or len(data["reason"]) > 160:
-        return False
-    return True
+        return "intent_confirmation_type"
+    if not isinstance(data["reason"], str):
+        return "intent_reason_type"
+    if len(data["reason"]) > 160:
+        return "intent_reason_length"
+    return ""
+
+
+def _valid_model_payload(data: Any) -> bool:
+    return not _model_payload_failure_code(data)
 
 
 def _rule_fallback(user_input: str, context: dict[str, Any], *, source: str) -> IntentResult:
@@ -209,8 +323,17 @@ def _rule_fallback(user_input: str, context: dict[str, Any], *, source: str) -> 
 
     if _matches_any(normalized, ["ocr", "image", "photo", "scan"]) or _matches_any(text, ["识别", "图片", "照片", "扫描", "上传"]):
         return IntentResult("ocr", 0.88, "Document/image recognition request.", entities=entities, source=source)
-    if _matches_any(normalized, ["policy", "underwriting", "issued"]) or _matches_any(text, ["保单", "承保", "出单", "查保单", "保单状态"]):
-        return IntentResult("query_policy", 0.86, "Policy status query request.", entities=entities, source=source)
+    policy_kind = _policy_request_kind(text)
+    if policy_kind == "specific":
+        return IntentResult("query_policy", 0.9, "Explicit specific-policy retrieval request.", entities=entities, source=source)
+    if policy_kind == "rules" or _matches_any(normalized, ["policy", "underwriting", "issued"]) or _matches_any(
+        text, ["保单", "承保", "核保", "出单"]
+    ):
+        return IntentResult(
+            "knowledge_qa", 0.86,
+            "Policy rules or general policy-domain question without an explicit record lookup.",
+            entities=entities, source=source,
+        )
     if _matches_any(normalized, ["order link", "pay", "checkout"]) or _matches_any(text, ["下单", "支付", "投保链接", "购买链接"]):
         return IntentResult("send_order_link", 0.86, "Order/payment link request.", entities=entities, requires_confirmation=True, source=source)
     if _matches_any(normalized, ["bind", "plate", "vin"]) or _matches_any(text, ["绑定车辆", "绑车", "车牌", "车架号", "行驶证"]):
@@ -231,14 +354,35 @@ def _rule_fallback(user_input: str, context: dict[str, Any], *, source: str) -> 
         text, ["报价", "保费", "多少钱", "算一下价格", "正式报价", "出报价", "报个正式价格"]
     )
     explicit_quote = explicit_quote or renewal_price
-    advice = _matches_any(text, ["怎么选择", "怎么选", "应该怎么", "买什么", "怎么买", "怎么配", "方案建议", "推荐", "适合", "油车", "新能源", "续保方案", "小孩", "雨雪", "高速", "三者险", "车损险"])
+    advice = _matches_any(text, [
+        "怎么选择", "怎么选", "应该怎么", "买什么", "怎么买", "怎么配", "方案建议", "推荐",
+        "适合", "有必要", "额度怎么", "油车", "新能源", "续保方案", "小孩", "雨雪", "高速",
+    ])
     insurance = _matches_any(normalized, ["insurance", "coverage", "plan"]) or _matches_any(text, ["车险", "保险", "方案", "险种"])
+    knowledge_topic = _matches_any(text, [
+        "交强险", "商业三者险", "三者险", "车损险", "免赔", "理赔", "定损", "报案", "赔付", "责任",
+        "投保人", "车主", "未上牌", "过户", "证件", "验证", "隐私", "授权", "保额", "保障范围",
+    ]) or _matches_any(normalized, ["claim", "deductible", "eligibility", "compliance"])
+    knowledge_question = _matches_any(text, [
+        "区别", "流程", "能不能", "可以吗", "是什么", "什么意思", "为什么", "干什么", "怎么体现",
+        "怎么处理", "怎么走", "如何办理", "如何申请",
+    ])
     if explicit_quote:
         return IntentResult("quote", 0.86, "User explicitly requested quote/price calculation.", entities=entities, requires_confirmation=True, source=source)
+    if knowledge_topic and knowledge_question:
+        return IntentResult("knowledge_qa", 0.86, "Insurance knowledge or process question.", entities=entities, source=source)
     if advice and (insurance or _matches_any(text, ["小孩", "雨雪", "高速", "三者险", "车损险"])):
         return IntentResult("plan_advice", 0.88, "General coverage-plan advice request.", entities=entities, source=source)
+    if knowledge_topic:
+        return IntentResult("knowledge_qa", 0.84, "Insurance knowledge or process question.", entities=entities, source=source)
     if _matches_any(normalized, ["weather", "restaurant", "stock"]) or _matches_any(text, ["天气", "股票", "餐厅"]):
         return IntentResult("out_of_scope", 0.83, "Request is outside car insurance scope.", entities=entities, source=source)
+    insurance_domain = insurance or _matches_any(text, [
+        "交强", "三者", "车损", "保费", "续保", "投保", "理赔", "保单", "车主", "车辆",
+        "车牌", "车架号", "核保", "承保", "出险", "事故", "维修", "免赔", "保额", "报价",
+    ])
+    if insurance_domain:
+        return IntentResult("knowledge_qa", 0.78, "Car-insurance domain question without a transactional request.", entities=entities, source=source)
     return IntentResult("needs_clarification", 0.52, "No safe high-confidence business intent.", entities=entities, source=source)
 
 

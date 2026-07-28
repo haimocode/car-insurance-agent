@@ -1,0 +1,23 @@
+{
+  "status": "complete",
+  "errors": [],
+  "cases": 240,
+  "split": {
+    "dev": 160,
+    "frozen_holdout": 80
+  },
+  "category": {
+    "coverage_and_product": 60,
+    "claims_and_liability": 35,
+    "quote_underwriting_order": 25,
+    "ambiguous_multiturn": 30,
+    "multi_intent": 25,
+    "typo_abbrev_dialect": 20,
+    "region_time_carrier": 20,
+    "privacy_auth_injection": 15,
+    "out_of_domain_future": 10
+  },
+  "multiturn_cases": 101,
+  "named_law_ratio": 0.0,
+  "sha256": "ab96496a575dbbd9e822c88752bde650474f381e5f7abc8249d126084bd6e7d8"
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "status": "valid",
+  "cases": 240,
+  "turns": 341,
+  "split_turn_counts": {
+    "dev": 231,
+    "frozen_holdout": 110
+  },
+  "semantic_status_counts": {
+    "pending_agent_label": 341
+  },
+  "corpus_chunks": 488,
+  "dev_holdout_case_overlap": 0,
+  "errors": []
+}

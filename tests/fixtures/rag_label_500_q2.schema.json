@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "rag500-q2 raw A/B silver label",
+  "type": "object",
+  "required": ["query_id", "chunk_id", "relevance", "label_reason", "evidence_span", "confidence", "labeler", "labeling_method", "provenance", "query_set_version", "query_set_sha256", "corpus_version", "chunk_manifest_sha256"],
+  "properties": {
+    "query_id": {"type": "string", "pattern": "^RAG500-Q2-[0-9]{3}$"},
+    "chunk_id": {"type": "string", "minLength": 1},
+    "relevance": {"enum": [0, 1, 2]},
+    "label_reason": {"type": "string", "minLength": 2},
+    "evidence_span": {"type": "string"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "labeler": {"type": "string", "minLength": 2},
+    "labeling_method": {"const": "rule_assisted_silver"},
+    "provenance": {"type": "string", "minLength": 2},
+    "query_set_version": {"const": "rag500-q2"},
+    "query_set_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "chunk_manifest_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "additionalProperties": true
+}

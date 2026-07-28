@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 from time import perf_counter
@@ -15,6 +16,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from services.agent.agent_core.observability import observe_node
+from services.rag.query_focus import focus_query
 
 
 DEFAULT_EMBEDDING_MODEL = "BAAI/bge-m3"
@@ -123,6 +125,60 @@ class TwoStageRetriever:
         candidate_k: int,
         top_n: int,
     ) -> list[dict[str, Any]]:
+        focus = focus_query(query)
+        focus_enabled = os.getenv("RAG_QUERY_FOCUS_V1", "1").lower() not in {"0", "false", "off"}
+        original_rows = self._retrieve_once(
+            query, business_type, carrier, field_name,
+            candidate_k, candidate_k if focus_enabled and focus.applied else top_n,
+        )
+        if not focus_enabled or not focus.applied:
+            return original_rows[:top_n]
+        try:
+            focused_rows = self._retrieve_once(
+                focus.focused, business_type, carrier, field_name, candidate_k, candidate_k,
+            )
+            merged: dict[str, dict[str, Any]] = {}
+            for source_query, rows in (("original", original_rows), ("focused", focused_rows)):
+                for row in rows:
+                    chunk_id = str(row.get("chunk_id") or row.get("id"))
+                    if not chunk_id:
+                        continue
+                    if chunk_id not in merged:
+                        merged[chunk_id] = dict(row)
+                        merged[chunk_id]["retrieval_queries"] = [source_query]
+                    elif source_query not in merged[chunk_id]["retrieval_queries"]:
+                        merged[chunk_id]["retrieval_queries"].append(source_query)
+            rows = list(merged.values())
+            if not rows:
+                return original_rows[:top_n]
+            reranker = self._models()[1]
+            scores = reranker.predict([(focus.focused, row.get("text", "")) for row in rows], show_progress_bar=False)
+            for row, score in zip(rows, scores):
+                value = float(score)
+                row["rerank_score"] = round(value, 6) if math.isfinite(value) else float("-inf")
+                row["query_focus"] = {
+                    "applied": True, "reason_code": focus.reason_code,
+                    "confidence": focus.confidence,
+                }
+            rows = [row for row in rows if math.isfinite(row["rerank_score"])]
+            rows.sort(key=lambda row: row["rerank_score"], reverse=True)
+            for rank, row in enumerate(rows[:top_n], start=1):
+                row["rank"] = rank
+            return rows[:top_n]
+        except Exception:
+            # Focus is an optimization.  Original-query retrieval is the
+            # correctness-preserving fallback and never changes filter scope.
+            return original_rows[:top_n]
+
+    def _retrieve_once(
+        self,
+        query: str,
+        business_type: str,
+        carrier: str | None,
+        field_name: str | None,
+        candidate_k: int,
+        top_n: int,
+    ) -> list[dict[str, Any]]:
         self.last_timings_ms = {}
         from pymilvus import Collection, connections
 
@@ -155,10 +211,21 @@ class TwoStageRetriever:
             try:
                 metadata = json.loads(raw_metadata)
             except json.JSONDecodeError:
-                metadata = {"raw_metadata_json": raw_metadata}
+                metadata = {}
+            if not isinstance(metadata, dict):
+                metadata = {}
+            chunk_index = metadata.get("chunk_index")
+            if isinstance(chunk_index, bool) or not isinstance(chunk_index, int) or chunk_index < 0:
+                chunk_index = None
+            raw_score = float(hit.score)
+            if not math.isfinite(raw_score):
+                continue
+            chunk_id = str(hit.id)
             rows.append({
                 "id": hit.id,
-                "score": float(hit.score),
+                "chunk_id": chunk_id,
+                "chunk_index": chunk_index,
+                "score": round(raw_score, 6),
                 "text": entity.get("text") or "",
                 "source_path": entity.get("source_path"),
                 "metadata": metadata,
@@ -175,7 +242,12 @@ class TwoStageRetriever:
             self.last_timings_ms["rerank"] = round((perf_counter() - started) * 1000, 2)
         started = perf_counter()
         for row, score in zip(rows, scores):
-            row["rerank_score"] = float(score)
+            rerank_score = float(score)
+            row["rerank_score"] = round(rerank_score, 6) if math.isfinite(rerank_score) else float("-inf")
+        rows = [row for row in rows if math.isfinite(row["rerank_score"])]
         rows.sort(key=lambda row: row["rerank_score"], reverse=True)
         self.last_timings_ms["sort"] = round((perf_counter() - started) * 1000, 2)
-        return rows[:top_n]
+        returned = rows[:top_n]
+        for rank, row in enumerate(returned, start=1):
+            row["rank"] = rank
+        return returned

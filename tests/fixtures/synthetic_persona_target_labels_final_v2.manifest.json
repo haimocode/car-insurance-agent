@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "status": "complete",
+  "operation": "mechanical_agreement_or_adjudication_selection",
+  "inputs": {
+    "labels_a_sha256": "eace4d0d15722655b6bc104a368f4e0cca26a61c60296cc6373e390bb8218dc5",
+    "labels_b_sha256": "79cbad796874af97d77fc5ee9079e96992e388b7842baca2e32a256c0646e470",
+    "completed_sha256": "c5ca35a9a4ca8ddf4e46e118b4ab939e0c36d01dd5c2efe8a51b496536a1070d",
+    "adapter_sha256": "7d7ad6e6c69aa404a30b42060f5909382ab06bce569b7551961c4b8a3a74fc93",
+    "blind_sha256": "1a30c640e932c8881301bce29f03ced53748ce4520a964016b11cb5c1aba8acf",
+    "supplemental_blind_sha256": "28f4d8a36fe6c6b7ddc4c89f0097aef1a042dd2dc943581c2ea3c60a32a2074e",
+    "supplemental_completed_sha256": "87e73a3b400a1c384a8b8b990c4e7d6143afa84964c481982f369394e02503af"
+  },
+  "output": {
+    "path": "tests/fixtures/synthetic_persona_target_labels_final_v2.jsonl",
+    "sha256": "088330756e8e6fc96f8b43d37e19bbb38a32ea96c8b33d7ca5cdd9f64a0e2881"
+  },
+  "adjudicator": {
+    "model": "gpt-5.6-sol",
+    "task_path": "/root/persona_target_adjudication"
+  },
+  "supplemental_adjudicator": {
+    "model": "gpt-5.6-sol",
+    "task_path": "/root/persona_target_adjudication"
+  },
+  "turns": 341,
+  "agreed_evidence_semantic_disputes": 7,
+  "adjudicated_disagreements": 334
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["query_id", "query", "split", "category", "business_type", "expected_behavior", "corpus_version", "chunk_manifest_sha256"],
+  "properties": {
+    "query_id": {"type": "string", "pattern": "^RAG500-[0-9]{3}$"},
+    "split": {"enum": ["dev", "holdout"]},
+    "category": {"enum": ["standard", "colloquial", "ambiguous_clarification", "typo_alias_disorder", "hard_negative", "temporal_carrier_privacy", "no_answer"]},
+    "frozen": {"type": "boolean"},
+    "chunk_manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": true
+}

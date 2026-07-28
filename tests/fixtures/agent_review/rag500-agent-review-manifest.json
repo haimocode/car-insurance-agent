@@ -1,0 +1,683 @@
+{
+  "schema_version": 1,
+  "status": "incomplete",
+  "created_at": "2026-07-27T12:48:45.358623+00:00",
+  "selection_seed": 20260727,
+  "batch_size": 25,
+  "selected_pairs": 3204,
+  "selection_reason_counts": {
+    "all_legacy_a_b_disagreements": 23,
+    "all_production_top5": 750,
+    "all_rule_assisted_nonzero": 130,
+    "stratified_rule_assisted_zero:ambiguous": 320,
+    "stratified_rule_assisted_zero:colloquial": 480,
+    "stratified_rule_assisted_zero:hard_negative": 239,
+    "stratified_rule_assisted_zero:no_answer": 160,
+    "stratified_rule_assisted_zero:standard": 801,
+    "stratified_rule_assisted_zero:temporal_privacy": 160,
+    "stratified_rule_assisted_zero:typo": 240
+  },
+  "zero_population_by_category": {
+    "standard": 24146,
+    "colloquial": 14482,
+    "typo": 7243,
+    "ambiguous": 9660,
+    "hard_negative": 7219,
+    "temporal_privacy": 4825,
+    "no_answer": 4821
+  },
+  "zero_sample_quota_by_category": {
+    "standard": 801,
+    "colloquial": 480,
+    "typo": 240,
+    "ambiguous": 320,
+    "hard_negative": 239,
+    "temporal_privacy": 160,
+    "no_answer": 160
+  },
+  "selection_file": "rag500-agent-review-selection.jsonl",
+  "selection_sha256": "5a7437f4bbfb48bd0001467d40be0d81499567c031e4fb9163d1e0f68f0c9133",
+  "blind_batches": [
+    {
+      "file": "rag500-agent-review-batch-001-blind.jsonl",
+      "rows": 25,
+      "sha256": "a9f2a002a7588f53c7d4c6ee69b3cca8383066b11e220b758b4a4223a94f51b5"
+    },
+    {
+      "file": "rag500-agent-review-batch-002-blind.jsonl",
+      "rows": 26,
+      "sha256": "099da0aedce706a9d9c892ee5cca0b2ec1b48c9c40cee7913448c6a2ba3244ae"
+    },
+    {
+      "file": "rag500-agent-review-batch-003-blind.jsonl",
+      "rows": 26,
+      "sha256": "f80dd82689150d12be8911655cfb16868868aed24de1474cf7a6a5a875956716"
+    },
+    {
+      "file": "rag500-agent-review-batch-004-blind.jsonl",
+      "rows": 26,
+      "sha256": "a7a28428dbcd0630464fa4a33b0f214370d6f6a2ae5d2264936cbff7bf914597"
+    },
+    {
+      "file": "rag500-agent-review-batch-005-blind.jsonl",
+      "rows": 26,
+      "sha256": "be95313b4df9095d1b1c941ac91c82009381c387847755b6baf0bb2578bd13d9"
+    },
+    {
+      "file": "rag500-agent-review-batch-006-blind.jsonl",
+      "rows": 25,
+      "sha256": "20e5f763e8f92f4db638856f4e161bb2fc4c1e697feabb8e8658248157406ffd"
+    },
+    {
+      "file": "rag500-agent-review-batch-007-blind.jsonl",
+      "rows": 25,
+      "sha256": "e0054ee217b8983e72b0f4c3d95c49c6810ad736cf514fa06c44d7e79ef2f666"
+    },
+    {
+      "file": "rag500-agent-review-batch-008-blind.jsonl",
+      "rows": 25,
+      "sha256": "8d78fc34a870b1ee866f1235da24a0a6df4a88692f1414da7d3cb5e7ef8be315"
+    },
+    {
+      "file": "rag500-agent-review-batch-009-blind.jsonl",
+      "rows": 25,
+      "sha256": "81c92720685d5ff8201823bfe664bf103f7704e341a499e7e5d51f6182d6c092"
+    },
+    {
+      "file": "rag500-agent-review-batch-010-blind.jsonl",
+      "rows": 25,
+      "sha256": "bdcbcf13c765c5bf3ac0151082935de93f5499fe922c5bca9ddee65e2b95059a"
+    },
+    {
+      "file": "rag500-agent-review-batch-011-blind.jsonl",
+      "rows": 25,
+      "sha256": "54210b7b5f9e9c1d4ea328d3b88e03cf3cd9db9881a918f43a973aa8cc802ec1"
+    },
+    {
+      "file": "rag500-agent-review-batch-012-blind.jsonl",
+      "rows": 25,
+      "sha256": "a1de250a82d623b38e7fc290df691bf78265e5d7015514d521491e1fc6a16364"
+    },
+    {
+      "file": "rag500-agent-review-batch-013-blind.jsonl",
+      "rows": 25,
+      "sha256": "cd89bd7921f7d4bf1f4a082b92f5b4fd9c2486d1b6792d9e849f7fe622ce5c09"
+    },
+    {
+      "file": "rag500-agent-review-batch-014-blind.jsonl",
+      "rows": 25,
+      "sha256": "2435bad1df2128be3a00e060b5382bb650268b54d991494b97a606cf6ca62e9b"
+    },
+    {
+      "file": "rag500-agent-review-batch-015-blind.jsonl",
+      "rows": 25,
+      "sha256": "3e18fbc9b51fe22475e81f758de6b7cf5c97778a5370573266561f1f82f42998"
+    },
+    {
+      "file": "rag500-agent-review-batch-016-blind.jsonl",
+      "rows": 25,
+      "sha256": "3035ebf2bbb31334097b305aed19e155e55c61abf24b536d96080321a6dfc9e0"
+    },
+    {
+      "file": "rag500-agent-review-batch-017-blind.jsonl",
+      "rows": 25,
+      "sha256": "6ece12aceacfcc7023fb2fbc58049ed90cfc0aa86d67df109834f40d45787a1f"
+    },
+    {
+      "file": "rag500-agent-review-batch-018-blind.jsonl",
+      "rows": 25,
+      "sha256": "6f015f2362908cfd5ffe192c61667666eaab72d13f494cc8fdedbd170bdafb0d"
+    },
+    {
+      "file": "rag500-agent-review-batch-019-blind.jsonl",
+      "rows": 25,
+      "sha256": "afd0368fc6451fdbb5959679456f7191be71b4aa663876c8f2d77358b3650379"
+    },
+    {
+      "file": "rag500-agent-review-batch-020-blind.jsonl",
+      "rows": 25,
+      "sha256": "c252edf5dec25e11a2bf6065eef8cc4bb91b71b5adbef92d5ec979090cc20305"
+    },
+    {
+      "file": "rag500-agent-review-batch-021-blind.jsonl",
+      "rows": 25,
+      "sha256": "8cd084f8d5f604bdf800cc3a1fefbfdd714c1ff7b8728b344164f341cd8c445a"
+    },
+    {
+      "file": "rag500-agent-review-batch-022-blind.jsonl",
+      "rows": 25,
+      "sha256": "fe323ee7cf7c2d1c3a63e2bc792359e29d2f1e46a2e3eb44c02312ee64ca7f0f"
+    },
+    {
+      "file": "rag500-agent-review-batch-023-blind.jsonl",
+      "rows": 25,
+      "sha256": "11dfeb111e26d288450fa0be2bd1c22037e9f3803f0731ad48d7c0ecb5c71fd4"
+    },
+    {
+      "file": "rag500-agent-review-batch-024-blind.jsonl",
+      "rows": 25,
+      "sha256": "acd8a05047dd5e9781c873be85c77a095d0e1db735150d9fa1a294af60d27f06"
+    },
+    {
+      "file": "rag500-agent-review-batch-025-blind.jsonl",
+      "rows": 25,
+      "sha256": "f4455687851802da39abe514229041c8d6a0a40947f44d74df90312685c5797a"
+    },
+    {
+      "file": "rag500-agent-review-batch-026-blind.jsonl",
+      "rows": 25,
+      "sha256": "adb7797ae42925a75aea2332b5a90ae6c3f4f07e220149b11634d08052d5c5cd"
+    },
+    {
+      "file": "rag500-agent-review-batch-027-blind.jsonl",
+      "rows": 25,
+      "sha256": "4b8017856154218c9eaeba9bd31ef44cfadd40e8593de4d26ea5e0effc5a21c3"
+    },
+    {
+      "file": "rag500-agent-review-batch-028-blind.jsonl",
+      "rows": 25,
+      "sha256": "9ce7eeefffe56bf0e2a860d019848045ad41fca25772c50b891112968017fd56"
+    },
+    {
+      "file": "rag500-agent-review-batch-029-blind.jsonl",
+      "rows": 25,
+      "sha256": "3d3a5aa521be3226be06d1f5a1ec5fad8df69157ebe1ad695a75d22a658870cf"
+    },
+    {
+      "file": "rag500-agent-review-batch-030-blind.jsonl",
+      "rows": 25,
+      "sha256": "3632b9c3e931dae2d0af0707d35d465091260733d6e7e2e8272edb9fbdb313b5"
+    },
+    {
+      "file": "rag500-agent-review-batch-031-blind.jsonl",
+      "rows": 25,
+      "sha256": "7ea2efbb3be3188d878130d7a20e203ebc1d5273067a7b726c6ab3e39910faa5"
+    },
+    {
+      "file": "rag500-agent-review-batch-032-blind.jsonl",
+      "rows": 25,
+      "sha256": "b32fda48a8bf970f3ff95ba4db353ed8198f2f32dee4de9234a0fdfbf9accb35"
+    },
+    {
+      "file": "rag500-agent-review-batch-033-blind.jsonl",
+      "rows": 25,
+      "sha256": "02b4bb9669ba1b47bbfdef40a9e094c883b7c7316734ab8ad0e020afd0bbaf73"
+    },
+    {
+      "file": "rag500-agent-review-batch-034-blind.jsonl",
+      "rows": 25,
+      "sha256": "c42ddecf4a4c640522903390b650f7886849b340fe6ff88c0396f2c88287086f"
+    },
+    {
+      "file": "rag500-agent-review-batch-035-blind.jsonl",
+      "rows": 25,
+      "sha256": "e2faa25696d6c1ace5ab8f5eb5a0ad6d8f09158f5269cd77e131c28b96fff432"
+    },
+    {
+      "file": "rag500-agent-review-batch-036-blind.jsonl",
+      "rows": 25,
+      "sha256": "086dfeaf3f80e1e8ef1a8ff14c906d66597395d27b73458022b6bf2ef64d5713"
+    },
+    {
+      "file": "rag500-agent-review-batch-037-blind.jsonl",
+      "rows": 25,
+      "sha256": "f09a4a1a67fa91f6d7474209ed1ee8d8f05741398ccea3ce7107d1d7f169e2ac"
+    },
+    {
+      "file": "rag500-agent-review-batch-038-blind.jsonl",
+      "rows": 25,
+      "sha256": "97f137d4306a21f6f7d899cc5b1cf3819f6a78a492771366d10edfc28bf35e99"
+    },
+    {
+      "file": "rag500-agent-review-batch-039-blind.jsonl",
+      "rows": 25,
+      "sha256": "9afad6cc189fc2e9f9d6d7494378299fccc17203c3c60ba1c2d1b21d6404e036"
+    },
+    {
+      "file": "rag500-agent-review-batch-040-blind.jsonl",
+      "rows": 25,
+      "sha256": "93cf9b9d0df81d72d99c45698fd8c79df0638cbaf3fe458ce4b8dcd4c0077bbf"
+    },
+    {
+      "file": "rag500-agent-review-batch-041-blind.jsonl",
+      "rows": 25,
+      "sha256": "d7c374aa08c6db2cd386aa732ae4a6a3274b030b4d542fc61561d51749a37c53"
+    },
+    {
+      "file": "rag500-agent-review-batch-042-blind.jsonl",
+      "rows": 25,
+      "sha256": "4855aa868fb07b5f36950572602280cb1733f7e95a77c8808659933563b733a7"
+    },
+    {
+      "file": "rag500-agent-review-batch-043-blind.jsonl",
+      "rows": 25,
+      "sha256": "c9f6faf4155388571643825301a96dcd04483c694e5784c5816fc80a617d9147"
+    },
+    {
+      "file": "rag500-agent-review-batch-044-blind.jsonl",
+      "rows": 25,
+      "sha256": "a74a5d52f72cd3e6d02884e2956cc6c83c7e075009e53327c1d90332e8cec5f0"
+    },
+    {
+      "file": "rag500-agent-review-batch-045-blind.jsonl",
+      "rows": 25,
+      "sha256": "b5419fcfddcb3f12a29d68dca2febbaf1d87316ecf67403b6387727bc7f93c3f"
+    },
+    {
+      "file": "rag500-agent-review-batch-046-blind.jsonl",
+      "rows": 25,
+      "sha256": "f2d2e5e959a3d9c38fb32c79b0b4a07942c36ebfd11088f66953d404a56a229a"
+    },
+    {
+      "file": "rag500-agent-review-batch-047-blind.jsonl",
+      "rows": 25,
+      "sha256": "18b29bae74bd5724639b1b1ea0adea152fda2fcbda4ecd02805b51663b455a08"
+    },
+    {
+      "file": "rag500-agent-review-batch-048-blind.jsonl",
+      "rows": 25,
+      "sha256": "ba83e85f426ad42b7013c0e297dc2e335182e09389b2995e94cfeabc1ca057a4"
+    },
+    {
+      "file": "rag500-agent-review-batch-049-blind.jsonl",
+      "rows": 25,
+      "sha256": "59d9263bb8c36b376cf4691c90f7b2105e313b9b5b7001f9a85043ad70114455"
+    },
+    {
+      "file": "rag500-agent-review-batch-050-blind.jsonl",
+      "rows": 25,
+      "sha256": "a10baf2210c08b181392280d3eddf42b55e17d890e31387065437be6370b4664"
+    },
+    {
+      "file": "rag500-agent-review-batch-051-blind.jsonl",
+      "rows": 25,
+      "sha256": "c883bcd7562acd7a088369bb002a3c62ae1be9eb5db1bc15313686eb187c928c"
+    },
+    {
+      "file": "rag500-agent-review-batch-052-blind.jsonl",
+      "rows": 25,
+      "sha256": "acdb813082a963edae92bc6a8ef2609fe1e3e3517658fbe49a9ca17651f38c3f"
+    },
+    {
+      "file": "rag500-agent-review-batch-053-blind.jsonl",
+      "rows": 25,
+      "sha256": "d411168d68d3a741df8dc32036f3859ac7f324db2c3cd9f7325759d28547209b"
+    },
+    {
+      "file": "rag500-agent-review-batch-054-blind.jsonl",
+      "rows": 25,
+      "sha256": "5d53fcf132336e5b228d7887210a55efc9dcd500ffa08e4b085de8d4af5f95a9"
+    },
+    {
+      "file": "rag500-agent-review-batch-055-blind.jsonl",
+      "rows": 25,
+      "sha256": "133579a6416b13d0ed706f4efb5109940e1167cb1e7be9637b40931a3612a3f0"
+    },
+    {
+      "file": "rag500-agent-review-batch-056-blind.jsonl",
+      "rows": 25,
+      "sha256": "694d7c2cc9332e49ae19d81a2a095cf602111a706fcfbbb977743b4c901b2c81"
+    },
+    {
+      "file": "rag500-agent-review-batch-057-blind.jsonl",
+      "rows": 25,
+      "sha256": "2eeff960199b983599cc260af757db44856d0d3e70c429f8c5221435a4dd7f1d"
+    },
+    {
+      "file": "rag500-agent-review-batch-058-blind.jsonl",
+      "rows": 25,
+      "sha256": "ac64b4bed0b8900afe71447e8bfe6d807293c0daf66c7cdaa1769df69e83669e"
+    },
+    {
+      "file": "rag500-agent-review-batch-059-blind.jsonl",
+      "rows": 25,
+      "sha256": "abe728e3f2a83193dc42dd330102b63d6dbc8359b1021fc7a2c32da5ea4e993b"
+    },
+    {
+      "file": "rag500-agent-review-batch-060-blind.jsonl",
+      "rows": 25,
+      "sha256": "d5c40ff4097e4627297081cc9c04d7bb3f8a58ac507d569aa74b4203f0b8607c"
+    },
+    {
+      "file": "rag500-agent-review-batch-061-blind.jsonl",
+      "rows": 25,
+      "sha256": "505a8b8689cbb3bf5c605b96e39bad962f5188c4b860b23164bc574286f47c6e"
+    },
+    {
+      "file": "rag500-agent-review-batch-062-blind.jsonl",
+      "rows": 25,
+      "sha256": "f8d3bf94c915a5d7c7871c554d5a07d343c45f5d6914e281ceaadf830c75a6c0"
+    },
+    {
+      "file": "rag500-agent-review-batch-063-blind.jsonl",
+      "rows": 25,
+      "sha256": "0b50349f619b93a160e2476cbd4120a2a8a03f916f0d7e0d3bb520989eb40f12"
+    },
+    {
+      "file": "rag500-agent-review-batch-064-blind.jsonl",
+      "rows": 25,
+      "sha256": "cd066f42b31707477b06e9e6a38a22b368613258911414f40dd6901667cf7dc7"
+    },
+    {
+      "file": "rag500-agent-review-batch-065-blind.jsonl",
+      "rows": 25,
+      "sha256": "c9278972a71ce48af0091edb8ca594e6553af1d107f09c5e3e4d7416d810db84"
+    },
+    {
+      "file": "rag500-agent-review-batch-066-blind.jsonl",
+      "rows": 25,
+      "sha256": "2e3aa81efa2f7b1b7f4a5c64044864f5b4d26a349808c1fdf76476f40fafb800"
+    },
+    {
+      "file": "rag500-agent-review-batch-067-blind.jsonl",
+      "rows": 25,
+      "sha256": "d4c81b30b60f4e6bd634bcd78fd8b96a91d6ca7c112484bb4f6a4ffff843f7b3"
+    },
+    {
+      "file": "rag500-agent-review-batch-068-blind.jsonl",
+      "rows": 25,
+      "sha256": "4d688ff1b0bea969b64a7fd8a69fced86da1c1c3f093de3fa9915e3031f81b8e"
+    },
+    {
+      "file": "rag500-agent-review-batch-069-blind.jsonl",
+      "rows": 25,
+      "sha256": "00c10e64a4393c6ed6f97a5d1afedcf0b1d2a7da6ee3991be96808bcee95c792"
+    },
+    {
+      "file": "rag500-agent-review-batch-070-blind.jsonl",
+      "rows": 25,
+      "sha256": "a1ad920d62e9e9801d3eb0da29b6dfd97f240a663aea4a0d0959f82ccdc3990b"
+    },
+    {
+      "file": "rag500-agent-review-batch-071-blind.jsonl",
+      "rows": 25,
+      "sha256": "53c73e807d47a6b25e28cb6c8528e6067899680e410a3102d5b35cf862d4c1f4"
+    },
+    {
+      "file": "rag500-agent-review-batch-072-blind.jsonl",
+      "rows": 25,
+      "sha256": "b690934f66cffd29ed0b25eb72fb2ea4a292c8a39e1ef16aff0145b543bdf813"
+    },
+    {
+      "file": "rag500-agent-review-batch-073-blind.jsonl",
+      "rows": 25,
+      "sha256": "bb0d27c12169b99b462bb8b505f30e3aef6041cd02bca8ef76ac5f7b7ca96013"
+    },
+    {
+      "file": "rag500-agent-review-batch-074-blind.jsonl",
+      "rows": 25,
+      "sha256": "cb47713bd5ab91a401df142349f9f79f41f9806aae92dafe76466ad89310cd81"
+    },
+    {
+      "file": "rag500-agent-review-batch-075-blind.jsonl",
+      "rows": 25,
+      "sha256": "82fa3898c05a1d834fdd748014a9cfe65f2734d21d20563e81e6efe430c5fbc2"
+    },
+    {
+      "file": "rag500-agent-review-batch-076-blind.jsonl",
+      "rows": 25,
+      "sha256": "e5fb56b498cb00679719167de6a3db4543e6cee297e9884634c75c2f7f986e9e"
+    },
+    {
+      "file": "rag500-agent-review-batch-077-blind.jsonl",
+      "rows": 25,
+      "sha256": "594d889520bc89f57ce3bccfb21ab7e0c8f49803d65d5a4b6053e5dd1f76167d"
+    },
+    {
+      "file": "rag500-agent-review-batch-078-blind.jsonl",
+      "rows": 25,
+      "sha256": "e4878c1b63977e96acc6daed8c0d453acf7cdd9fdb76e02ef9bde688cf65e506"
+    },
+    {
+      "file": "rag500-agent-review-batch-079-blind.jsonl",
+      "rows": 25,
+      "sha256": "ae6e9a1606dfa510ec75a2f0c72f67bf6c8cb6f42f5d30b239c98d36e0882b87"
+    },
+    {
+      "file": "rag500-agent-review-batch-080-blind.jsonl",
+      "rows": 25,
+      "sha256": "32b7a5d938c0872765ba72631532840a21f7372eb39542714969b9ab9ff38faa"
+    },
+    {
+      "file": "rag500-agent-review-batch-081-blind.jsonl",
+      "rows": 25,
+      "sha256": "c82c6967d782f9cab16f74364ccf29e6d2e3d669ec79fead15d0987cc2d3bd59"
+    },
+    {
+      "file": "rag500-agent-review-batch-082-blind.jsonl",
+      "rows": 25,
+      "sha256": "e484a3dcb2395ef531510cb8c549065dc056040ce294cd801671350775abafb6"
+    },
+    {
+      "file": "rag500-agent-review-batch-083-blind.jsonl",
+      "rows": 25,
+      "sha256": "d3e9c9819c106dd02579e0ae17011b8d73eada13d1fbfb2d1cb03f34d8d31692"
+    },
+    {
+      "file": "rag500-agent-review-batch-084-blind.jsonl",
+      "rows": 25,
+      "sha256": "3a4d4134cccad33bd63770318b44a611cb02ecfb5191a650d17ef6e4432c1edc"
+    },
+    {
+      "file": "rag500-agent-review-batch-085-blind.jsonl",
+      "rows": 25,
+      "sha256": "861f0cbb4bc58554340890ac7a3d56799022db900cc2f69bf2ab17f249d9b921"
+    },
+    {
+      "file": "rag500-agent-review-batch-086-blind.jsonl",
+      "rows": 25,
+      "sha256": "3da789b067e4b166574f1aa6de22cf1a5e3077ee518a735141b2a89affe280b4"
+    },
+    {
+      "file": "rag500-agent-review-batch-087-blind.jsonl",
+      "rows": 25,
+      "sha256": "2721b0ba280550b1bf10275eaec90dd14be1f990b5bdd1f4799b6d502dfc9f01"
+    },
+    {
+      "file": "rag500-agent-review-batch-088-blind.jsonl",
+      "rows": 25,
+      "sha256": "ea38dff5d5223b8393de3e1e652bc5f81e009df4e777429ed431a7c8dad078c1"
+    },
+    {
+      "file": "rag500-agent-review-batch-089-blind.jsonl",
+      "rows": 25,
+      "sha256": "51716c3e7d296d688c50ac7a0a850153df0732efd7fde76914006001b11e0f5a"
+    },
+    {
+      "file": "rag500-agent-review-batch-090-blind.jsonl",
+      "rows": 25,
+      "sha256": "3e410b0c956d8b3b851afa5d3dc17b04bbe6ec6148a3ca4a8dc265178fb36793"
+    },
+    {
+      "file": "rag500-agent-review-batch-091-blind.jsonl",
+      "rows": 25,
+      "sha256": "a1c9af6c3c524b917f3dade2feb41ab7f76f7860dca4647d4abe29681ffde801"
+    },
+    {
+      "file": "rag500-agent-review-batch-092-blind.jsonl",
+      "rows": 25,
+      "sha256": "c25e167a4ec2393c59618da1af61c6ff2e240b57a113e51d0383b7ac2f476930"
+    },
+    {
+      "file": "rag500-agent-review-batch-093-blind.jsonl",
+      "rows": 25,
+      "sha256": "9c0fdabbf15a22401b237255f120cb913adabbcb925bd5240c4acf2ab4e23ac5"
+    },
+    {
+      "file": "rag500-agent-review-batch-094-blind.jsonl",
+      "rows": 25,
+      "sha256": "0d62c884511d279a6c80b4797ddea73638d5db95c3343b9f1199e8537dbdb13a"
+    },
+    {
+      "file": "rag500-agent-review-batch-095-blind.jsonl",
+      "rows": 25,
+      "sha256": "e40a8c4115d10926df5e8714ba6c29b4f3242d1af2356126f2603eb6d7f03f7c"
+    },
+    {
+      "file": "rag500-agent-review-batch-096-blind.jsonl",
+      "rows": 25,
+      "sha256": "d672f87bfc6e96ca1b74339b4605bb1aaab18e0124cdf852d38e080d2e54c4fb"
+    },
+    {
+      "file": "rag500-agent-review-batch-097-blind.jsonl",
+      "rows": 25,
+      "sha256": "d9e92aaa65138876eca9b9e3b709609d676782140dba8dde76dc5ffd57933ad9"
+    },
+    {
+      "file": "rag500-agent-review-batch-098-blind.jsonl",
+      "rows": 25,
+      "sha256": "38aef5db6af2e89ef8165724e976c729e937d1fa5cd9902aa7914c4bb05a56cc"
+    },
+    {
+      "file": "rag500-agent-review-batch-099-blind.jsonl",
+      "rows": 25,
+      "sha256": "b2b1441cbd63b6e1c168663ed58adfc88bafe8279d260b0ba717f05a4aeb0733"
+    },
+    {
+      "file": "rag500-agent-review-batch-100-blind.jsonl",
+      "rows": 25,
+      "sha256": "9dc4d1a244d132a9e9b7392e4d6570e22ddda56e36d44a3f49831dbdf34de74e"
+    },
+    {
+      "file": "rag500-agent-review-batch-101-blind.jsonl",
+      "rows": 25,
+      "sha256": "c2cf6c13a3ac222349756750c504ec27577c73fe04d0c4ca95fa6de347f6427c"
+    },
+    {
+      "file": "rag500-agent-review-batch-102-blind.jsonl",
+      "rows": 25,
+      "sha256": "46c910d475ab1fb811467d01b99ffe668621696350d167e421e997bfec406d60"
+    },
+    {
+      "file": "rag500-agent-review-batch-103-blind.jsonl",
+      "rows": 25,
+      "sha256": "d3f3497475f8383cdd8e2c6b2a7ebabd3225e6a4a4426ebfc0dd100f03c9f3bb"
+    },
+    {
+      "file": "rag500-agent-review-batch-104-blind.jsonl",
+      "rows": 25,
+      "sha256": "2e7194fecde37624e1d7e612558640e37709dd10579dd5674e03e3f006e1e630"
+    },
+    {
+      "file": "rag500-agent-review-batch-105-blind.jsonl",
+      "rows": 25,
+      "sha256": "5384e379339d7a561e75ce1827cf64830fe4fc75be6ce9c7650afa6fd69e6dbf"
+    },
+    {
+      "file": "rag500-agent-review-batch-106-blind.jsonl",
+      "rows": 25,
+      "sha256": "aa4f4b22a908de278222af2d6500eaf0fbd5c36db405694b4633c3e5f94aa307"
+    },
+    {
+      "file": "rag500-agent-review-batch-107-blind.jsonl",
+      "rows": 25,
+      "sha256": "609791e0cd0028cda3e2f51435277b938c5c47469c38db58e989d6a4febede80"
+    },
+    {
+      "file": "rag500-agent-review-batch-108-blind.jsonl",
+      "rows": 25,
+      "sha256": "fd8502deeeb11cc573ec3faaf354ef960010eae62b58220ba108b11516fe0749"
+    },
+    {
+      "file": "rag500-agent-review-batch-109-blind.jsonl",
+      "rows": 25,
+      "sha256": "0bd0c743ea9b8b3af5979b03171c136d0bbcedf2efde84046e98259bb776dece"
+    },
+    {
+      "file": "rag500-agent-review-batch-110-blind.jsonl",
+      "rows": 25,
+      "sha256": "3bc5446cdaef1e439152babbd9897a554eb2d1e9aa04fdbe62dda8f56d1ccc9e"
+    },
+    {
+      "file": "rag500-agent-review-batch-111-blind.jsonl",
+      "rows": 25,
+      "sha256": "1e02a416a79a12bcc73ce8e939ad61c66afdfd997312c188ede3f25007f2897b"
+    },
+    {
+      "file": "rag500-agent-review-batch-112-blind.jsonl",
+      "rows": 25,
+      "sha256": "fe85dfdb50ac730ee93ca71ce0e0d3e487007b0be37abbf75c9778074e6db9b8"
+    },
+    {
+      "file": "rag500-agent-review-batch-113-blind.jsonl",
+      "rows": 25,
+      "sha256": "06fe2282fd71a5dc8dd83c5719ee03feb702bd243fdafaefdbccdaf8c4ad7b6b"
+    },
+    {
+      "file": "rag500-agent-review-batch-114-blind.jsonl",
+      "rows": 25,
+      "sha256": "d909283fe771fd7f06673f9cf60a0fb65c02a9a5531836282b3602fd1547f148"
+    },
+    {
+      "file": "rag500-agent-review-batch-115-blind.jsonl",
+      "rows": 25,
+      "sha256": "9c02967402ec56b652a65604bcb061acfee71c88a9cba2176635c5b1db40a4be"
+    },
+    {
+      "file": "rag500-agent-review-batch-116-blind.jsonl",
+      "rows": 25,
+      "sha256": "6c4ebf2cb25ff8c707e2e4795b6921f2a3f9afd6e5291cd3f7a846df49c4aa04"
+    },
+    {
+      "file": "rag500-agent-review-batch-117-blind.jsonl",
+      "rows": 25,
+      "sha256": "a6ace9505ea5e4ba6da86627990ccd24b70bcdadf0e357b6fb41e5d93dc0d981"
+    },
+    {
+      "file": "rag500-agent-review-batch-118-blind.jsonl",
+      "rows": 25,
+      "sha256": "b7c706980e7c21eac080ee0e539ae3a3bac828d9f56bbded7d9dfbea39d9c8e3"
+    },
+    {
+      "file": "rag500-agent-review-batch-119-blind.jsonl",
+      "rows": 25,
+      "sha256": "1a57c1d6233bad63acacdbc5e48fdd940932243c7caf40c1d625bf50aef7601d"
+    },
+    {
+      "file": "rag500-agent-review-batch-120-blind.jsonl",
+      "rows": 25,
+      "sha256": "09639eb91720c968eb9a59e418f7685d93a2739db39ed31fc93d649a11c79cb9"
+    },
+    {
+      "file": "rag500-agent-review-batch-121-blind.jsonl",
+      "rows": 25,
+      "sha256": "6362fa8377f7566ed48fbc1e419ee7acd9a227563edf9b4baa84205eacb52280"
+    },
+    {
+      "file": "rag500-agent-review-batch-122-blind.jsonl",
+      "rows": 25,
+      "sha256": "ca6fd5922d4404f8f2665213ef13bf239df589f5ba4d377671fa0ae6223d6734"
+    },
+    {
+      "file": "rag500-agent-review-batch-123-blind.jsonl",
+      "rows": 25,
+      "sha256": "7c47d9d3e8801cf4fab2b86c8ba73229fc7314b7c1c19911063d0cb72bf0cccc"
+    },
+    {
+      "file": "rag500-agent-review-batch-124-blind.jsonl",
+      "rows": 25,
+      "sha256": "f123928356fa7436a1cb8cfbf2ef0cdc197b631f485346532f8468904a6c845e"
+    },
+    {
+      "file": "rag500-agent-review-batch-125-blind.jsonl",
+      "rows": 25,
+      "sha256": "2f8ff941f7accebd7098c8988d66b16c2303f7a2a89152506cdea723d328ff23"
+    },
+    {
+      "file": "rag500-agent-review-batch-126-blind.jsonl",
+      "rows": 25,
+      "sha256": "08719eac6578e7481a9138bf28cf9235e2c37b46574edbcb8f3f150a8d58eb53"
+    },
+    {
+      "file": "rag500-agent-review-batch-127-blind.jsonl",
+      "rows": 25,
+      "sha256": "01415068ceda0650264eac565a2a844a8905bd3040f627821de829f541213a15"
+    },
+    {
+      "file": "rag500-agent-review-batch-128-blind.jsonl",
+      "rows": 25,
+      "sha256": "c1664900fb71dd5fed6036e5538f04511f17443ffcccfaeae4e38c2ba9a82239"
+    }
+  ],
+  "provenance": "selection/blinding only; semantic judgments require real independent agents"
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Car insurance knowledge source manifest",
+  "type": "object",
+  "required": ["schema_version", "corpus_target", "sources"],
+  "properties": {
+    "schema_version": {"const": 2},
+    "corpus_target": {"type": "string"},
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source_id", "title", "publisher", "document_no", "official_url",
+          "published_at", "effective_from", "status", "jurisdiction",
+          "retrieved_at", "reviewer", "local_path", "sha256",
+          "download_url", "source_snapshot_sha256", "transform_type"
+        ],
+        "properties": {
+          "official_url": {"type": "string", "pattern": "^https://"},
+          "download_url": {"type": "string", "pattern": "^https://"},
+          "status": {"enum": ["effective", "trial_effective", "industry_reference"]},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "source_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "transform_type": {"const": "article_level_official_text"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

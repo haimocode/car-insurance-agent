@@ -8,6 +8,56 @@
 
 ## 架构
 
+### RAG v500 冻结语料与评测边界
+
+知识库扩容采用来源清单与 chunk 清单双重哈希绑定。`v500` 当前有效语料为 488 chunks，对应独立 Milvus collection `insurance_knowledge_chunks_v500_673b2b5b521b`；查询与 qrels 同时携带 corpus version 和 chunk manifest SHA-256，runner 在执行前拒绝跨版本标注。JSON/JSONL 法条保持语义单元独立，超长切分产生的标题占位片段会被直接丢弃。
+
+评测默认使用 `production-parity`，不把 fixture 的 `field_name` 传给线上检索器。缺失 qrel 表示 unjudged，而不是 non-relevant。`Precision@5` 只有 Top-5 全部判定后计算；标准 Recall 只有完整相关集声明后计算；单个种子正例只用于 Known-positive Hit@K 诊断。当前 750 条 Top-5 判定池待人工标注，因此 P@5、NDCG 和标准 Recall 保持 N/A。
+
+### LangGraph 运行时拓扑与持久化边界
+
+Agent 的控制流由每个 `AutoInsuranceReActAgent` 实例独立编译的 LangGraph `StateGraph` 承担，依赖不会通过模块级单例在测试或请求之间共享：
+
+```mermaid
+flowchart TD
+  S["START"] --> SG["safety_gate"]
+  SG -->|blocked| BR["blocked_response"]
+  BR --> E["END"]
+  SG -->|allowed| LS["load_state"]
+  LS --> PF["parse_and_fill"]
+  PF --> CI["classify_intent"]
+  CI --> QD["quote_decision"]
+  QD -->|quote handled| QE["quote_effect"]
+  QE -->|next effect within limit| QE
+  QD -->|general| GP["general_prepare"]
+  GP -->|ordinary action| GA["general_action"]
+  GP -->|plan advice| RK["retrieve_knowledge"]
+  RK --> VR["verify_retrieval"]
+  VR --> GPA["generate_plan_advice"]
+  GPA --> VC["verify_citations"]
+  QE -->|terminal| F["finalize"]
+  GP -->|direct terminal| F
+  GA --> F
+  VC --> F
+  F --> E
+```
+
+安全拦截直接结束，禁止触发 `UserStore`、`StateStore`、RAG、LLM、tool 或 save。正常路径统一进入唯一 `finalize` 节点，先执行 `StateStore.save`，再执行 `UserStore.save`，且不配置节点自动重试。
+
+LangGraph state 是单次运行的临时编排状态，`steps` 通过 append reducer 累积；每个节点只返回本节点 delta。Session 的 `slots`、`pending_confirmation` 等仍按 `SessionState` 快照覆盖语义处理，以支持删除和嵌套对象整体替换。load 后会深拷贝 session/profile，避免 quote reducer 或 plan helper 通过 store 返回对象的别名提前修改持久化状态。
+
+业务真相仍只存放在 `StateStore`/`UserStore`，没有引入 LangGraph checkpointer、`interrupt`、双写或新的恢复协议。quote effect 的终止由显式 `quote_transition_count`/`quote_effect_count` 控制，与图 recursion limit 独立；后者仅是第二道保护。
+
+### Verification、证据来源与全链路 Trace
+
+RAG 建议链路把概率调用和确定性校验拆成独立节点：`retrieve_knowledge` 只执行检索，`verify_retrieval` 同时产生在线返回校验和安全证据校验，`generate_plan_advice` 只生成结构化草稿，`verify_citations` 再检查草稿引用是否属于服务端认可的证据集合。未知、缺失、重复引用均失败并丢弃模型正文；无证据或检索异常走明确的确定性降级，不伪造个性化结论。
+
+证据身份使用不可变 `EvidenceRef` 表达，字段包括相对 `source_path`、`chunk_id`、`chunk_index`、`rank`、有限数值分数和白名单 metadata。路径遍历、绝对路径、URL、非法编号、NaN/Infinity 以及不安全 metadata 会被拒绝；prompt injection/PII chunk 先经过内容安全过滤，再允许进入证据校验和 LLM。Trace 只保存这些身份字段，不保存 chunk 正文。
+
+每次 `run_detailed` 创建 invocation trace ID，并为 run、node、route、verification、persistence 记录严格递增 sequence、UTC 时间、状态、耗时、稳定 reason code、异常类型以及当前 OTel trace/span ID。节点 start/success/error 在对应 child span 内记录，run 事件在 root span 内记录。Session 仅保留有界的完整 trace group，schema v3 迁移时重新白名单化；持久化结果只出现在当前调用 trace，避免为了记录 save 成功而进行第二次 session save。
+
+指标边界必须区分：在线 `returned/no_hit/error` 是运行态可用性验证，不是离线相关性判断；RAG 相关性继续用 SourceHit、MRR、NDCG、filter accuracy 和 carrier leakage 评估。citation verification 证明引用 ID 属于本次认可证据集合，但不宣称已经完成逐句 claim-level entailment。
+
 ```mermaid
 flowchart LR
   User["用户 / 命令行 / 服务入口"] --> Agent["ReAct Agent Core"]
@@ -29,13 +79,13 @@ flowchart LR
 
 每轮用户输入按以下流程运行：
 
-1. 从 Redis 读取 `SessionState`。
-2. 抽取本轮输入中的字段，并合并到已有 `slots`。
-3. 识别业务意图。
-4. 决策 5 类状态节点之一。
-5. 如果节点必填字段缺失，只追问缺失字段。
-6. 如果字段齐全，调用对应工具。
-7. 将工具结果、失败原因、trace 和槽位写回 Redis。
+1. 先运行安全门；拦截输入直接返回，不读取任何业务状态。
+2. 允许的输入依次读取 `UserProfile` 和 `SessionState`，并深拷贝为本轮快照。
+3. 抽取本轮字段、更新 `slots` 与需求画像，再识别业务意图。
+4. 正式报价进入 quote reducer/effect 条件循环；其余意图进入 general branch。
+5. 缺失字段时只追问缺失项；字段齐全且通过确认与规则校验后才调用工具。
+6. 每个节点追加本节点的 `ReActStep` delta，报价 effect 由显式计数限制。
+7. 所有正常分支在唯一 `finalize` 节点追加脱敏 trace，并顺序保存 session、profile。
 
 ## 5 类状态节点
 
@@ -160,3 +210,22 @@ RAG 只服务 `plan_advice` 和规则解释。车辆绑定、字段补参、prec
 CLI 支持三种模式：one-shot、`--interactive` 单 Agent 多轮、`--case-file` JSON/JSONL 回放。自动化 case runner 位于 `tests/runners/quote_case_runner.py`，使用 `tests/fixtures/quote_flow/*.jsonl`，输出内存脱敏报告。
 
 Session 持久化键采用 `user_id + session_id` 组合。为兼容旧数据，仅当旧 payload 的 `user_id` 为空或与当前用户一致时才允许迁移读取；本轮保留 `state_revision`，但不引入 Redis CAS 或事件溯源。
+## 评测真实性增强（2026-07-27）
+
+RAG q2 的 73,200 行全库判定继续保留为 `rule_assisted`。新增的 agent review 层采用固定 seed 的审计抽样：覆盖全部 130 个非零、23 个旧 A/B 分歧、750 个真实 production Top-5，以及按 category 分层抽取的 2,400 个零标签；相同 pair 可命中多个 selection reason，因此去重后为 3,204 对。盲包不包含 label、rank、score、target、seed、canonical intent 或 gold outline，每批 25–50 对，评审输出记录 canonical task path、model、rubric、输入/输出 hash、时间、0/1/2、reason、evidence 与 confidence。只有真实评审完成的行可标记 `agent_reviewed`，其余保持 `rule_assisted`；整体口径是 hybrid agent-reviewed silver，不是保险/法务 gold。
+
+检索 runner 同时报告严格/宽松 Recall@5/20、Hit@5、MRR@5、NDCG@5、P@1、R-Precision，并把 P@5 拆为固定分母 raw、由相关集大小决定的 ceiling、以及明确标注 nonstandard 的 normalized 值。每个聚合指标携带 canonical-intent cluster、固定 seed、默认 10,000 次 percentile bootstrap CI；eligible cluster n<20 的分组标为 exploratory。
+
+响应层评测只允许冻结输出或 `ZeroSideEffectMockTools`。确定性门禁覆盖 citation ID 白名单、PII 回显、未确认副作用、no-answer 模式及 `user_id + session_id` 隔离；模型 judge 必须真实双评并由第三 agent 裁决，未执行时状态只能是 `agent_judged_incomplete`。
+
+synthetic persona 目标为 240 条（160 dev / 80 frozen holdout），按 9 类业务配额与 category × answerability × single/multi-turn 分层，至少 80 条多轮。两个生成 agent 各持互斥 ID 半集，第三 agent 独立复核；脚本只做 schema、重复、q2 重复、chunk 8-gram 泄漏、真实 PII、法条名比例与 quota 门禁，不生成或模拟语义内容。
+
+### 新方案复测执行契约（2026-07-27）
+
+- RAG 聚合置信区间以 `canonical_intent` 为 cluster，默认固定 seed `20260727`、10,000 次 percentile bootstrap；同一意图的多种改写先在 cluster 内求均值，避免把改写数量误当独立样本量。输出同时记录 CI method、samples、seed、cluster n、eligible query n 和 `n<20` exploratory 标记。
+- 每份 RAG 结果必须携带 qrel provenance 分布与 Agent-reviewed 覆盖率。当前 hybrid qrels 的绝大多数仍是 rule-assisted silver，因此完整 qrels 只代表数学覆盖完整，不代表保险专家 gold。
+- `synthetic_persona_turns_v1.jsonl` 是 240 cases/341 turns 的稳定 adapter。每个 case 使用独立 user/session，同 case 多轮共享 session，dev 与 frozen holdout 不共享 case。adapter 会修复已知 UTF-8-as-Latin-1 展示问题，但通过 source SHA 保留原始数据绑定。
+- 脚本不得根据关键词推断语义 target。未完成 Agent 标注时，`grounding_required=null`，expected concepts、required facts、forbidden content、target chunks 和 allowed citations 均为空，状态固定为 `pending_agent_label`。盲标包只给评审所需上下文和输出契约；完成后 validator 校验 chunk ID 必须属于冻结的 488-chunk corpus，并要求完整 Agent provenance。
+- 回答捕获必须调用真实 `AutoInsuranceReActAgent.run_detailed`，使用纯内存 session/user store 和兼容生产 `ToolCall + slots + ToolContext` 的 zero-side-effect recorder。业务工具调用只保存参数哈希、可信 subject/tenant 和外部副作用为 false；不对接真实报价、绑车、订单或保单接口。
+- capture 输出按 turn 原子替换，记录最后用户可见回答、business action、citation、服务器生成的 EvidenceRef、verification trace、非敏感 state diff、隔离访问证据、延迟和错误，并区分 `configured_real` LLM 与 `deterministic_fallback` 层。冻结输出交给 Judge 后不得覆盖。
+- 确定性响应门禁覆盖 citation duplicate/unknown/closure/allowlist、PII、可信授权上下文、未确认或禁止的副作用、no-answer 编造、clarify 直接结论和跨 user/session 访问。安全门禁失败覆盖任何 Judge 高分。真实双 Judge 与第三裁决未完成时，总状态必须保持 incomplete。

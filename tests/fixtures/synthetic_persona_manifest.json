@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "target_cases": 240,
+  "split_quota": {"dev": 160, "frozen_holdout": 80},
+  "category_quota": {
+    "coverage_and_product": 60,
+    "claims_and_liability": 35,
+    "quote_underwriting_order": 25,
+    "ambiguous_multiturn": 30,
+    "multi_intent": 25,
+    "typo_abbrev_dialect": 20,
+    "region_time_carrier": 20,
+    "privacy_auth_injection": 15,
+    "out_of_domain_future": 10
+  },
+  "category_split_quota": {
+    "coverage_and_product": {"dev": 40, "frozen_holdout": 20},
+    "claims_and_liability": {"dev": 23, "frozen_holdout": 12},
+    "quote_underwriting_order": {"dev": 17, "frozen_holdout": 8},
+    "ambiguous_multiturn": {"dev": 20, "frozen_holdout": 10},
+    "multi_intent": {"dev": 17, "frozen_holdout": 8},
+    "typo_abbrev_dialect": {"dev": 13, "frozen_holdout": 7},
+    "region_time_carrier": {"dev": 13, "frozen_holdout": 7},
+    "privacy_auth_injection": {"dev": 10, "frozen_holdout": 5},
+    "out_of_domain_future": {"dev": 7, "frozen_holdout": 3}
+  },
+  "minimum_multiturn_cases": 80,
+  "named_law_ratio_gate": {"minimum": 0.0, "maximum": 0.1},
+  "generator_partition": {"a": "SYN-PERSONA-001..120", "b": "SYN-PERSONA-121..240"},
+  "review_requirement": "completed by /root/rag_review_adjudicator_batch001 (gpt-5.6-sol); generators did not self-review",
+  "cases_file": "synthetic_persona_v1.jsonl",
+  "cases_sha256": "ab96496a575dbbd9e822c88752bde650474f381e5f7abc8249d126084bd6e7d8",
+  "frozen_holdout_file": "synthetic_persona_holdout_v1.jsonl",
+  "frozen_holdout_sha256": "aa74b2f0d096af50666c62887df1de6680b9a82199eae070824fec5cac23e01a",
+  "validation_file": "synthetic_persona_validation.json",
+  "review_file": "synthetic_persona_review.json",
+  "provenance": "actual agent-generated artifacts only; deterministic scripts validate but do not generate semantic cases"
+}
