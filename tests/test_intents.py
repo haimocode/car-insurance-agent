@@ -337,6 +337,7 @@ class AgentIntentGateTests(unittest.TestCase):
         retriever = retriever or Mock()
         retriever.retrieve.return_value = [{
             "id": "plan-template-basic",
+            "text": "insurance coverage plan guidance for selecting vehicle coverage and plan options",
             "source_path": "knowledge-base/product-requirements/common/car-insurance-product-requirements.md",
             "rerank_score": 0.91,
             "metadata": {"category": "plan_advice"},

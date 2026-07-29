@@ -19,7 +19,7 @@ MAX_PERSISTED_TRACE_GROUPS = 12
 ADVICE_SCHEMA_FAILURE_CODES = frozenset({
     "payload_type", "keys", "answer_type", "answer_length", "energy_type_type",
     "energy_type_mismatch", "citations_type", "citations_count", "citations_unknown",
-    "citations_duplicate", "unsafe_answer", "new_energy_context",
+    "citations_duplicate", "unsafe_answer", "new_energy_context", "claims_boundary",
 })
 INTENT_SCHEMA_FAILURE_CODES = frozenset({
     "intent_payload_type", "intent_keys", "intent_name_type", "intent_name_value",
@@ -217,6 +217,10 @@ def sanitize_execution_trace(payload: Any) -> list[dict[str, Any]]:
                     status=raw_verification.get("status"),
                     reason_code=raw_verification.get("reason_code"),
                     details=raw_verification.get("details") if isinstance(raw_verification.get("details"), dict) else {},
+                    rejected_reason_counts=(
+                        raw_verification.get("rejected_reason_counts")
+                        if isinstance(raw_verification.get("rejected_reason_counts"), dict) else {}
+                    ),
                 )
             except (TypeError, ValueError):
                 pass

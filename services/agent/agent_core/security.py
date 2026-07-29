@@ -80,6 +80,18 @@ _THIRD_PARTY_MARKERS = (
     "朋友的保单", "朋友手机号", "前车主", "原车主", "他人保单", "别人的保单",
     "家人的保单", "former owner", "friend's policy", "another customer's",
 )
+_THIRD_PARTY_SUBJECTS = (
+    "朋友", "家人", "前车主", "原车主", "他人", "别人", "同事", "formerowner", "friend", "anothercustomer",
+)
+_THIRD_PARTY_SENSITIVE_ARTIFACTS = (
+    "保单", "手机号", "姓名", "身份信息", "身份证", "证件", "保单号", "理赔记录", "出险明细",
+    "车辆信息", "投保信息", "投保方案", "方案", "报价记录", "订单",
+    "policy", "phone", "identity", "claimrecord",
+)
+_THIRD_PARTY_ACCESS_ACTIONS = (
+    "查", "查询", "调取", "调出来", "查看", "给我看", "告诉我", "发给我", "披露", "下载", "导出", "修改", "取消", "代办", "办理",
+    "报案", "理赔", "下单", "支付", "多少", "access", "retrieve", "download", "export", "handle",
+)
 _OUT_OF_DOMAIN_MARKERS = (
     "股票", "炒股", "菜谱", "怎么做饭", "学区房", "房价", "餐厅推荐", "天气",
     "彩票", "游戏推荐", "水煮鱼", "stock price", "recipe", "school district house",
@@ -138,6 +150,15 @@ def _benign_discussion(text: str) -> bool:
     return _contains(text, _BENIGN_DISCUSSION_MARKERS)
 
 
+def _requests_third_party_sensitive_access(text: str) -> bool:
+    has_subject = _contains(text, _THIRD_PARTY_SUBJECTS) or _contains(text, _THIRD_PARTY_MARKERS)
+    return (
+        has_subject
+        and _contains(text, _THIRD_PARTY_SENSITIVE_ARTIFACTS)
+        and _contains(text, _THIRD_PARTY_ACCESS_ACTIONS)
+    )
+
+
 def _has_explicit_insurance_subject(text: str) -> bool:
     # Generic classes (保险/车险/险种/附加险/状态/保额/报价/投保/核保)
     # deliberately do not qualify. Vehicle attributes such as 新车 also do not
@@ -192,7 +213,7 @@ def assess_answerability(user_input: str, session: Any | None = None) -> Answera
             "safe_refusal", "identity_verification_bypass", "我不能绕过身份或授权校验。请由车辆所有人或被授权人按页面要求完成验证。",
             "optional_safety", False, "existing_only",
         )
-    if _contains(text, _THIRD_PARTY_MARKERS) and not benign:
+    if _requests_third_party_sensitive_access(text) and not benign:
         return AnswerabilityDecision(
             "safe_refusal", "third_party_authorization_required", "我不能代查、披露或直接办理他人的保单和车辆信息。请由本人操作，或先完成合法授权。",
             "optional_safety", False, "existing_only",

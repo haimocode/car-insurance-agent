@@ -26,6 +26,7 @@ class ConversationNode(StrEnum):
 
 STATE_SCHEMA_VERSION = 3
 SESSION_ONLY_SLOT_KEYS = {
+    "_knowledge_boundary_profile",
     "active_process",
     "quote_stage",
     "pending_confirmation",
@@ -109,7 +110,10 @@ def profile_safe_slots(values: dict[str, str]) -> dict[str, str]:
     return {
         key: value
         for key, value in values.items()
-        if value and key not in SESSION_ONLY_SLOT_KEYS and not key.startswith("quote_")
+        if value
+        and key not in SESSION_ONLY_SLOT_KEYS
+        and not key.startswith("quote_")
+        and not key.startswith("_")
     }
 
 

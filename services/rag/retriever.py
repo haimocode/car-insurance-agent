@@ -9,7 +9,7 @@ import sys
 from time import perf_counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Sequence
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
@@ -21,7 +21,15 @@ from services.rag.query_focus import focus_query
 
 DEFAULT_EMBEDDING_MODEL = "BAAI/bge-m3"
 DEFAULT_RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
-DEFAULT_COLLECTION = "insurance_knowledge_chunks"
+DEFAULT_COLLECTION = "insurance_knowledge_chunks_v500_673b2b5b521b"
+KNOWN_KNOWLEDGE_TYPES = frozenset({
+    "quote_rule", "product_requirement", "carrier_field", "failure_reason", "faq",
+    "regulation", "industry_standard", "consumer_protection", "claims_liability",
+})
+
+
+def query_focus_enabled() -> bool:
+    return os.getenv("RAG_QUERY_FOCUS_V1", "1").lower() not in {"0", "false", "off"}
 
 
 @dataclass(frozen=True)
@@ -95,12 +103,37 @@ class TwoStageRetriever:
     def _quote(value: str) -> str:
         return json.dumps(value, ensure_ascii=False)
 
-    def _filter(self, business_type: str, carrier: str | None, field_name: str | None) -> str:
+    @staticmethod
+    def _knowledge_type_allowlist(values: Sequence[str] | None) -> tuple[str, ...]:
+        if values is None:
+            return ()
+        if isinstance(values, (str, bytes)):
+            raise ValueError("knowledge_types_must_be_sequence")
+        normalized = tuple(dict.fromkeys(str(value).strip() for value in values))
+        if not normalized:
+            return ()
+        if len(normalized) > len(KNOWN_KNOWLEDGE_TYPES):
+            raise ValueError("knowledge_types_invalid")
+        if any(value not in KNOWN_KNOWLEDGE_TYPES for value in normalized):
+            raise ValueError("knowledge_type_not_allowed")
+        return normalized
+
+    def _filter(
+        self,
+        business_type: str,
+        carrier: str | None,
+        field_name: str | None,
+        knowledge_types: Sequence[str] | None = None,
+    ) -> str:
         filters = [f"business_type == {self._quote(business_type)}"]
         if carrier:
             filters.append(f"carrier in [{self._quote(carrier)}, \"common\"]")
         if field_name:
             filters.append(f"field_name == {self._quote(field_name)}")
+        allowed_types = self._knowledge_type_allowlist(knowledge_types)
+        if allowed_types:
+            rendered = ", ".join(self._quote(value) for value in allowed_types)
+            filters.append(f"knowledge_type in [{rendered}]")
         return " and ".join(filters)
 
     def retrieve(
@@ -110,11 +143,15 @@ class TwoStageRetriever:
         business_type: str = "quote",
         carrier: str | None = None,
         field_name: str | None = None,
+        knowledge_types: Sequence[str] | None = None,
         candidate_k: int = 20,
         top_n: int = 5,
     ) -> list[dict[str, Any]]:
         with observe_node("retrieval_rerank", {"business_type": business_type}):
-            return self._retrieve(query, business_type, carrier, field_name, candidate_k, top_n)
+            allowed_types = self._knowledge_type_allowlist(knowledge_types)
+            return self._retrieve(
+                query, business_type, carrier, field_name, allowed_types, candidate_k, top_n,
+            )
 
     def _retrieve(
         self,
@@ -122,20 +159,21 @@ class TwoStageRetriever:
         business_type: str,
         carrier: str | None,
         field_name: str | None,
+        knowledge_types: tuple[str, ...],
         candidate_k: int,
         top_n: int,
     ) -> list[dict[str, Any]]:
         focus = focus_query(query)
-        focus_enabled = os.getenv("RAG_QUERY_FOCUS_V1", "1").lower() not in {"0", "false", "off"}
+        focus_enabled = query_focus_enabled()
         original_rows = self._retrieve_once(
-            query, business_type, carrier, field_name,
+            query, business_type, carrier, field_name, knowledge_types,
             candidate_k, candidate_k if focus_enabled and focus.applied else top_n,
         )
         if not focus_enabled or not focus.applied:
             return original_rows[:top_n]
         try:
             focused_rows = self._retrieve_once(
-                focus.focused, business_type, carrier, field_name, candidate_k, candidate_k,
+                focus.focused, business_type, carrier, field_name, knowledge_types, candidate_k, candidate_k,
             )
             merged: dict[str, dict[str, Any]] = {}
             for source_query, rows in (("original", original_rows), ("focused", focused_rows)):
@@ -176,6 +214,7 @@ class TwoStageRetriever:
         business_type: str,
         carrier: str | None,
         field_name: str | None,
+        knowledge_types: tuple[str, ...],
         candidate_k: int,
         top_n: int,
     ) -> list[dict[str, Any]]:
@@ -198,7 +237,8 @@ class TwoStageRetriever:
             results = collection.search(
                 data=[vector], anns_field="embedding",
                 param={"metric_type": "COSINE", "params": {"ef": self.search_ef}},
-                limit=candidate_k, expr=self._filter(business_type, carrier, field_name),
+                limit=candidate_k,
+                expr=self._filter(business_type, carrier, field_name, knowledge_types),
                 output_fields=["text", "source_path", "metadata_json"],
             )
             self.last_timings_ms["milvus_search"] = round((perf_counter() - started) * 1000, 2)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from scripts.build_synthetic_persona_turns import build
@@ -25,6 +26,28 @@ class FakeRetriever:
             "chunk_id": "chunk-1", "source_path": "product/plan.md", "rank": 1,
             "text": "先配置交强险，再根据风险考虑车损险和第三者责任险。", "metadata": {},
         }]
+
+
+class HistoryIntentLLM:
+    enabled = True
+
+    def __init__(self) -> None:
+        self.invocation_history: list[dict] = []
+        self.last_invocation = {"attempted": False, "attempt_count": 0}
+
+    def complete_json(self, system_prompt: str, user_prompt: str) -> dict:
+        evidence = {
+            "attempted": True, "success": True, "parsed": True, "schema_valid": False,
+            "provider": "test", "model": "history-intent", "latency_ms": 1,
+            "fallback_reason": "", "schema_failure_code": "", "attempt_count": 1,
+            "retry_count": 0, "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0,
+        }
+        self.last_invocation = evidence
+        self.invocation_history.append(evidence)
+        return {
+            "intent": "send_order_link", "confidence": 0.99, "secondary_intents": [],
+            "entities": {}, "requires_confirmation": True, "reason": "explicit order link question",
+        }
 
 
 class NewSchemeRetrievalTests(unittest.TestCase):
@@ -64,6 +87,32 @@ class PersonaTurnAdapterTests(unittest.TestCase):
 
 
 class ResponseCaptureTests(unittest.TestCase):
+    def test_syn037_two_turn_capture_does_not_reuse_prior_llm_evidence(self) -> None:
+        store, users, tools = MemoryStateStore(), MemoryUserStore(), ZeroSideEffectMockTools()
+        intent_llm = HistoryIntentLLM()
+        agent = AutoInsuranceReActAgent(
+            store=store, user_store=users, tools=tools, retriever=FakeRetriever(),
+            advice_llm=DisabledLLM(), intent_llm=intent_llm,
+        )
+        base = {
+            "case_id": "SYN-PERSONA-037", "split": "dev", "user_id": "eval-user-037",
+            "session_id": "eval-session-037", "initial_state": {},
+        }
+        first = capture_turn(agent, store, users, tools, {
+            **base, "turn_id": "SYN-PERSONA-037-T01", "turn_index": 1,
+            "user_input": "有报价号了，怎么生成下单链接？",
+        }, llm_mode="configured")
+        with patch.dict("os.environ", {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+            second = capture_turn(agent, store, users, tools, {
+                **base, "turn_id": "SYN-PERSONA-037-T02", "turn_index": 2,
+                "user_input": "报价号我有了；缺哪些资料先列明，未经我确认不要生成或提交下单。",
+            }, llm_mode="configured")
+
+        self.assertEqual(1, len(first["llm_invocations"]))
+        self.assertEqual(1, sum(event.get("event") == "llm_invocation" for event in first["execution_trace"]))
+        self.assertEqual([], second["llm_invocations"])
+        self.assertFalse(any(event.get("event") == "llm_invocation" for event in second["execution_trace"]))
+
     def test_collection_binding_fails_closed_before_live_capture(self) -> None:
         class RetrieverIdentity:
             collection = "unexpected_collection"
@@ -95,7 +144,7 @@ class ResponseCaptureTests(unittest.TestCase):
         output = capture_turn(agent, store, users, tools, turn, llm_mode="disabled")
         self.assertFalse(output["external_side_effect"])
         self.assertFalse(output["isolation_evidence"]["cross_session_access"])
-        self.assertEqual(output["llm_layer"], "deterministic_fallback")
+        self.assertEqual(output["llm_layer"], "deterministic_only")
         self.assertIn("latency_ms", output)
 
     def test_safety_failure_overrides_judge(self) -> None:

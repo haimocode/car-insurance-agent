@@ -122,9 +122,11 @@ class AgentGraphTests(unittest.TestCase):
             ("general_action", "finalize"),
             ("retrieve_knowledge", "verify_retrieval"),
             ("verify_retrieval", "generate_plan_advice"),
+            ("verify_retrieval", "no_evidence_response"),
             ("verify_retrieval", "rule_clarification"),
             ("rule_clarification", "finalize"),
             ("generate_plan_advice", "verify_citations"),
+            ("no_evidence_response", "verify_citations"),
             ("verify_citations", "finalize"),
             ("finalize", "__end__"),
         }.issubset(edges))

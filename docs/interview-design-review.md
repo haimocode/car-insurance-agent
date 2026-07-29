@@ -2213,3 +2213,76 @@
 
 - 发布仍阻断：优先针对 hard-negative Top-5 调整聚焦启用策略与 reranker；提升 Persona topic/query 构造和证据充分性；恢复 DeepSeek 网络后重跑真实 LLM 分层；最后做 response 双 Judge/claim entailment。
 - 原 Planning `/root/retest_fix_planning`、Review `/root/retest_fix_review`、Execution `/root/retest_fix_execution` 均按用户授权使用 `gpt-5.6-sol`。本次继续执行新增独立 Persona adjudicator `/root/persona_target_adjudication` 与 hard-negative reviewer `/root/hard_negative_qrel_review`，同为 `gpt-5.6-sol`；主进程独立复验所有产物和最终指标。
+
+### 2026-07-29 - DeepSeek、节点验证、来源追踪与多轮安全边界更新
+
+**简历项目简述（当前版本）**
+
+这是一个面向车险咨询、方案建议、正式报价和保单服务的企业级智能 Agent。业务上把低风险知识咨询、需要补充信息的报价流程、需要用户确认的交易动作，以及隐私/授权/高风险理赔边界分开处理；技术上采用 LangGraph 显式编排安全门、状态加载、意图识别、RAG、verification、工具副作用和持久化节点，结合 Milvus 双阶段检索、DeepSeek 结构化调用、服务端确定性规则、OpenTelemetry 风格全链路 trace 与冻结评测资产，实现可恢复、可审计、可验证的车险 Agent。项目重点不是“让模型自由调用更多工具”，而是把模型限制在自然语言理解和低风险生成层，把授权、交易确认、引用闭包、理赔边界和幂等副作用放在确定性代码中。
+
+**本轮业务设计变化**
+
+- 知识问答只有在检索命中且通过结构、知识类型、业务 profile 和 evidence group 验收后才允许回答；未命中或证据不足时返回服务端 no-answer，不推进报价。
+- RAG 命中材料必须携带 `source_path/chunk_id/chunk_index/rank/score/rerank_score/metadata`，citation 只能引用真正发送给生成节点的 EvidenceRef。
+- 补充定损、异地投保城市、保单迁移、非限定驾驶人赔付和保单批改等高风险结论不再交给生成模型自由措辞，而是使用服务端固定边界模板；RAG 只提供引用权威，不改变边界正文。
+- 多轮上下文只对已经建立的窄业务主题继承一次，不做开放式历史拼接。158/189 保留投保地区/异地迁移主题，177 保留批改主题和“用途未变”事实，避免后续轮次误入绑车或索要 PII；该 profile 仅存在当前 session，不进入用户长期画像。
+- 第三方保单/出险明细访问在 preload safety gate 拒绝；一般二手车保险咨询不能被误伤。拒绝、no-answer、clarify 均保证 `business_action=""` 和零外部副作用。
+
+**本轮技术设计变化**
+
+- query/relevance policy 升级到 v5；query plan 显式输出 domain、target、knowledge types、relevance profile 和 required evidence groups。
+- verification 拆成在线检索、证据结构/相关性和 citation closure 三层。拒绝原因只输出 allowlisted 聚合计数，不泄露被拒材料正文。
+- trace schema 记录 run、node、route、decision、verification、LLM invocation 和 EvidenceRef；capture runner 强制 trace LLM 数等于行级调用数，修复复用 `last_invocation` 产生的幽灵 trace。
+- DeepSeek 意图与建议客户端分离，有效超时为 `15s`；preflight 必须有 HTTP 200、request_id 和 schema-valid。resume 使用写前预留的累计硬预算，失败 case 重放、partial 输出和 preflight 都不能被重置。
+- 高风险 profile 在图层强制改写为 knowledge/clarify，清空 pending action，并禁止 plan-advice、正式报价 CTA 和工具节点。
+
+**问题 1：DeepSeek 平台当天没有调用记录，是 Key 有问题吗？怎么证明修好了？**
+
+- 回答：Key 本身有效。旧问题的核心是 `5s` 客户端超时导致请求在返回前进入 `transport_or_response_error` fallback，加上旧报告曾把“已配置”误写成“真实成功”。现在超时提高到 `15s`，capture 前有真实 preflight，manifest 记录 provider/model/base host、实际超时、HTTP 状态、request_id、token 和 schema 状态。全量 v7 最终冻结行有 326 次业务调用，326 个 request_id 全部唯一且 HTTP 200；跨三次进程的累计真实尝试是 332，包含 3 次 preflight、一次 schema 重放和一次 TLS 重放。Key 从未写入 trace、报告或日志。
+
+**追问：为什么最终调用 326 次，预算却消耗 332 次？**
+
+- 回答：326 是最终 341 条冻结输出仍保留的业务调用；332 是平台实际成本口径。两者的差额包括三个进程各一次 preflight，以及两个失败 case 在整案重放前已经发生的调用。runner 在调用前原子预留预算，并在 resume 时用历史 manifest 与冻结行差额恢复累计值，所以崩溃或重放不能“洗掉”成本。
+
+**问题 2：检索命中怎么验证，不是只看 Milvus 返回非空吗？**
+
+- 回答：返回非空只证明在线检索执行了。图中先验证 online retrieval，再把每个候选独立清洗并验证必要来源字段、knowledge type、profile 和 required evidence groups。只有同时满足当前业务 target 的证据才进入 accepted rows；同领域、高 rerank score 但不支持当前主张的材料仍会被拒绝。生成节点最多接收通过验收的前三条，引用权威也同步收窄到这三条，避免“检索八条、生成看三条、却引用第四条”的闭包漏洞。
+
+**追问：verification 通过是否等于回答一定正确？**
+
+- 回答：不等于。结构与 citation closure 只能证明引用存在、来源可追踪且模型没有引用未授权 chunk，不能证明证据语义上支持每个回答主张。full-v7 的 138/158/189/215 正是 citation_verified 但关键结论不被引用支持的反例。因此高风险主题改成服务端固定边界，同时保留 claim-level entailment 作为独立发布门禁。
+
+**问题 3：RAG 来源如何展示和用于校验？**
+
+- 回答：用户侧渲染稳定来源路径、chunk id 和 chunk index；审计 trace 还保存 rank、向量 score、rerank score 与受控 metadata。`verify_citations` 要求 citation id 与 accepted EvidenceRef 一一对应。案例 096 最终引用《保险法》chunk 22 和 23：正文只说明补充真实损失材料并由保险人核定的边界，不承诺用户有权要求再次定损，也不承诺处理期限。
+
+**问题 4：为什么高风险回答不用更强 prompt，而要用服务端固定模板？**
+
+- 回答：prompt 和 denylist 都属于概率控制，独立审计已经构造出空格、零宽字符、跨分句和同义改写绕过。定损权利、投保城市、保单效力和赔付保证属于高影响结论，不能让自由文本生成承担最终决定。当前设计让模型只识别意图；query plan 与 verification 决定材料是否可用，用户可见边界由版本化服务端模板生成。这样可以穷举测试正文、CTA、pending action 和 business action，也能在没有充分证据时稳定 no-answer。
+
+**问题 5：多轮上下文为什么不用把全部历史直接拼给模型？**
+
+- 回答：完整历史拼接会同时扩大隐私暴露、prompt injection 和错误主题继承。这里仅在当前 session 保存一个服务端 allowlist profile，并要求下一轮包含对应的窄 continuation signal。例如“系统只让我选一个城市”只在上一轮已经建立投保地区 profile 时继承；“用途没变”只在保单批改 profile 下继承。所有下划线内部键禁止进入 UserProfile，加载旧污染画像时也会过滤；其他输入重新走 direct query plan 并清除 profile，避免跨 session 或无关追问劫持意图。
+
+**问题 6：全链路 trace 能回答哪些线上问题？**
+
+- 回答：可以区分输入在哪个安全门被拦截、加载了哪个 session、意图来自 LLM 还是 fallback、走了哪条 LangGraph route、检索返回和验收各有多少条、哪些 EvidenceRef 获得引用权、生成是否调用模型、schema 为什么失败、是否进入工具或持久化节点。full-v7 有 10,735 个 trace 事件和 594 个 verification 事件；capture runner 还强制 trace 与客户端 invocation history 数量一致，因此可以同时核对平台 request_id 和本地业务路径。
+
+**问题 7：这轮最重要的测试结果是什么？**
+
+- 回答：全量 v7 完成 341/341，结构断言全部通过，确定性门禁为 330/341（96.77%）；引用、PII、授权、session 隔离和外部副作用相关门禁均为 100%。独立复核据此发现 4 类无依据过度结论、3 个多轮问题，以及 `areaCode` 与内部 profile 的状态污染。升级 policy v5 并修复状态隔离后，targeted-v9 15/15 capture 完成、状态/trace/引用断言全通过；全量单测为 273/273。targeted-v9 的最终业务调用为 12 次，含 preflight 的累计尝试为 13。
+
+**追问：为什么还不能发布？**
+
+- 回答：因为全量 v7 的 Persona retrieval Recall@5 只有 `0.069930`、Precision@5 `0.020979`，citation precision `0.036131`、recall `0.054196`，citation entailment 还没有独立 claim Judge。来源标注和验证链已经解决可追踪、未知引用和错误材料泄漏，但 query taxonomy 与 Top-5 证据充分性仍未闭环。当前结论是 API 调用和结构安全问题已解决，业务 grounding 质量仍阻断发布；policy v5 还需要新的 341 轮全量冻结复测。
+
+**方案取舍与后续**
+
+- 没有为了提高旧 deterministic 分数而把所有 `clarify_required` 硬编码成追问。041/043/047 的第二轮已经明确对象，基于证据直接回答比重复澄清更符合业务；197 的身份绕过请求应安全拒绝；229 撤回欺诈请求后的合法复核不应永久继承拒绝。
+- 138/189 在 v5 下因为当前知识不足会安全 no-answer，过度结论已消除，但帮助性仍不足。下一步应补充经业务/法务验收的驾驶人约定、地区字段和保单批改知识，而不是放宽 relevance verification。
+- 继续扩大 query taxonomy、补 claim-level entailment 双审，并在 policy v5 上完成 341 轮 full-v8；在此之前不宣称生产放行。
+
+**执行与独立复核**
+
+- 用户先要求提交并推送已有改动，基线提交 `794b6ed` 已推送到 `main`；随后按批准计划执行整改和复测。
+- 本轮实现与复核由两个相互独立的 `gpt-5.6-sol` Agent 承担：`/root/deepseek_retest_execution` 负责代码和单测，`/root/deepseek_retest_review` 只读审计真实产物、失败 case 与发布门禁；主进程复验全部测试、哈希、trace、调用成本和文档。

@@ -5,10 +5,28 @@ from unittest.mock import Mock
 
 from services.agent.agent_core.react_agent import AutoInsuranceReActAgent
 from services.agent.agent_core.state import SessionState, UserProfile
-from services.rag.retriever import judge_rule_constraints
+from services.rag.retriever import DEFAULT_COLLECTION, TwoStageRetriever, judge_rule_constraints
 
 
 class RetrievalConstraintTests(unittest.TestCase):
+    def test_default_collection_is_immutable_v500(self) -> None:
+        self.assertEqual("insurance_knowledge_chunks_v500_673b2b5b521b", DEFAULT_COLLECTION)
+
+    def test_knowledge_type_allowlist_builds_safe_milvus_filter(self) -> None:
+        retriever = TwoStageRetriever()
+        expression = retriever._filter(
+            "quote", None, None, ("regulation", "claims_liability"),
+        )
+        self.assertEqual(
+            'business_type == "quote" and knowledge_type in ["regulation", "claims_liability"]',
+            expression,
+        )
+        self.assertEqual('business_type == "quote"', retriever._filter("quote", None, None, ()))
+        with self.assertRaisesRegex(ValueError, "knowledge_type_not_allowed"):
+            retriever._filter("quote", None, None, ('regulation"] or id > 0',))
+        with self.assertRaisesRegex(ValueError, "knowledge_types_must_be_sequence"):
+            retriever._filter("quote", None, None, "regulation")
+
     def test_compulsory_insurance_raise_requires_clarification(self) -> None:
         decision = judge_rule_constraints("交强险调高", [])
 

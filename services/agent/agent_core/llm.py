@@ -29,11 +29,11 @@ class LLMConfig:
     api_key: str
     base_url: str
     model: str
-    timeout_seconds: float = 5.0
+    timeout_seconds: float = 15.0
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
-        raw_timeout = os.getenv("LLM_TIMEOUT_SECONDS", "5")
+        raw_timeout = os.getenv("LLM_TIMEOUT_SECONDS", "15")
         try:
             timeout = float(raw_timeout)
         except (TypeError, ValueError):

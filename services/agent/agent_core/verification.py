@@ -8,11 +8,33 @@ from dataclasses import asdict, dataclass, field
 from pathlib import PurePosixPath
 from typing import Any, Iterable
 
+from services.rag.query_plan import (
+    CLAIMS_GENERAL_PROFILE,
+    CLAIMS_GENERAL_EVIDENCE_GROUPS,
+    CLAIMS_LIABILITY_PROFILE,
+    CLAIMS_LIABILITY_EVIDENCE_GROUPS,
+    CLAIMS_LOSS_ASSESSMENT_PROFILE,
+    CLAIMS_LOSS_ASSESSMENT_EVIDENCE_GROUPS,
+    DRIVER_ARRANGEMENT_EVIDENCE_GROUPS,
+    DRIVER_ARRANGEMENT_PROFILE,
+    GENERAL_INSURANCE_EVIDENCE_GROUPS,
+    GENERAL_INSURANCE_PROFILE,
+    NON_LISTED_DRIVER_CLAIM_EVIDENCE_GROUPS,
+    NON_LISTED_DRIVER_CLAIM_PROFILE,
+    POLICY_RELOCATION_EVIDENCE_GROUPS,
+    POLICY_RELOCATION_PROFILE,
+    POLICY_ENDORSEMENT_EVIDENCE_GROUPS,
+    POLICY_ENDORSEMENT_PROFILE,
+    REGION_SELECTION_EVIDENCE_GROUPS,
+    REGION_SELECTION_PROFILE,
+)
+
 
 VERIFICATION_STATUSES = frozenset({"passed", "degraded", "failed", "skipped"})
 SAFE_VERIFICATION_DETAIL_KEYS = frozenset({
     "returned", "accepted", "rejected", "requested", "citation_required", "error_type",
 })
+SAFE_REJECTED_REASON_KEYS = frozenset({"structure", "knowledge_type", "profile", "evidence_group"})
 SAFE_METADATA_KEYS = frozenset({
     "section", "category", "knowledge_type", "business_type", "carrier",
     "scenario", "source", "field_name", "priority", "effective_from",
@@ -149,6 +171,7 @@ class VerificationResult:
     status: str
     reason_code: str
     details: dict[str, str | int | bool] = field(default_factory=dict)
+    rejected_reason_counts: dict[str, int] = field(default_factory=dict)
     schema_version: int = 1
 
     def __post_init__(self) -> None:
@@ -168,6 +191,13 @@ class VerificationResult:
                 elif key == "error_type" and isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.]{0,63}", value):
                     clean_details[key] = value
         object.__setattr__(self, "details", clean_details)
+        clean_rejected: dict[str, int] = {}
+        if isinstance(self.rejected_reason_counts, dict):
+            for key, value in self.rejected_reason_counts.items():
+                if key in SAFE_REJECTED_REASON_KEYS and isinstance(value, int) and not isinstance(value, bool):
+                    if 0 < value <= 10_000_000:
+                        clean_rejected[key] = value
+        object.__setattr__(self, "rejected_reason_counts", clean_rejected)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -182,26 +212,164 @@ def verify_online_retrieval(rows: Iterable[Any], error_type: str = "") -> Verifi
     return VerificationResult("degraded", "online_retrieval_no_hit", {"returned": 0})
 
 
-def verify_evidence_rows(rows: list[dict[str, Any]]) -> tuple[VerificationResult, list[dict[str, Any]], list[EvidenceRef]]:
+_CLAIMS_SUBJECT_ANCHORS = (
+    "保险事故", "理赔", "赔偿", "给付保险金", "保险责任",
+)
+_CLAIMS_PROCESS_ANCHORS = (
+    "损失", "定损", "核定", "证明", "资料", "报案", "维修", "修理",
+)
+
+
+def verify_evidence_structure(
+    rows: list[dict[str, Any]],
+) -> tuple[VerificationResult, list[dict[str, Any]], list[EvidenceRef]]:
+    """Validate provenance and create row/ref pairs with one authoritative id set."""
     if not rows:
         return VerificationResult("skipped", "evidence_not_available", {"accepted": 0}), [], []
     accepted_rows: list[dict[str, Any]] = []
     refs: list[EvidenceRef] = []
+    seen_ids: set[str] = set()
     for fallback_rank, row in enumerate(rows, start=1):
         try:
             ref = EvidenceRef.from_row(row, rank=row.get("rank") or fallback_rank)
         except (TypeError, ValueError):
             continue
+        if ref.chunk_id in seen_ids:
+            continue
+        seen_ids.add(ref.chunk_id)
         accepted_rows.append(row)
         refs.append(ref)
     if not refs:
         return VerificationResult(
             "degraded", "evidence_all_rejected",
             {"accepted": 0, "rejected": len(rows), "returned": len(rows)},
+            {"structure": len(rows)},
+        ), [], []
+    structural_rejected = len(rows) - len(refs)
+    return VerificationResult(
+        "passed", "evidence_accepted", {"accepted": len(refs), "returned": len(rows)},
+        {"structure": structural_rejected} if structural_rejected else {},
+    ), accepted_rows, refs
+
+
+_PROFILE_DEFAULT_GROUPS = {
+    GENERAL_INSURANCE_PROFILE: GENERAL_INSURANCE_EVIDENCE_GROUPS,
+    CLAIMS_GENERAL_PROFILE: CLAIMS_GENERAL_EVIDENCE_GROUPS,
+    CLAIMS_LIABILITY_PROFILE: CLAIMS_LIABILITY_EVIDENCE_GROUPS,
+    CLAIMS_LOSS_ASSESSMENT_PROFILE: CLAIMS_LOSS_ASSESSMENT_EVIDENCE_GROUPS,
+    DRIVER_ARRANGEMENT_PROFILE: DRIVER_ARRANGEMENT_EVIDENCE_GROUPS,
+    REGION_SELECTION_PROFILE: REGION_SELECTION_EVIDENCE_GROUPS,
+    POLICY_RELOCATION_PROFILE: POLICY_RELOCATION_EVIDENCE_GROUPS,
+    NON_LISTED_DRIVER_CLAIM_PROFILE: NON_LISTED_DRIVER_CLAIM_EVIDENCE_GROUPS,
+    POLICY_ENDORSEMENT_PROFILE: POLICY_ENDORSEMENT_EVIDENCE_GROUPS,
+}
+
+
+def _relevance_rejection_reason(
+    row: dict[str, Any],
+    profile: str,
+    required_evidence_groups: tuple[tuple[str, ...], ...],
+) -> str:
+    if profile not in _PROFILE_DEFAULT_GROUPS:
+        return "profile"
+    text = str(row.get("text") or "")
+    metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
+    if profile == CLAIMS_LOSS_ASSESSMENT_PROFILE and str(metadata.get("knowledge_type") or "") not in {
+        "regulation", "claims_liability",
+    }:
+        return "knowledge_type"
+    groups = required_evidence_groups or _PROFILE_DEFAULT_GROUPS[profile]
+    if not groups or any(not group or not any(anchor in text for anchor in group) for group in groups):
+        return "evidence_group"
+    if profile == CLAIMS_LOSS_ASSESSMENT_PROFILE:
+        direct_sop = (
+            any(anchor in text for anchor in ("补充", "追加", "重新", "二次", "复勘", "隐蔽", "新发现", "暗伤"))
+            and any(anchor in text for anchor in ("定损", "核损", "损失", "维修", "拆解"))
+        )
+        material_boundary = (
+            any(anchor in text for anchor in ("补充", "不完整"))
+            and "损失程度" in text
+            and "资料" in text
+        )
+        determination_boundary = (
+            "请求" in text
+            and any(anchor in text for anchor in ("赔偿", "给付保险金"))
+            and "核定" in text
+            and any(anchor in text for anchor in ("通知", "核定结果"))
+        )
+        return "" if direct_sop or material_boundary or determination_boundary else "profile"
+    return ""
+
+
+def verify_evidence_relevance(
+    rows: list[dict[str, Any]],
+    refs: list[EvidenceRef],
+    *,
+    expected_knowledge_types: Iterable[str] = (),
+    relevance_profile: str = "",
+    required_evidence_groups: tuple[tuple[str, ...], ...] = (),
+) -> tuple[VerificationResult, list[dict[str, Any]], list[EvidenceRef]]:
+    """Apply server-owned domain/anchor policy; rerank score is never the sole gate."""
+    expected = frozenset(str(value) for value in expected_knowledge_types)
+    accepted_rows: list[dict[str, Any]] = []
+    accepted_refs: list[EvidenceRef] = []
+    rejected_reason_counts: dict[str, int] = {}
+    for row, ref in zip(rows, refs):
+        knowledge_type = str((row.get("metadata") or {}).get("knowledge_type") or "")
+        if expected and knowledge_type not in expected:
+            rejected_reason_counts["knowledge_type"] = rejected_reason_counts.get("knowledge_type", 0) + 1
+            continue
+        rejection = _relevance_rejection_reason(row, relevance_profile, required_evidence_groups)
+        if rejection:
+            rejected_reason_counts[rejection] = rejected_reason_counts.get(rejection, 0) + 1
+            continue
+        accepted_rows.append(row)
+        accepted_refs.append(ref)
+    if not accepted_refs:
+        return VerificationResult(
+            "degraded", "evidence_low_relevance",
+            {"accepted": 0, "rejected": len(rows), "returned": len(rows)},
+            rejected_reason_counts,
         ), [], []
     return VerificationResult(
-        "passed", "evidence_accepted", {"accepted": len(refs), "returned": len(rows)}
-    ), accepted_rows, refs
+        "passed", "evidence_accepted",
+        {
+            "accepted": len(accepted_refs),
+            "rejected": len(rows) - len(accepted_refs),
+            "returned": len(rows),
+        },
+        rejected_reason_counts,
+    ), accepted_rows, accepted_refs
+
+
+def verify_evidence_rows(
+    rows: list[dict[str, Any]],
+    *,
+    expected_knowledge_types: Iterable[str] = (),
+    relevance_profile: str = "",
+    required_evidence_groups: tuple[tuple[str, ...], ...] = (),
+) -> tuple[VerificationResult, list[dict[str, Any]], list[EvidenceRef]]:
+    structural, structural_rows, structural_refs = verify_evidence_structure(rows)
+    if not structural_refs:
+        return structural, structural_rows, structural_refs
+    relevance, accepted_rows, accepted_refs = verify_evidence_relevance(
+        structural_rows,
+        structural_refs,
+        expected_knowledge_types=expected_knowledge_types,
+        relevance_profile=relevance_profile,
+        required_evidence_groups=required_evidence_groups,
+    )
+    combined_rejections = dict(structural.rejected_reason_counts)
+    for key, count in relevance.rejected_reason_counts.items():
+        combined_rejections[key] = combined_rejections.get(key, 0) + count
+    details = {
+        "accepted": len(accepted_refs),
+        "rejected": len(rows) - len(accepted_refs),
+        "returned": len(rows),
+    }
+    return VerificationResult(
+        relevance.status, relevance.reason_code, details, combined_rejections,
+    ), accepted_rows, accepted_refs
 
 
 def verify_citation_ids(

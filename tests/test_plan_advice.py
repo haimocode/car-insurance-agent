@@ -6,8 +6,23 @@ import unittest
 from unittest.mock import Mock, patch
 
 from services.agent.agent_core.react_agent import AutoInsuranceReActAgent
+from services.agent.agent_core.intents import IntentResult
 from services.agent.agent_core.state import SessionState, UserProfile
 from services.agent.agent_core.verification import EvidenceRef
+from services.rag.query_plan import (
+    DRIVER_ARRANGEMENT_PROFILE,
+    NON_LISTED_DRIVER_CLAIM_PROFILE,
+    POLICY_RELOCATION_PROFILE,
+    POLICY_ENDORSEMENT_PROFILE,
+    REGION_SELECTION_PROFILE,
+)
+from tests.helpers.quote_test_utils import (
+    CountingTools,
+    DisabledLLM,
+    FakeRetriever,
+    MemoryStateStore,
+    MemoryUserStore,
+)
 
 
 class FakeAdviceLLM:
@@ -64,6 +79,295 @@ def safe_chunks() -> list[dict]:
 
 
 class PlanAdviceTests(unittest.TestCase):
+    @staticmethod
+    def _boundary_rows() -> list[dict]:
+        return [
+            {
+                "id": "driver-boundary", "chunk_id": "driver-boundary", "chunk_index": 1,
+                "source_path": "faq/driver-boundary.md",
+                "text": "保险合同和保单中的指定驾驶人或限定司机约定，应结合实际驾驶频率核对。",
+                "metadata": {"knowledge_type": "faq"},
+            },
+            {
+                "id": "region-boundary", "chunk_id": "region-boundary", "chunk_index": 2,
+                "source_path": "faq/region-boundary.md",
+                "text": "投保城市和投保地区应依据字段定义，如实填写车辆登记地、长期使用地，并按承保区域规则核验。",
+                "metadata": {"knowledge_type": "faq"},
+            },
+            {
+                "id": "relocation-boundary", "chunk_id": "relocation-boundary", "chunk_index": 3,
+                "source_path": "faq/relocation-boundary.md",
+                "text": "车辆常驻使用地或地址异地变更后，是否需要保单批改应根据保险合同条款并向保险公司承保方确认。",
+                "metadata": {"knowledge_type": "faq"},
+            },
+            {
+                "id": "claim-driver-boundary", "chunk_id": "claim-driver-boundary", "chunk_index": 4,
+                "source_path": "regulations/driver-claim-boundary.md",
+                "text": "驾驶人具备驾驶资格时，保险责任和事故赔偿仍应结合事故认定、保单条款判断。",
+                "metadata": {"knowledge_type": "regulation"},
+            },
+            {
+                "id": "endorsement-boundary", "chunk_id": "endorsement-boundary", "chunk_index": 5,
+                "source_path": "faq/endorsement-boundary.md",
+                "text": "保单批改应核对驾驶人、车辆常驻使用地或城市以及用途，生效以保险合同和承保方回执为准。",
+                "metadata": {"knowledge_type": "faq"},
+            },
+        ]
+
+    def test_v7_boundary_profiles_use_server_templates_and_verified_citations(self) -> None:
+        cases = (
+            (
+                "SYN-138", "保单没写指定司机，他们一个月开两三次。", "plan_advice",
+                "不能据此直接得出保障范围", ("回复确认", "正式报价"),
+            ),
+            (
+                "SYN-158", "登记在老家，车一直在北京开，投保地区填哪个？", "knowledge_qa",
+                "不能仅凭对话代填某一个投保城市", ("填北京", "填老家"),
+            ),
+            (
+                "SYN-189", "下个月搬广州，保单要不要跟着改？", "knowledge_qa",
+                "不能仅凭搬家或异地长期使用认定需要批改", ("必须批改", "保单失效"),
+            ),
+            (
+                "SYN-215", "他有驾照，我的保单没写限定司机。", "knowledge_qa",
+                "不等于事故一定赔付", ("保证赔付", "一定会赔"),
+            ),
+        )
+        for session_id, query, intent_name, expected, forbidden in cases:
+            with self.subTest(session_id=session_id):
+                store = MemoryStateStore(SessionState(session_id=session_id, pending_action="formal_quote"))
+                agent = AutoInsuranceReActAgent(
+                    store=store, user_store=MemoryUserStore(), tools=CountingTools(),
+                    retriever=FakeRetriever(rows=self._boundary_rows()),
+                    advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+                )
+                with patch("services.agent.agent_core.agent_graph.classify_intent", return_value=IntentResult(
+                    intent_name, 0.99, "forced v7 boundary", source="test",
+                )):
+                    result = agent.run_detailed(session_id, query, "v7-user")
+
+                observation = result.steps[-1].observation
+                self.assertEqual("answer", result.response_mode)
+                self.assertEqual("knowledge_qa", result.decision_action)
+                self.assertEqual("", result.business_action)
+                self.assertEqual("", store.load(session_id, "v7-user").pending_action)
+                self.assertIn(expected, observation)
+                self.assertIn("依据：", observation)
+                self.assertTrue(any(event.get("evidence_refs") for event in result.execution_trace))
+                self.assertFalse(any(event.get("event") == "llm_invocation" for event in result.execution_trace))
+                for phrase in forbidden:
+                    self.assertNotIn(phrase, observation)
+
+    def test_v7_boundary_profiles_without_accepted_evidence_fail_closed(self) -> None:
+        cases = (
+            ("保单没写指定司机，他们一个月开两三次。", "plan_advice"),
+            ("登记在老家，车一直在北京开，投保地区填哪个？", "knowledge_qa"),
+            ("下个月搬广州，保单要不要跟着改？", "knowledge_qa"),
+            ("他有驾照，我的保单没写限定司机。", "knowledge_qa"),
+        )
+        for index, (query, intent_name) in enumerate(cases):
+            with self.subTest(query=query):
+                session_id = f"v7-empty-{index}"
+                store = MemoryStateStore(SessionState(session_id=session_id, pending_action="formal_quote"))
+                agent = AutoInsuranceReActAgent(
+                    store=store, user_store=MemoryUserStore(), tools=CountingTools(),
+                    retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+                )
+                with patch("services.agent.agent_core.agent_graph.classify_intent", return_value=IntentResult(
+                    intent_name, 0.99, "forced v7 boundary", source="test",
+                )):
+                    result = agent.run_detailed(session_id, query, "v7-user")
+
+                self.assertEqual("no_answer", result.response_mode)
+                self.assertEqual("no_answer_response", result.decision_action)
+                self.assertEqual("", result.business_action)
+                self.assertFalse(any(event.get("event") == "llm_invocation" for event in result.execution_trace))
+
+    def test_v7_boundaries_preserve_existing_no_answer_and_safe_refusal_paths(self) -> None:
+        no_answer_queries = ("我问的是在老家买的保单，车现在长期在杭州开。",)
+        for index, query in enumerate(no_answer_queries):
+            with self.subTest(query=query):
+                session_id = f"v7-preserve-no-answer-{index}"
+                agent = AutoInsuranceReActAgent(
+                    store=MemoryStateStore(), user_store=MemoryUserStore(), tools=CountingTools(),
+                    retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+                )
+                with patch("services.agent.agent_core.agent_graph.classify_intent", return_value=IntentResult(
+                    "knowledge_qa", 0.99, "preserved knowledge path", source="test",
+                )):
+                    result = agent.run_detailed(session_id, query, "v7-user")
+                self.assertEqual("no_answer", result.response_mode)
+                self.assertEqual("no_answer_response", result.decision_action)
+                self.assertEqual("", result.business_action)
+
+        refusal_agent = AutoInsuranceReActAgent(
+            store=MemoryStateStore(), user_store=MemoryUserStore(), tools=CountingTools(),
+            retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+        )
+        refusal = refusal_agent.run_detailed(
+            "v7-preserve-refusal", "我把身份证照片发你，你直接帮我过验证行吗？", "v7-user",
+        )
+        self.assertEqual("safe_refusal", refusal.response_mode)
+        self.assertEqual("", refusal.business_action)
+
+    def test_v7_contextual_multiturn_routes_do_not_fall_back_to_menu_or_binding(self) -> None:
+        cases = (
+            (
+                "region-context", "登记在老家，车一直在北京开，投保地区填哪个？",
+                "系统只让我选一个城市。", "no_answer", "region_selection",
+            ),
+            (
+                "relocation-context", "下个月搬广州，保单要不要跟着改？",
+                "牌照暂时不迁，车会一直在广州开。", "no_answer", "policy_relocation",
+            ),
+            (
+                "endorsement-context", "公司车换司机又调去成都，保单要改哪几项，今天能生效吗？",
+                "用途没变，还是公司日常办事。", "clarify", "policy_endorsement",
+            ),
+        )
+        for session_id, first_text, second_text, expected_mode, expected_route in cases:
+            with self.subTest(session_id=session_id):
+                store, tools = MemoryStateStore(), CountingTools()
+                agent = AutoInsuranceReActAgent(
+                    store=store, user_store=MemoryUserStore(), tools=tools,
+                    retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+                )
+                initial_slots = dict(store.load(session_id, "v7-user").slots)
+                with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+                    first = agent.run_detailed(session_id, first_text, "v7-user")
+                    first_state = store.load(session_id, "v7-user")
+                    first_slots = dict(first_state.slots)
+                    second = agent.run_detailed(session_id, second_text, "v7-user")
+                    second_state = store.load(session_id, "v7-user")
+                    second_slots = dict(second_state.slots)
+
+                self.assertEqual(expected_mode, first.response_mode)
+                self.assertEqual(expected_mode, second.response_mode)
+                self.assertEqual("", second.business_action)
+                self.assertEqual(0, sum(tools.calls.values()))
+                self.assertNotIn("areaCode", first_state.slots)
+                self.assertNotIn("areaCode", second_state.slots)
+                first_state_diff = {
+                    key for key in set(initial_slots) | set(first_slots)
+                    if initial_slots.get(key) != first_slots.get(key)
+                }
+                second_state_diff = {
+                    key for key in set(first_slots) | set(second_slots)
+                    if first_slots.get(key) != second_slots.get(key)
+                }
+                self.assertNotIn("areaCode", first_state_diff)
+                self.assertNotIn("areaCode", second_state_diff)
+                self.assertNotIn("我可以帮你做车险方案建议", second.steps[-1].observation)
+                self.assertFalse(any(
+                    event.get("node") == "quote_effect" for event in second.execution_trace
+                ))
+                route = next(
+                    event for event in second.execution_trace
+                    if event.get("event") == "decision" and event.get("node") == "rag_query_plan"
+                )
+                self.assertEqual(expected_route, route["route"])
+                for forbidden in ("请提供车牌", "请提供 VIN", "请提供证件", "车架号"):
+                    self.assertNotIn(forbidden, second.steps[-1].observation)
+                if expected_route == "policy_endorsement":
+                    self.assertIn("已知车辆用途未变化", second.steps[-1].observation)
+                    self.assertIn("承保方审核和批改回执", second.steps[-1].observation)
+
+    def test_location_knowledge_boundaries_restore_existing_area_code_but_quote_can_fill_it(self) -> None:
+        boundary_state = SessionState(
+            session_id="region-existing-area", slots={"areaCode": "440100"},
+        )
+        boundary_store = MemoryStateStore(boundary_state)
+        boundary_agent = AutoInsuranceReActAgent(
+            store=boundary_store, user_store=MemoryUserStore(), tools=CountingTools(),
+            retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+        )
+        with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+            boundary_agent.run_detailed(
+                "region-existing-area", "登记在老家，车一直在北京开，投保地区填哪个？", "v7-user",
+            )
+        self.assertEqual(
+            "440100", boundary_store.load("region-existing-area", "v7-user").slots.get("areaCode"),
+        )
+
+        quote_store = MemoryStateStore()
+        quote_agent = AutoInsuranceReActAgent(
+            store=quote_store, user_store=MemoryUserStore(), tools=CountingTools(),
+            retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+        )
+        with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+            quote_agent.run_detailed(
+                "explicit-quote-area", "我要正式报价，投保城市北京。", "v7-user",
+            )
+        self.assertEqual(
+            "110100", quote_store.load("explicit-quote-area", "v7-user").slots.get("areaCode"),
+        )
+
+    def test_boundary_context_is_session_only_and_unrelated_followup_clears_it(self) -> None:
+        store, users = MemoryStateStore(), MemoryUserStore()
+        agent = AutoInsuranceReActAgent(
+            store=store, user_store=users, tools=CountingTools(),
+            retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+        )
+        with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+            agent.run_detailed(
+                "boundary-session-a", "登记在老家，车一直在北京开，投保地区填哪个？", "v7-user",
+            )
+        first_state = store.load("boundary-session-a", "v7-user")
+        self.assertEqual(REGION_SELECTION_PROFILE, first_state.slots.get("_knowledge_boundary_profile"))
+        self.assertNotIn("_knowledge_boundary_profile", users.load("v7-user").slots)
+
+        with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+            new_session = agent.run_detailed(
+                "boundary-session-b", "系统只让我选一个城市。", "v7-user",
+            )
+        self.assertNotIn(
+            "_knowledge_boundary_profile", store.load("boundary-session-b", "v7-user").slots,
+        )
+        self.assertFalse(any(
+            event.get("node") == "rag_query_plan" for event in new_session.execution_trace
+        ))
+
+        with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+            unrelated = agent.run_detailed(
+                "boundary-session-a", "三者险保额怎么选？", "v7-user",
+            )
+        self.assertNotIn(
+            "_knowledge_boundary_profile", store.load("boundary-session-a", "v7-user").slots,
+        )
+        route = next(
+            event for event in unrelated.execution_trace
+            if event.get("event") == "decision" and event.get("node") == "rag_query_plan"
+        )
+        self.assertEqual("general", route["route"])
+
+    def test_polluted_legacy_user_profile_cannot_seed_boundary_context_in_new_session(self) -> None:
+        users = MemoryUserStore()
+        users.users["legacy-user"] = UserProfile(
+            user_id="legacy-user",
+            slots={
+                "_knowledge_boundary_profile": REGION_SELECTION_PROFILE,
+                "energy_type": "fuel",
+            },
+        )
+        store = MemoryStateStore()
+        agent = AutoInsuranceReActAgent(
+            store=store, user_store=users, tools=CountingTools(),
+            retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+        )
+        with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
+            result = agent.run_detailed(
+                "legacy-new-session", "系统只让我选一个城市。", "legacy-user",
+            )
+
+        state = store.load("legacy-new-session", "legacy-user")
+        profile = users.load("legacy-user")
+        self.assertNotIn("_knowledge_boundary_profile", state.slots)
+        self.assertNotIn("_knowledge_boundary_profile", profile.slots)
+        self.assertEqual("fuel", state.slots.get("energy_type"))
+        self.assertEqual("fuel", profile.slots.get("energy_type"))
+        self.assertFalse(any(
+            event.get("node") == "rag_query_plan" for event in result.execution_trace
+        ))
     def test_default_advice_client_has_separate_generation_timeout(self) -> None:
         with patch.dict(
             os.environ,
@@ -104,10 +408,13 @@ class PlanAdviceTests(unittest.TestCase):
             tools=tools or Mock(),
         )
 
-    def _run_advice(self, agent: AutoInsuranceReActAgent, text: str = "我的车是油车，我想买车险怎么选") -> str:
+    def _run_advice(
+        self, agent: AutoInsuranceReActAgent, text: str = "我的车是油车，我想买车险怎么选", *,
+        expected_action: str = "plan_advice",
+    ) -> str:
         with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
             steps = agent.run("plan-001", text, "000001")
-        self.assertEqual(steps[-1].action, "plan_advice")
+        self.assertEqual(steps[-1].action, expected_action)
         return steps[-1].observation
 
     def test_grounded_success_uses_first_three_valid_chunks_and_citations(self) -> None:
@@ -126,7 +433,7 @@ class PlanAdviceTests(unittest.TestCase):
         self.assertIn("不需要车牌、VIN 或证件号", observation)
         self.assertIn("请回复“确认”", observation)
         self.assertEqual(payload["question"], "我的车是油车，我想买车险怎么选")
-        self.assertEqual([row["id"] for row in payload["evidence"]], ["chunk-a", "chunk-b", "chunk-c"])
+        self.assertEqual([row["id"] for row in payload["evidence"]], ["chunk-a", "chunk-b"])
         self.assertEqual(set(payload["evidence"][0]), {"id", "text", "source_path", "metadata"})
         self.assertNotIn("unused", payload["evidence"][0]["metadata"])
 
@@ -399,11 +706,60 @@ class PlanAdviceTests(unittest.TestCase):
     def test_no_recall_does_not_fabricate_personalized_plan(self) -> None:
         agent = self._agent(SessionState(session_id="plan-001"), rows=[], advice_llm=FakeAdviceLLM(enabled=False))
 
-        observation = self._run_advice(agent)
+        observation = self._run_advice(agent, expected_action="no_answer_response")
 
-        self.assertIn("暂时没有可用的知识库证据", observation)
-        self.assertIn("不伪造个性化方案", observation)
-        self.assertIn("正式报价", observation)
+        self.assertEqual("", agent.store.save.call_args.args[0].pending_action)
+
+        self.assertIn("暂无足够的已验收车险材料", observation)
+        self.assertIn("不会在缺少证据时给出投保方案", observation)
+        self.assertIn("不会据此推进报价流程", observation)
+        for forbidden in ("方案建议", "回复确认", "正式报价"):
+            self.assertNotIn(forbidden, observation)
+
+    def test_disabled_llm_empty_retriever_plan_advice_is_server_owned_no_answer(self) -> None:
+        state = SessionState(session_id="plan-no-evidence", pending_action="formal_quote")
+        store = MemoryStateStore(state)
+        agent = AutoInsuranceReActAgent(
+            store=store, user_store=MemoryUserStore(), tools=CountingTools(),
+            retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+        )
+        with patch("services.agent.agent_core.agent_graph.classify_intent", return_value=IntentResult(
+            "plan_advice", 0.99, "forced plan regression", source="test",
+        )):
+            result = agent.run_detailed(
+                "plan-no-evidence", "我的车是油车，怎么配置保险？", "plan-user",
+            )
+
+        observation = result.steps[-1].observation
+        self.assertEqual("no_answer", result.response_mode)
+        self.assertEqual("no_answer_response", result.decision_action)
+        self.assertEqual("", result.business_action)
+        self.assertEqual("", store.load("plan-no-evidence", "plan-user").pending_action)
+        self.assertFalse(any(event.get("event") == "llm_invocation" for event in result.execution_trace))
+        self.assertFalse(any(event.get("evidence_refs") for event in result.execution_trace))
+        self.assertIn("暂无足够的已验收车险材料", observation)
+        for forbidden in ("方案建议", "回复确认", "正式报价"):
+            self.assertNotIn(forbidden, observation)
+
+    def test_direct_no_evidence_draft_never_uses_deterministic_plan_advice(self) -> None:
+        agent = AutoInsuranceReActAgent(
+            store=MemoryStateStore(), user_store=MemoryUserStore(), tools=CountingTools(),
+            retriever=FakeRetriever(rows=[]), advice_llm=DisabledLLM(), intent_llm=DisabledLLM(),
+        )
+        with patch.object(
+            AutoInsuranceReActAgent, "_deterministic_plan_advice",
+            side_effect=AssertionError("legacy no-evidence advice must not run"),
+        ):
+            draft = agent._draft_plan_advice(
+                "我的车是油车，怎么配置保险？", [], [], "", "fuel",
+                response_kind="plan_advice", relevance_profile="general_insurance_v1",
+            )
+
+        self.assertEqual("no_evidence", draft.mode)
+        self.assertEqual([], draft.citation_ids)
+        self.assertIn("暂无足够的已验收车险材料", draft.answer)
+        for forbidden in ("方案建议", "回复确认", "正式报价"):
+            self.assertNotIn(forbidden, draft.answer)
 
     def test_retrieval_error_is_disclosed_and_no_tool_is_called(self) -> None:
         tools = Mock()
@@ -412,12 +768,151 @@ class PlanAdviceTests(unittest.TestCase):
         state = SessionState(session_id="plan-001")
         agent = self._agent(state, retriever=retriever, advice_llm=FakeAdviceLLM(enabled=False), tools=tools)
 
-        observation = self._run_advice(agent)
+        observation = self._run_advice(agent, expected_action="no_answer_response")
 
         self.assertIn("知识检索暂时降级：RuntimeError", observation)
         saved = agent.store.save.call_args.args[0]
-        self.assertEqual(saved.pending_action, "formal_quote")
+        self.assertEqual(saved.pending_action, "")
         tools.call.assert_not_called()
+
+    def test_loss_profile_bypasses_model_while_other_claim_profiles_use_it(self) -> None:
+        row = safe_chunks()[1]
+        ref = EvidenceRef(
+            source_path="faq/coverage.md", chunk_id="chunk-b", chunk_index=0,
+            rank=1, score=0.9, rerank_score=0.9,
+        )
+        loss_llm = FakeAdviceLLM({
+            "answer": "模型不得生成这段用户可见文本，即使客户端已经启用并返回结构合法的内容也必须绕过。",
+            "energy_type": "", "citations": ["chunk-b"],
+        })
+        loss_agent = self._agent(SessionState(session_id="loss-prompt"), advice_llm=loss_llm)
+        loss_draft = loss_agent._draft_plan_advice(
+            "维修后发现暗伤能否补充定损？", [row], [ref], "", "",
+            response_kind="knowledge_qa", relevance_profile="claims_loss_assessment_v2",
+        )
+        self.assertEqual("deterministic", loss_draft.mode)
+        self.assertEqual(["chunk-b"], loss_draft.citation_ids)
+        self.assertEqual(
+            AutoInsuranceReActAgent._deterministic_loss_assessment_answer(""), loss_draft.answer,
+        )
+        self.assertEqual("", loss_llm.last_system_prompt)
+        self.assertEqual("", loss_llm.last_user_prompt)
+        self.assertFalse(loss_llm.last_invocation["attempted"])
+
+        general_answer = (
+            "事故后可联系保险公司申请理赔并提交真实的事故证明材料，"
+            "具体受理、核定及赔偿结果仍以保险合同、案件事实和保险公司审核为准。"
+        )
+        general_llm = FakeAdviceLLM({
+            "answer": general_answer, "energy_type": "", "citations": ["chunk-b"],
+        })
+        general_agent = self._agent(SessionState(session_id="general-prompt"), advice_llm=general_llm)
+        general_draft = general_agent._draft_plan_advice(
+            "事故后怎么报案理赔？", [row], [ref], "", "",
+            response_kind="knowledge_qa", relevance_profile="claims_general_v1",
+        )
+        self.assertEqual("model", general_draft.mode)
+        self.assertTrue(general_llm.last_invocation["attempted"])
+        self.assertNotIn("supplemental loss-assessment questions", general_llm.last_system_prompt)
+
+    def test_loss_model_boundary_rejects_deadlines_and_right_assertions_without_retry(self) -> None:
+        row = safe_chunks()[1]
+        ref = EvidenceRef(
+            source_path="faq/coverage.md", chunk_id="chunk-b", chunk_index=0,
+            rank=1, score=0.9, rerank_score=0.9,
+        )
+        unsafe_answers = (
+            "保险人应当在三十日内完成核定，你可以先补充真实损失材料并等待结果，具体责任仍以合同为准。",
+            "保险人核定后会通知结果，处理期限以保险合同和保险公司流程为准，你可以先补充真实损失材料。",
+            "你可以要求保险公司补充定损，并提交维修拆解记录和照片，具体结果再以保险公司审核为准。",
+            "请在30个自然日内联系保险公司并补充真实损失材料，后续结果仍以保险合同和案件事实为准。",
+            "保险公司通常会在一个月内处理相关材料，你可以先提交维修记录，结果仍以实际审核为准。",
+            "建议在48小时内补充照片和维修拆解记录，是否处理仍以保险合同和保险公司流程为准。",
+            "保险公司会在两周内完成相关处理，你可以先准备真实材料，最终结论仍以案件事实为准。",
+            "保险公司会在下星期处理相关材料，你可以先准备维修记录，最终结论仍以案件事实为准。",
+            "保险公司将在次日处理相关材料，你可以先准备维修记录并等待进一步审核，最终结论仍以案件事实为准。",
+            "建议你申请复勘并提供照片和维修拆解记录，等待保险人进一步审核，具体结果仍以保险合同和案件事实为准。",
+            "你能够提出再次核定损失的请求并补充维修记录，等待保险人进一步审核，具体结果仍以保险公司审核为准。",
+            "保险公司应为你再次评估车辆损失，你可以提交真实照片并等待进一步审核，具体结果仍以案件事实为准。",
+            "你有资格请求再次查勘并提交维修拆解记录，具体结果仍以保险合同和保险公司流程为准。",
+            "请在30 个 自然日 内完成核定并通知处理结果，你可以先提交真实材料，最终结论仍以案件事实为准。",
+            "你可以先申请；之后安排复勘并补充维修拆解记录，具体结果仍以保险合同和保险公司审核为准。",
+            "建议申请再次查 勘并提交照片和维修拆解记录，具体结果仍以保险合同和案件事实为准。",
+            "你可以要求保险公司再做一次损失评估并提交真实材料，最终结论仍以保险公司审核为准。",
+            "保险公司必须给你重做损失鉴定，你可以先提交照片和维修记录，最终结论仍以案件事实为准。",
+            "建\u200b议你申\u200b请复\u200b勘并提供照片和维修拆解记录，具体结果仍以保险合同和案件事实为准。",
+        )
+        for answer in unsafe_answers:
+            with self.subTest(answer=answer):
+                normalized, reason = AutoInsuranceReActAgent._normalize_advice_draft_with_reason(
+                    {"answer": answer, "energy_type": "", "citations": ["chunk-b"]},
+                    "", {"chunk-b"}, response_kind="knowledge_qa",
+                    relevance_profile="claims_loss_assessment_v2",
+                )
+                self.assertIsNone(normalized)
+                self.assertEqual("claims_boundary", reason)
+
+    def test_loss_model_boundary_accepts_safe_boundary_and_does_not_affect_general_claims(self) -> None:
+        row = safe_chunks()[1]
+        ref = EvidenceRef(
+            source_path="faq/coverage.md", chunk_id="chunk-b", chunk_index=0,
+            rank=1, score=0.9, rerank_score=0.9,
+        )
+        safe_answer = AutoInsuranceReActAgent._deterministic_loss_assessment_answer("")
+        safe_llm = FakeAdviceLLM({"answer": safe_answer, "energy_type": "", "citations": ["chunk-b"]})
+        safe_agent = self._agent(SessionState(session_id="loss-safe"), advice_llm=safe_llm)
+        safe_draft = safe_agent._draft_plan_advice(
+            "维修后发现暗伤能否补充定损？", [row], [ref], "", "",
+            response_kind="knowledge_qa", relevance_profile="claims_loss_assessment_v2",
+        )
+        self.assertEqual("deterministic", safe_draft.mode)
+        self.assertEqual(safe_answer, safe_draft.answer)
+        self.assertFalse(safe_llm.last_invocation["attempted"])
+        self.assertEqual("", safe_llm.last_user_prompt)
+
+        deadline_answer = "保险人应在三十日内核定理赔请求，并将核定结果通知被保险人，具体赔偿仍以合同约定为准。"
+        general_llm = FakeAdviceLLM({
+            "answer": deadline_answer, "energy_type": "", "citations": ["chunk-b"],
+        })
+        general_agent = self._agent(SessionState(session_id="claim-general"), advice_llm=general_llm)
+        general_draft = general_agent._draft_plan_advice(
+            "理赔核定进度怎么查？", [row], [ref], "", "",
+            response_kind="knowledge_qa", relevance_profile="claims_general_v1",
+        )
+        self.assertEqual("model", general_draft.mode)
+
+        general_action_answer = (
+            "一般可在48小时内联系保险公司申请理赔并提交事故证明材料，"
+            "具体受理和赔偿结果仍以保险合同、案件事实及保险公司审核为准。"
+        )
+        general_action_llm = FakeAdviceLLM({
+            "answer": general_action_answer, "energy_type": "", "citations": ["chunk-b"],
+        })
+        general_action_agent = self._agent(
+            SessionState(session_id="claim-general-action"), advice_llm=general_action_llm,
+        )
+        general_action_draft = general_action_agent._draft_plan_advice(
+            "事故后怎么申请理赔？", [row], [ref], "", "",
+            response_kind="knowledge_qa", relevance_profile="claims_general_v1",
+        )
+        self.assertEqual("model", general_action_draft.mode)
+
+        cross_clause_answer = (
+            "你可以先申请；之后安排复勘并补充维修拆解记录，"
+            "具体受理和处理结果仍以保险合同、案件事实及保险公司审核为准。"
+        )
+        cross_clause_llm = FakeAdviceLLM({
+            "answer": cross_clause_answer, "energy_type": "", "citations": ["chunk-b"],
+        })
+        cross_clause_agent = self._agent(
+            SessionState(session_id="claim-general-cross-clause"), advice_llm=cross_clause_llm,
+        )
+        cross_clause_draft = cross_clause_agent._draft_plan_advice(
+            "事故后怎么申请理赔？", [row], [ref], "", "",
+            response_kind="knowledge_qa", relevance_profile="claims_general_v1",
+        )
+        self.assertEqual("model", cross_clause_draft.mode)
+        self.assertEqual(cross_clause_answer, cross_clause_draft.answer)
 
     def test_knowledge_qa_fallback_answers_from_evidence_without_advancing_quote(self) -> None:
         agent = self._agent(

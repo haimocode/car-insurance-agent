@@ -12,6 +12,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import os
 import re
 import tempfile
@@ -24,7 +25,18 @@ from services.agent.agent_core.execution_trace import ADVICE_SCHEMA_FAILURE_CODE
 from services.agent.agent_core.llm import DeepSeekClient
 from services.agent.agent_core.react_agent import AutoInsuranceReActAgent
 from services.agent.agent_core.state import SessionState, UserProfile
-from services.rag.retriever import DEFAULT_EMBEDDING_MODEL, DEFAULT_RERANKER_MODEL, TwoStageRetriever
+from services.rag.retriever import (
+    DEFAULT_EMBEDDING_MODEL,
+    DEFAULT_RERANKER_MODEL,
+    TwoStageRetriever,
+    query_focus_enabled,
+)
+from services.rag.query_plan import (
+    AGENT_RAG_CANDIDATE_K,
+    AGENT_RAG_TOP_N,
+    RAG_QUERY_POLICY_VERSION,
+    RAG_RELEVANCE_POLICY_VERSION,
+)
 from tests.runners.response_eval_runner import ZeroSideEffectMockTools
 
 
@@ -171,6 +183,16 @@ def require_llm_preflight(client: Any) -> dict[str, Any]:
     if not evidence.get("passed"):
         raise RuntimeError(f"llm_preflight_failed:{evidence.get('fallback_reason') or 'unknown'}")
     return evidence
+
+
+def effective_timeout_seconds(client: Any) -> float:
+    """Return the validated effective timeout as a stable JSON number."""
+    value = getattr(getattr(client, "config", None), "timeout_seconds", 0.0)
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return round(number, 3) if math.isfinite(number) and number > 0 else 0.0
 
 
 def validate_resume_binding(
@@ -350,6 +372,52 @@ def aggregate_llm(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _nonnegative_attempts(value: Any) -> int:
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, parsed)
+
+
+def client_history_attempts(clients: tuple[Any, ...] | list[Any]) -> int:
+    """Count current-process calls once even when two roles share a client."""
+    seen: set[int] = set()
+    total = 0
+    for client in clients:
+        if id(client) in seen:
+            continue
+        seen.add(id(client))
+        total += sum(
+            _nonnegative_attempts(item.get("attempt_count"))
+            for item in getattr(client, "invocation_history", [])
+            if isinstance(item, dict)
+        )
+    return total
+
+
+def resume_attempt_baseline(prior: dict[str, Any], raw_frozen: list[dict[str, Any]]) -> int:
+    """Restore all external-call cost, including partial cases later replayed.
+
+    ``output_turn_attempts`` prevents retained frozen rows from being added to
+    the cumulative total twice. The delta covers an output row atomically
+    written just before a crash but not yet reflected in the manifest.
+    """
+    raw_turn_attempts = _nonnegative_attempts(aggregate_llm(raw_frozen).get("attempts"))
+    budget = prior.get("llm_attempt_budget") if isinstance(prior, dict) else None
+    if isinstance(budget, dict) and "attempts_consumed" in budget:
+        consumed = _nonnegative_attempts(budget.get("attempts_consumed"))
+        accounted_output = _nonnegative_attempts(budget.get("output_turn_attempts"))
+        return consumed + max(0, raw_turn_attempts - accounted_output)
+    # Legacy manifests had only turn aggregates plus a separately recorded
+    # preflight. Count both once when establishing the first cumulative base.
+    preflight = prior.get("llm_preflight") if isinstance(prior, dict) else None
+    preflight_attempts = _nonnegative_attempts(
+        preflight.get("attempt_count") if isinstance(preflight, dict) else 0
+    )
+    return raw_turn_attempts + preflight_attempts
+
+
 def _client_history_offsets(agent: Any) -> tuple[list[Any], dict[int, int]]:
     clients: list[Any] = []
     offsets: dict[int, int] = {}
@@ -370,6 +438,16 @@ def _new_client_evidence(clients: list[Any], offsets: dict[int, int]) -> list[di
             if (sanitized := sanitize_llm_evidence(item))
         )
     return details
+
+
+def validate_turn_llm_alignment(
+    execution_trace: list[dict[str, Any]], llm_invocations: list[dict[str, Any]],
+) -> None:
+    trace_count = sum(
+        event.get("event") == "llm_invocation" for event in execution_trace if isinstance(event, dict)
+    )
+    if trace_count != len(llm_invocations):
+        raise RuntimeError("turn_llm_invocation_count_mismatch")
 
 
 def state_summary(state: SessionState) -> dict[str, Any]:
@@ -425,6 +503,8 @@ def capture_turn(
     accessed_users = users.access_log[user_start:]
     expected_key = store.key(session_id, user_id)
     llm_layer = classify_llm_layer(result.execution_trace)
+    llm_invocations = _new_client_evidence(llm_clients, llm_offsets)
+    validate_turn_llm_alignment(result.execution_trace, llm_invocations)
     return {
         "schema_version": 1, "case_id": turn["case_id"], "turn_id": turn["turn_id"],
         "turn_index": turn["turn_index"], "split": turn["split"], "user_id": user_id,
@@ -444,7 +524,7 @@ def capture_turn(
         "trace_id": result.trace_id, "execution_trace": result.execution_trace,
         "latency_ms": elapsed_ms,
         "llm_layer": llm_layer,
-        "llm_invocations": _new_client_evidence(llm_clients, llm_offsets),
+        "llm_invocations": llm_invocations,
         "business_tools_layer": "zero_side_effect_recording_fake",
     }
 
@@ -483,15 +563,19 @@ def main() -> int:
     turn_binding = selected_turns_binding(
         turns, source_sha256=turns_hash, split=args.split, limit=args.limit,
     )
-    configured_llm: Any
+    intent_llm: Any
+    advice_llm: Any
     if args.llm_mode == "configured":
-        configured_llm = DeepSeekClient()
-        configured_llm.validate_config(strict=True)
+        intent_llm = DeepSeekClient()
+        advice_llm = AutoInsuranceReActAgent._default_advice_llm()
+        intent_llm.validate_config(strict=True)
+        advice_llm.validate_config(strict=True)
     else:
-        configured_llm = DisabledLLM()
+        intent_llm = DisabledLLM()
+        advice_llm = DisabledLLM()
     retriever = TwoStageRetriever(collection=args.collection)
     collection_binding = resolve_collection_binding(retriever, args.corpus_manifest)
-    config = getattr(configured_llm, "config", None)
+    config = getattr(intent_llm, "config", None)
     run_binding = {
         "turn_selection": turn_binding,
         "collection_binding": collection_binding,
@@ -500,9 +584,17 @@ def main() -> int:
         "provider": str(getattr(config, "provider", "disabled")),
         "model": str(getattr(config, "model", "disabled")),
         "base_host": str(getattr(config, "safe_base_host", "")),
+        "intent_llm_timeout_seconds": effective_timeout_seconds(intent_llm),
+        "advice_llm_timeout_seconds": effective_timeout_seconds(advice_llm),
         "llm_contract_version": LLM_CONTRACT_VERSION,
+        "rag_query_policy_version": RAG_QUERY_POLICY_VERSION,
+        "rag_relevance_policy_version": RAG_RELEVANCE_POLICY_VERSION,
+        "rag_candidate_k": AGENT_RAG_CANDIDATE_K,
+        "rag_top_n": AGENT_RAG_TOP_N,
+        "rag_query_focus_v1": query_focus_enabled(),
         "max_llm_attempts": args.max_llm_attempts,
     }
+    prior: dict[str, Any] = {}
     if args.resume and args.manifest.is_file():
         prior = json.loads(args.manifest.read_text(encoding="utf-8"))
         validate_resume_binding(
@@ -512,7 +604,9 @@ def main() -> int:
                 "collection_binding": collection_binding,
             },
         )
-    frozen = read_jsonl(args.output) if args.resume and args.output.is_file() else []
+    raw_frozen = read_jsonl(args.output) if args.resume and args.output.is_file() else []
+    historical_attempts = resume_attempt_baseline(prior, raw_frozen) if args.resume else 0
+    frozen = raw_frozen
     selected_turn_ids = set(turn_binding["selected_turn_ids"])
     if any(str(row.get("turn_id") or "") not in selected_turn_ids for row in frozen):
         raise ValueError("resume_output_binding_mismatch")
@@ -531,8 +625,23 @@ def main() -> int:
         "passed": args.llm_mode == "disabled",
         "status": "skipped_disabled" if args.llm_mode == "disabled" else "pending",
     }
+    preflight_reservations = 0
+    preflight_history_credit = 0
+
+    def current_process_attempts() -> int:
+        history_attempts = client_history_attempts((intent_llm, advice_llm))
+        # A persisted preflight reservation is the charge. If the corresponding
+        # request reached the client history, credit that one history entry so
+        # the same external call is not counted twice.
+        return preflight_reservations + max(0, history_attempts - preflight_history_credit)
+
+    def attempts_consumed() -> int:
+        return historical_attempts + current_process_attempts()
 
     def manifest_payload(status: str) -> dict[str, Any]:
+        turn_aggregate = aggregate_llm(frozen)
+        current_attempts = current_process_attempts()
+        consumed = historical_attempts + current_attempts
         return {
             "schema_version": 2, "status": status,
             "split": args.split, "llm_layer": args.llm_mode,
@@ -540,36 +649,66 @@ def main() -> int:
             "turns_expected": len(turns), "turns_captured": len(frozen),
             "turns_source_sha256": turns_hash, "collection": args.collection,
             "collection_binding": collection_binding, "run_binding": run_binding,
-            "llm_preflight": preflight, "llm_aggregate": aggregate_llm(frozen),
+            "llm_preflight": preflight, "llm_aggregate": turn_aggregate,
+            "llm_attempt_budget": {
+                "limit": args.max_llm_attempts,
+                "attempts_consumed": consumed,
+                "remaining": max(0, args.max_llm_attempts - consumed),
+                "historical_attempts": historical_attempts,
+                "current_process_attempts": current_attempts,
+                "output_turn_attempts": _nonnegative_attempts(turn_aggregate.get("attempts")),
+                "preflight_reservations": preflight_reservations,
+                "preflight_included": True,
+                "discarded_partial_attempts_preserved": True,
+            },
             "frozen_outputs_sha256": sha256(args.output) if args.output.is_file() else None,
             "semantic_labels_status": "not_evaluated_by_capture_runner",
             "judge_status": "agent_judged_incomplete",
         }
 
     if args.llm_mode == "configured":
+        if args.max_llm_attempts - attempts_consumed() < 1:
+            preflight.update({"passed": False, "status": "skipped_budget_exhausted"})
+            atomic_json(args.manifest, manifest_payload("llm_attempt_budget_exhausted"))
+            return 4
+        # Reserve and persist before the external call. This is deliberately
+        # conservative: even a crash after the request but before its result is
+        # recorded cannot restore the consumed budget on resume.
+        preflight_reservations += 1
+        preflight["status"] = "reserved"
+        atomic_json(args.manifest, manifest_payload("preflight_reserved"))
+        history_before_preflight = client_history_attempts((intent_llm, advice_llm))
         try:
-            preflight = require_llm_preflight(configured_llm)
+            # Preflight is deliberately executed by the same intent client and
+            # therefore uses the exact timeout captured in the run binding.
+            preflight = require_llm_preflight(intent_llm)
         except RuntimeError:
-            preflight = sanitize_llm_evidence(getattr(configured_llm, "last_invocation", None))
+            preflight = sanitize_llm_evidence(getattr(intent_llm, "last_invocation", None))
+            history_after_preflight = client_history_attempts((intent_llm, advice_llm))
+            preflight_history_credit += min(
+                preflight_reservations,
+                max(0, history_after_preflight - history_before_preflight),
+            )
             preflight.update({
                 "contract_version": LLM_CONTRACT_VERSION, "passed": False, "status": "failed",
             })
             atomic_json(args.manifest, manifest_payload("preflight_failed"))
             raise RuntimeError(f"llm_preflight_failed:{preflight.get('fallback_reason') or 'unknown'}")
+        history_after_preflight = client_history_attempts((intent_llm, advice_llm))
+        preflight_history_credit += min(
+            preflight_reservations,
+            max(0, history_after_preflight - history_before_preflight),
+        )
         preflight["status"] = "passed"
     atomic_json(args.manifest, manifest_payload("capture_started"))
     agent = AutoInsuranceReActAgent(
         store=store, user_store=users, tools=tools, retriever=retriever,
-        advice_llm=configured_llm, intent_llm=configured_llm,
+        advice_llm=advice_llm, intent_llm=intent_llm,
     )
     for turn in turns:
         if str(turn["case_id"]) in completed_cases:
             continue
-        attempts_used = sum(
-            int(item.get("attempt_count") or 0)
-            for item in getattr(configured_llm, "invocation_history", [])
-            if isinstance(item, dict)
-        )
+        attempts_used = attempts_consumed()
         # A normal answer can invoke intent + generation. Reserve both before
         # entering the graph so the shared budget cannot be silently exceeded.
         if args.llm_mode == "configured" and args.max_llm_attempts - attempts_used < 2:

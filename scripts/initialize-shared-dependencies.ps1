@@ -56,7 +56,7 @@ $remoteEnv = Join-Path $root ".env.remote"
     "MILVUS_HOST=$remoteHost"
     "MILVUS_PORT=19530"
     "MILVUS_ADDRESS=$remoteHost`:19530"
-    "MILVUS_COLLECTION=insurance_knowledge_chunks"
+    "MILVUS_COLLECTION=insurance_knowledge_chunks_v500_673b2b5b521b"
     "OTEL_EXPORTER_OTLP_ENDPOINT=http://$remoteHost`:4317"
 ) | Set-Content -LiteralPath $remoteEnv -Encoding utf8
 

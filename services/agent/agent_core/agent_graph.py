@@ -6,9 +6,18 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from services.rag.retriever import judge_rule_constraints
+from services.rag.query_plan import (
+    AGENT_RAG_CANDIDATE_K,
+    AGENT_RAG_TOP_N,
+    AREA_CODE_READ_ONLY_PROFILES,
+    CLARIFICATION_BOUNDARY_PROFILES,
+    DETERMINISTIC_BOUNDARY_PROFILES,
+    build_contextual_rag_query_plan,
+    is_boundary_continuation,
+)
 
 from .execution_trace import current_recorder, elapsed_ms, started_timer
-from .graph_state import AgentGraphState, ReActStep
+from .graph_state import AdviceDraft, AgentGraphState, ReActStep
 from .intents import IntentResult, classify_intent
 from .quote_flow import QuoteDecision, decide_after_precheck, decide_after_tool_result, reduce_quote_turn
 from .quote_plan import record_quote_success, update_need_profile
@@ -16,7 +25,7 @@ from .quote_validation import validate_quote_request
 from .security import assess_answerability, assess_input_safety
 from .slot_filling import parse_slot_turn
 from .observability import observe_node
-from .state import ConversationNode, persist_execution_trace
+from .state import ConversationNode, persist_execution_trace, profile_safe_slots
 from .tools import ToolCall
 from .verification import VerificationResult, verify_evidence_rows, verify_online_retrieval
 
@@ -29,6 +38,45 @@ def build_agent_graph(agent: Any) -> Any:
     """Build and compile one dependency-bound graph for an agent instance."""
 
     builder = StateGraph(AgentGraphState)
+
+    def invocation_cursor(client: Any) -> tuple[int | None, Any, dict[str, Any] | None]:
+        history = getattr(client, "invocation_history", None)
+        last = getattr(client, "last_invocation", None)
+        snapshot = dict(last) if isinstance(last, dict) else None
+        return (len(history) if isinstance(history, list) else None, last, snapshot)
+
+    def new_invocation_evidence(
+        client: Any, cursor: tuple[int | None, Any, dict[str, Any] | None],
+    ) -> list[dict[str, Any]]:
+        offset, previous_last, previous_snapshot = cursor
+        history = getattr(client, "invocation_history", None)
+        if offset is not None and isinstance(history, list):
+            delta = [item for item in history[offset:] if isinstance(item, dict)]
+            if delta:
+                return delta
+        current_last = getattr(client, "last_invocation", None)
+        changed = current_last is not previous_last or (
+            isinstance(current_last, dict) and previous_snapshot is not None and current_last != previous_snapshot
+        )
+        return [current_last] if isinstance(current_last, dict) and changed else []
+
+    def record_llm_delta(
+        node: str, client: Any, cursor: tuple[int | None, Any, dict[str, Any] | None],
+    ) -> None:
+        recorder = current_recorder()
+        if not recorder:
+            return
+        for evidence in new_invocation_evidence(client, cursor):
+            recorder.record(
+                "llm_invocation", node=node, status=(
+                    "success" if evidence.get("success") and evidence.get("schema_valid") else "degraded"
+                ),
+                duration_ms=evidence.get("latency_ms"), attempted=bool(evidence.get("attempted")),
+                success=bool(evidence.get("success")), schema_valid=bool(evidence.get("schema_valid")),
+                provider=str(evidence.get("provider") or ""), model=str(evidence.get("model") or ""),
+                fallback_reason=str(evidence.get("fallback_reason") or ""),
+                schema_failure_code=str(evidence.get("schema_failure_code") or ""),
+            )
 
     def traced_node(name: str, function: Any) -> Any:
         def wrapped(graph_state: AgentGraphState) -> dict[str, Any]:
@@ -146,7 +194,11 @@ def build_agent_graph(agent: Any) -> Any:
             loaded_session = agent.store.load(session_id)
         session = deepcopy(loaded_session)
         session.user_id = user_id
-        session.remember(user.slots)
+        safe_user_slots = profile_safe_slots(user.slots)
+        # Migrate previously persisted internal/session-only keys out of the
+        # durable user profile before they can seed a new session.
+        user.slots = safe_user_slots
+        session.remember(safe_user_slots)
         return {
             "user": user,
             "session": session,
@@ -156,35 +208,39 @@ def build_agent_graph(agent: Any) -> Any:
     def parse_and_fill(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
         user_input = graph_state["user_input"]
+        area_code_before_present = "areaCode" in session.slots
+        area_code_before = str(session.slots.get("areaCode") or "")
         session.remember(agent._extract_slots(user_input))
         slot_result = parse_slot_turn(user_input, session.slots)
         session.remember(slot_result.slots)
         update_need_profile(session.slots, user_input)
         if session.slots.get("ocr_fields_confirmed") == "true":
             agent._promote_confirmed_ocr_fields(session)
-        return {"session": session, "slot_result": slot_result}
+        return {
+            "session": session, "slot_result": slot_result,
+            "area_code_before_present": area_code_before_present,
+            "area_code_before": area_code_before,
+        }
 
     def classify(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
+        cursor = invocation_cursor(agent.intent_llm)
         intent = classify_intent(
             graph_state["user_input"],
             context=agent._intent_context(session),
             llm_client=agent.intent_llm,
         )
-        agent._remember_intent_entities(session, intent)
-        evidence = getattr(agent.intent_llm, "last_invocation", None)
-        recorder = current_recorder()
-        if recorder and isinstance(evidence, dict):
-            recorder.record(
-                "llm_invocation", node="intent_llm", status=(
-                    "success" if evidence.get("success") and evidence.get("schema_valid") else "degraded"
-                ),
-                duration_ms=evidence.get("latency_ms"), attempted=bool(evidence.get("attempted")),
-                success=bool(evidence.get("success")), schema_valid=bool(evidence.get("schema_valid")),
-                provider=str(evidence.get("provider") or ""), model=str(evidence.get("model") or ""),
-                fallback_reason=str(evidence.get("fallback_reason") or ""),
-                schema_failure_code=str(evidence.get("schema_failure_code") or ""),
+        prior_profile = str(session.slots.get("_knowledge_boundary_profile") or "")
+        if is_boundary_continuation(graph_state["user_input"], prior_profile):
+            intent = IntentResult(
+                "knowledge_qa", max(intent.confidence, 0.9),
+                "Server-owned continuation of the prior insurance boundary topic.",
+                source="state",
             )
+        elif prior_profile:
+            session.slots.pop("_knowledge_boundary_profile", None)
+        agent._remember_intent_entities(session, intent)
+        record_llm_delta("intent_llm", agent.intent_llm, cursor)
         return {"session": session, "intent": intent}
 
     def quote_decision(graph_state: AgentGraphState) -> dict[str, Any]:
@@ -580,12 +636,31 @@ def build_agent_graph(agent: Any) -> Any:
 
     def retrieve_knowledge(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
+        prior_profile = str(session.slots.get("_knowledge_boundary_profile") or "")
+        query_plan = build_contextual_rag_query_plan(graph_state["user_input"], prior_profile)
+        if query_plan.relevance_profile in AREA_CODE_READ_ONLY_PROFILES:
+            if graph_state.get("area_code_before_present"):
+                session.slots["areaCode"] = str(graph_state.get("area_code_before") or "")
+            else:
+                session.slots.pop("areaCode", None)
+        if query_plan.relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES:
+            session.slots["_knowledge_boundary_profile"] = query_plan.relevance_profile
+        else:
+            session.slots.pop("_knowledge_boundary_profile", None)
         retrieved_rules: list[dict[str, Any]] = []
         retrieval_error = ""
+        recorder = current_recorder()
+        if recorder:
+            recorder.record(
+                "decision", node="rag_query_plan", status="success",
+                reason_code=query_plan.reason_code, route=query_plan.domain,
+            )
         try:
             retrieved_rules = agent.retriever.retrieve(
-                graph_state["user_input"], business_type="quote",
-                carrier=session.slots.get("carrier"), candidate_k=20, top_n=5,
+                query_plan.retrieval_query, business_type="quote",
+                carrier=session.slots.get("carrier"),
+                knowledge_types=query_plan.knowledge_types or None,
+                candidate_k=AGENT_RAG_CANDIDATE_K, top_n=AGENT_RAG_TOP_N,
             )
             requested_carrier = str(session.slots.get("carrier") or "")
             if requested_carrier:
@@ -605,14 +680,24 @@ def build_agent_graph(agent: Any) -> Any:
                     f"{[row.get('source_path') for row in retrieved_rules]}, error={retrieval_error or 'none'}"
                 ),
             ))
-        return {"retrieved_rules": retrieved_rules, "retrieval_error": retrieval_error, "steps": steps}
+        return {
+            "rag_query_plan": query_plan,
+            "retrieved_rules": retrieved_rules,
+            "retrieval_error": retrieval_error,
+            "steps": steps,
+        }
 
     def verify_retrieval(graph_state: AgentGraphState) -> dict[str, Any]:
         rows = list(graph_state.get("retrieved_rules", []))
+        query_plan = graph_state["rag_query_plan"]
         error_type = graph_state.get("retrieval_error", "")
         online = verify_online_retrieval(rows, error_type)
         candidate_rows = rows if not error_type else []
-        prepared = agent._prepare_advice_evidence(candidate_rows, include_provenance=True)
+        # Sanitize every candidate independently before relevance verification;
+        # generation applies its own three-row/token budget only after rejection.
+        prepared = []
+        for row in candidate_rows:
+            prepared.extend(agent._prepare_advice_evidence([row], include_provenance=True))
         # Verify the sanitized rows themselves. Mapping back by chunk id would
         # allow a duplicate malicious row to re-enter beside a safe row.
         safe_rows = prepared
@@ -623,7 +708,15 @@ def build_agent_graph(agent: Any) -> Any:
             )
             accepted, refs = [], []
         else:
-            evidence_result, accepted, refs = verify_evidence_rows(safe_rows)
+            evidence_result, accepted, refs = verify_evidence_rows(
+                safe_rows,
+                expected_knowledge_types=query_plan.knowledge_types,
+                relevance_profile=query_plan.relevance_profile,
+                required_evidence_groups=query_plan.required_evidence_groups,
+            )
+        generation_rows = agent._prepare_advice_evidence(accepted, include_provenance=True)
+        generation_ids = {str(row.get("chunk_id") or row.get("id")) for row in generation_rows}
+        generation_refs = [ref for ref in refs if ref.chunk_id in generation_ids]
         recorder = current_recorder()
         if recorder:
             recorder.record("verification", node="retrieve_knowledge", status=online.status,
@@ -632,17 +725,21 @@ def build_agent_graph(agent: Any) -> Any:
                             reason_code=evidence_result.reason_code, verification=evidence_result,
                             evidence_refs=refs)
         return {
-            "rule_decision": judge_rule_constraints(graph_state["user_input"], accepted),
+            "rule_decision": judge_rule_constraints(graph_state["user_input"], generation_rows),
             "retrieval_verification": online,
             "evidence_verification": evidence_result,
-            "accepted_rules": accepted,
-            "evidence_refs": refs,
+            "accepted_rules": generation_rows,
+            "evidence_refs": generation_refs,
         }
 
     def route_verified_retrieval(graph_state: AgentGraphState) -> str:
         return decide_route(
             "verify_retrieval",
-            lambda: "clarify" if graph_state["rule_decision"].blocks_tool_call else "generate",
+            lambda: (
+                "clarify" if graph_state["rule_decision"].blocks_tool_call
+                else "generate" if graph_state.get("accepted_rules")
+                else "no_evidence"
+            ),
         )
 
     def rule_clarification(graph_state: AgentGraphState) -> dict[str, Any]:
@@ -658,28 +755,62 @@ def build_agent_graph(agent: Any) -> Any:
 
     def generate_plan_advice(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
-        if graph_state["intent"].name == "plan_advice":
+        boundary_profile = graph_state["rag_query_plan"].relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES
+        if boundary_profile:
+            session.pending_action = ""
+        elif graph_state["intent"].name == "plan_advice":
             session.pending_action = "formal_quote"
+        cursor = invocation_cursor(agent.advice_llm)
         draft = agent._draft_plan_advice(
             graph_state["user_input"], graph_state.get("accepted_rules", []),
             graph_state.get("evidence_refs", []), graph_state.get("retrieval_error", ""),
             session.slots.get("energy_type", ""),
             response_kind=graph_state["intent"].name,
+            relevance_profile=graph_state["rag_query_plan"].relevance_profile,
         )
-        evidence = getattr(agent.advice_llm, "last_invocation", None)
-        recorder = current_recorder()
-        if recorder and isinstance(evidence, dict):
-            recorder.record(
-                "llm_invocation", node="generation_llm", status=(
-                    "success" if evidence.get("success") and evidence.get("schema_valid") else "degraded"
-                ),
-                duration_ms=evidence.get("latency_ms"), attempted=bool(evidence.get("attempted")),
-                success=bool(evidence.get("success")), schema_valid=bool(evidence.get("schema_valid")),
-                provider=str(evidence.get("provider") or ""), model=str(evidence.get("model") or ""),
-                fallback_reason=str(evidence.get("fallback_reason") or ""),
-                schema_failure_code=str(evidence.get("schema_failure_code") or ""),
-            )
+        record_llm_delta("generation_llm", agent.advice_llm, cursor)
         return {"session": session, "advice_draft": draft}
+
+    def no_evidence_response(graph_state: AgentGraphState) -> dict[str, Any]:
+        """Create a fail-closed draft without entering the generation LLM node."""
+        session = graph_state["session"]
+        query_plan = graph_state["rag_query_plan"]
+        boundary_profile = query_plan.relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES
+        if boundary_profile:
+            session.pending_action = ""
+        elif graph_state["intent"].name == "plan_advice":
+            session.pending_action = ""
+        draft = agent._draft_plan_advice(
+            graph_state["user_input"], [], [], graph_state.get("retrieval_error", ""),
+            session.slots.get("energy_type", ""), response_kind=graph_state["intent"].name,
+            relevance_profile=graph_state["rag_query_plan"].relevance_profile,
+        )
+        if query_plan.relevance_profile in CLARIFICATION_BOUNDARY_PROFILES:
+            draft = AdviceDraft(
+                answer=agent._deterministic_policy_boundary_answer(
+                    query_plan.relevance_profile, graph_state["user_input"],
+                ),
+                citation_ids=[], mode="no_evidence", response_kind="knowledge_qa",
+            )
+            return {
+                "session": session, "advice_draft": draft,
+                "response_mode": "clarify", "decision_action": "targeted_clarification",
+                "business_action": "", "reason_code": query_plan.reason_code,
+            }
+        needs_target = query_plan.domain == "unmapped" and query_plan.target != "out_of_scope"
+        if needs_target:
+            return {
+                "session": session, "advice_draft": draft,
+                "response_mode": "clarify", "decision_action": "targeted_clarification",
+                "business_action": "", "reason_code": query_plan.reason_code,
+            }
+        evidence_result = graph_state.get("evidence_verification")
+        return {
+            "session": session, "advice_draft": draft,
+            "response_mode": "no_answer", "decision_action": "no_answer_response",
+            "business_action": "",
+            "reason_code": getattr(evidence_result, "reason_code", "evidence_not_available"),
+        }
 
     def verify_citations(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
@@ -692,18 +823,40 @@ def build_agent_graph(agent: Any) -> Any:
         if recorder:
             recorder.record("verification", node="verify_citations", status=verification.status,
                             reason_code=verification.reason_code, verification=verification)
-        is_advice = graph_state["intent"].name == "plan_advice"
+        profile = graph_state["rag_query_plan"].relevance_profile
+        boundary_profile = profile in DETERMINISTIC_BOUNDARY_PROFILES
+        clarification_boundary = profile in CLARIFICATION_BOUNDARY_PROFILES
+        is_advice = graph_state["intent"].name == "plan_advice" and not boundary_profile
+        control_mode = str(graph_state.get("response_mode") or "")
+        no_evidence_control = graph_state["advice_draft"].mode == "no_evidence" and control_mode in {
+            "clarify", "no_answer",
+        }
+        if no_evidence_control:
+            action = "targeted_clarification" if control_mode == "clarify" else "no_answer_response"
+            decision_action = action
+            business_action = ""
+            reason_code = str(graph_state.get("reason_code") or verification.reason_code)
+        elif clarification_boundary:
+            action = "targeted_clarification"
+            decision_action = action
+            business_action = ""
+            reason_code = str(graph_state.get("reason_code") or verification.reason_code)
+        else:
+            action = "plan_advice" if is_advice else "knowledge_qa"
+            decision_action = action
+            business_action = "plan_advice" if is_advice else ""
+            reason_code = verification.reason_code
         return {
             "citation_verification": verification,
-            "response_mode": "answer",
-            "decision_action": "plan_advice" if is_advice else "knowledge_qa",
-            "business_action": "plan_advice" if is_advice else "",
-            "reason_code": verification.reason_code,
+            "response_mode": control_mode if no_evidence_control else ("clarify" if clarification_boundary else "answer"),
+            "decision_action": decision_action,
+            "business_action": business_action,
+            "reason_code": reason_code,
             "steps": [ReActStep(
                 thought="Give a grounded insurance answer only; do not collect PII or call quote/bind tools.",
-                action="plan_advice" if is_advice else "knowledge_qa", observation=answer,
-                business_action="plan_advice" if is_advice else "",
-                reason_code=verification.reason_code,
+                action=action, observation=answer,
+                business_action=business_action,
+                reason_code=reason_code,
             )],
         }
 
@@ -713,6 +866,28 @@ def build_agent_graph(agent: Any) -> Any:
         intent = graph_state["intent"]
         if graph_state.get("quote_effect_count", 0):
             session.last_intent = "quote" if session.active_process == "quote" else intent.name
+        visible_steps = [
+            step for step in graph_state.get("steps", [])
+            if step.action not in {"intent_recognition", "knowledge_retrieval"}
+            and not step.action.startswith("tool_call:")
+            and str(step.observation or "").strip()
+        ]
+        fallback_steps: list[ReActStep] = []
+        if not visible_steps:
+            user_input = str(graph_state.get("user_input") or "")
+            if "不同意" in user_input:
+                message = "请说明对方不同意的是事故责任、金额、维修方案还是其他事项；在信息明确前先保留现场和沟通记录。"
+            elif intent.name == "confirm":
+                message = "当前没有可确认的待办操作；含糊的同意不会被视为下单或付款确认，请明确希望保留方案还是继续办理。"
+            elif intent.name in {"deny", "cancel"}:
+                message = "当前没有可直接取消或拒绝的已确认操作；请说明要保留、取消的是方案、报价还是订单，我不会据此发起付款或其他操作。"
+            else:
+                message = "当前信息不足，无法给出可靠结论或执行操作；请补充所指事项和希望处理的车险环节。"
+            fallback_steps = [ReActStep(
+                thought="Guarantee a non-empty conservative user response at the terminal boundary.",
+                action="targeted_clarification", observation=message,
+                reason_code="empty_response_fallback",
+            )]
         session.trace.extend(agent._trace_payload(step) for step in graph_state.get("steps", []))
         recorder = current_recorder()
         if recorder:
@@ -739,7 +914,14 @@ def build_agent_graph(agent: Any) -> Any:
             raise
         if recorder:
             recorder.record("persistence", node="user_save", status="success", reason_code="user_save_succeeded")
-        return {"session": session, "user": user, "persisted": True}
+        return {
+            "session": session, "user": user, "persisted": True,
+            "steps": fallback_steps,
+            **({
+                "response_mode": "clarify", "decision_action": "targeted_clarification",
+                "business_action": "", "reason_code": "empty_response_fallback",
+            } if fallback_steps else {}),
+        }
 
     builder.add_node("safety_gate", traced_node("safety_gate", safety_gate))
     builder.add_node("blocked_response", traced_node("blocked_response", blocked_response))
@@ -756,6 +938,7 @@ def build_agent_graph(agent: Any) -> Any:
     builder.add_node("verify_retrieval", traced_node("verify_retrieval", verify_retrieval))
     builder.add_node("rule_clarification", traced_node("rule_clarification", rule_clarification))
     builder.add_node("generate_plan_advice", traced_node("generate_plan_advice", generate_plan_advice))
+    builder.add_node("no_evidence_response", traced_node("no_evidence_response", no_evidence_response))
     builder.add_node("verify_citations", traced_node("verify_citations", verify_citations))
     builder.add_node("finalize", traced_node("finalize", finalize))
 
@@ -789,10 +972,13 @@ def build_agent_graph(agent: Any) -> Any:
     builder.add_edge("general_action", "finalize")
     builder.add_edge("retrieve_knowledge", "verify_retrieval")
     builder.add_conditional_edges("verify_retrieval", route_verified_retrieval, {
-        "clarify": "rule_clarification", "generate": "generate_plan_advice",
+        "clarify": "rule_clarification",
+        "generate": "generate_plan_advice",
+        "no_evidence": "no_evidence_response",
     })
     builder.add_edge("rule_clarification", "finalize")
     builder.add_edge("generate_plan_advice", "verify_citations")
+    builder.add_edge("no_evidence_response", "verify_citations")
     builder.add_edge("verify_citations", "finalize")
     builder.add_edge("finalize", END)
     return builder.compile()

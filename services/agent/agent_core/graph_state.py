@@ -9,6 +9,7 @@ from .security import AnswerabilityDecision
 from .quote_flow import QuoteDecision
 from .state import SessionState, UserProfile
 from .verification import EvidenceRef, VerificationResult
+from services.rag.query_plan import RagQueryPlan
 
 
 @dataclass(frozen=True)
@@ -45,11 +46,14 @@ class AgentGraphState(TypedDict, total=False):
     user: UserProfile
     remembered_before: list[str]
     slot_result: Any
+    area_code_before_present: bool
+    area_code_before: str
     intent: IntentResult
     quote_decision: QuoteDecision | None
     quote_transition_count: int
     quote_effect_count: int
     retrieved_rules: list[dict[str, Any]]
+    rag_query_plan: RagQueryPlan
     rule_decision: Any
     retrieval_error: str
     retrieval_verification: VerificationResult
