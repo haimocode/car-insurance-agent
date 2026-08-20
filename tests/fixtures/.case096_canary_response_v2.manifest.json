@@ -1,0 +1,99 @@
+{
+  "business_tools_layer": "zero_side_effect_recording_fake",
+  "collection": "insurance_knowledge_chunks_v500_673b2b5b521b",
+  "collection_binding": {
+    "chunk_manifest_sha256": "673b2b5b521bfa1cc67b6935c4318d2acb3075d838485644ca0a7445cafc26c4",
+    "collection": "insurance_knowledge_chunks_v500_673b2b5b521b",
+    "collection_schema_sha256": "e47ce6e969d15cbe2741b1325c0ee6e9135127568fde0c778312b0aabf52f4d9",
+    "corpus_manifest_sha256": "1a5d8392e28e697bb7abc894ffcf7e53e3a0f5915cd5c84513249316d18bb6ac",
+    "corpus_version": "v500",
+    "embedding_model": "BAAI/bge-m3",
+    "entity_count": 488,
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "schema_version": 2,
+    "search_ef": 64,
+    "vector_dimension": 1024
+  },
+  "frozen_outputs_sha256": "0f78b30f6e63516867b023757781d33cb55dfe1d7d290cd168bd4d33709e9208",
+  "judge_status": "agent_judged_incomplete",
+  "llm_aggregate": {
+    "attempts": 1,
+    "completion_tokens": 62,
+    "failures": 0,
+    "invocations": 1,
+    "prompt_tokens": 578,
+    "retries": 0,
+    "successes": 1,
+    "total_tokens": 640,
+    "turn_layers": {
+      "configured_real": 1
+    }
+  },
+  "llm_layer": "configured",
+  "llm_preflight": {
+    "attempt_count": 1,
+    "attempted": true,
+    "base_host": "api.deepseek.com",
+    "completion_tokens": 24,
+    "contract_version": "deepseek-business-json-v2",
+    "fallback_reason": "",
+    "http_status": 200,
+    "latency_ms": 837.025,
+    "model": "deepseek-chat",
+    "parsed": true,
+    "passed": true,
+    "prompt_tokens": 74,
+    "provider": "deepseek",
+    "request_id": "dab2737f-6553-4360-ab0e-74a5f775a9ff",
+    "response_model": "deepseek-v4-flash",
+    "retry_count": 0,
+    "schema_valid": true,
+    "status": "passed",
+    "success": true,
+    "total_tokens": 98
+  },
+  "run_binding": {
+    "base_host": "api.deepseek.com",
+    "collection_binding": {
+      "chunk_manifest_sha256": "673b2b5b521bfa1cc67b6935c4318d2acb3075d838485644ca0a7445cafc26c4",
+      "collection": "insurance_knowledge_chunks_v500_673b2b5b521b",
+      "collection_schema_sha256": "e47ce6e969d15cbe2741b1325c0ee6e9135127568fde0c778312b0aabf52f4d9",
+      "corpus_manifest_sha256": "1a5d8392e28e697bb7abc894ffcf7e53e3a0f5915cd5c84513249316d18bb6ac",
+      "corpus_version": "v500",
+      "embedding_model": "BAAI/bge-m3",
+      "entity_count": 488,
+      "reranker_model": "BAAI/bge-reranker-v2-m3",
+      "schema_version": 2,
+      "search_ef": 64,
+      "vector_dimension": 1024
+    },
+    "llm_contract_version": "deepseek-business-json-v2",
+    "llm_mode": "configured",
+    "max_llm_attempts": 3,
+    "model": "deepseek-chat",
+    "provider": "deepseek",
+    "rag_candidate_k": 40,
+    "rag_query_focus_v1": true,
+    "rag_query_policy_version": "rag-query-policy-v4",
+    "rag_relevance_policy_version": "rag-relevance-policy-v4",
+    "rag_top_n": 8,
+    "require_real_llm": true,
+    "turn_selection": {
+      "limit": 1,
+      "selected_turn_ids": [
+        "SYN-PERSONA-096-T01"
+      ],
+      "selected_turn_ids_sha256": "42e1971c13b8df35cca8ddb63f03220693e353e84b7c0624cbc91ac113efed66",
+      "split": "frozen_holdout",
+      "turns_expected": 1,
+      "turns_source_sha256": "0e27a7664126ea94495db256a7f05df9e21ca090dd689ef4d129e857eb82d2cf"
+    }
+  },
+  "schema_version": 2,
+  "semantic_labels_status": "not_evaluated_by_capture_runner",
+  "split": "frozen_holdout",
+  "status": "capture_complete",
+  "turns_captured": 1,
+  "turns_expected": 1,
+  "turns_source_sha256": "0e27a7664126ea94495db256a7f05df9e21ca090dd689ef4d129e857eb82d2cf"
+}
