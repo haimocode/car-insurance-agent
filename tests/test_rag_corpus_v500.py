@@ -6,7 +6,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from services.rag.corpus_quality import duplicate_report, load_source_manifest, sha256_file
+from services.rag.corpus_quality import duplicate_report, load_source_manifest, sha256_file, validate_chunk_sources
 from services.rag.ingest import DEFAULT_SOURCE_DIRS, build_chunks, discover_documents, read_document
 from tests.runners.rag_eval_runner import load_qrels
 
@@ -40,6 +40,7 @@ class RagCorpusV500Tests(unittest.TestCase):
         self.assertTrue(all(row["official_url"].startswith("https://") for row in sources.values()))
         self.assertTrue(all(row["download_url"].startswith("https://") for row in sources.values()))
         self.assertTrue(all(row["transform_type"] == "article_level_official_text" for row in sources.values()))
+        self.assertEqual([], validate_chunk_sources(self.chunks, sources))
 
     def test_corpus_manifest_is_bound_to_actual_chunk_ids(self) -> None:
         manifest = json.loads((KB / "manifests" / "corpus-v500.json").read_text(encoding="utf-8"))

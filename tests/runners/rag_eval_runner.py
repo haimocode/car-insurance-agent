@@ -25,7 +25,23 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from services.rag.retriever import TwoStageRetriever
+from services.rag.hybrid import HybridRetriever
+from services.agent.agent_core.contracts import InvocationEnvelope
+from services.agent.agent_core.consultation import DecisionContextAssembler, QueryRewriter, build_retrieval_request
+
+
+def _retrieve_rows(retriever: HybridRetriever, query: str, *, business_type: str = "quote", carrier: str | None = None,
+                   field_name: str | None = None, candidate_k: int = 20, top_n: int = 20) -> list[dict[str, Any]]:
+    envelope = InvocationEnvelope.trusted(session_id="rag-eval", subject_id="rag-eval", tenant_id=os.getenv("AGENT_TENANT_ID", "eval"), carrier=carrier or "")
+    context = DecisionContextAssembler()(envelope)
+    rewrite = QueryRewriter().rewrite(query, context=context)
+    request = build_retrieval_request(
+        envelope, rewrite, context=context, business_type=business_type,
+        corpus_version=os.getenv("RAG_CORPUS_VERSION", "") or str(getattr(retriever, "corpus_version", "eval-corpus") or "eval-corpus"),
+        manifest_version=os.getenv("RAG_CORPUS_MANIFEST_VERSION", "") or str(getattr(retriever, "manifest_version", "eval-manifest") or "eval-manifest"),
+    )
+    bundle = retriever.retrieve(request, candidate_k=candidate_k, top_n=top_n)
+    return [dict(row) for row in bundle.evidence]
 
 
 def load_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -480,10 +496,10 @@ def _mean(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 4) if values else None
 
 
-def evaluate_case(retriever: TwoStageRetriever, case: dict[str, Any]) -> dict[str, Any]:
+def evaluate_case(retriever: HybridRetriever, case: dict[str, Any]) -> dict[str, Any]:
     """Legacy source-path evaluator retained for the 20-query baseline."""
     started = time.perf_counter()
-    rows = retriever.retrieve(
+    rows = _retrieve_rows(retriever,
         case["query"], business_type=case.get("business_type", "quote"),
         carrier=case.get("carrier"), field_name=case.get("field_name"), candidate_k=20, top_n=20,
     )
@@ -591,14 +607,14 @@ def main() -> int:
         if invalid or binding_errors or exhaustive_errors:
             print(json.dumps({"invalid": invalid, "binding_errors": binding_errors, "exhaustive_errors": exhaustive_errors}, ensure_ascii=False, indent=2))
             return 2
-        retriever = TwoStageRetriever(collection=args.collection)
+        retriever = HybridRetriever()
         reports = []
         pool = []
         errors = []
         for query in queries:
             try:
                 started = time.perf_counter()
-                rows = retriever.retrieve(
+                rows = _retrieve_rows(retriever,
                     query["query"], business_type=query.get("business_type", "quote"), carrier=query.get("carrier"),
                     field_name=query.get("field_name") if args.profile == "field-name-diagnostic" else None,
                     candidate_k=20, top_n=20,
@@ -634,7 +650,7 @@ def main() -> int:
                 "qrels_sha256": hashlib.sha256(args.qrels.read_bytes()).hexdigest(),
                 "embedding_model": retriever.embedding_model_name,
                 "reranker_model": retriever.reranker_model_name,
-                "query_focus_enabled": os.getenv("RAG_QUERY_FOCUS_V1", "1").lower() not in {"0", "false", "off"},
+                "False": os.getenv("RAG_QUERY_FOCUS_V1", "1").lower() not in {"0", "false", "off"},
             },
             "metrics": aggregate_v3(
                 reports, len(queries), bootstrap_samples=max(2000, args.bootstrap_samples),
@@ -669,7 +685,7 @@ def main() -> int:
     if args.validate_gold:
         print(json.dumps({"mode": "offline_legacy_gold_validation", "invalid_case_ids": invalid, "queries": len(cases)}, ensure_ascii=False, indent=2))
         return 0 if not invalid else 2
-    retriever = TwoStageRetriever(collection=args.collection)
+    retriever = HybridRetriever()
     reports = [evaluate_case(retriever, case) for case in cases]
     print(json.dumps({"collection": args.collection, "metrics": aggregate(reports, len(cases)), "results": reports}, ensure_ascii=False, indent=2))
     return 0

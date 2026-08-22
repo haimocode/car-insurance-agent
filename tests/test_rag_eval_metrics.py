@@ -161,14 +161,21 @@ class RagEvaluationMetricTests(unittest.TestCase):
         self.assertEqual("qrel_corpus_binding_mismatch", validate_corpus_binding(queries, qrels, manifest)[0]["error"])
 
     def test_standard_recall_deduplicates_chunks_from_the_same_source(self) -> None:
+        from services.agent.agent_core.contracts import RetrievalStatus, VerifiedEvidenceBundle
+
         class Retriever:
             last_timings_ms = {}
 
-            def retrieve(self, *args, **kwargs):
-                return [
-                    {"source_path": "a.md", "metadata": {}},
-                    {"source_path": "a.md", "metadata": {}},
-                ]
+            def retrieve(self, request, **kwargs):
+                return VerifiedEvidenceBundle(
+                    request.request_id,
+                    RetrievalStatus.DEGRADED,
+                    evidence=(
+                        {"source_path": "a.md", "metadata": {}, "chunk_id": "a-1"},
+                        {"source_path": "a.md", "metadata": {}, "chunk_id": "a-2"},
+                    ),
+                    reason_code="test_fixture",
+                )
 
         result = evaluate_case(Retriever(), {
             "case_id": "duplicate-source",

@@ -1,23 +1,25 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
+import os
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
-from services.rag.retriever import judge_rule_constraints
-from services.rag.query_plan import (
+from services.rag.hybrid import judge_rule_constraints
+from services.rag.retrieval_profile import (
     AGENT_RAG_CANDIDATE_K,
     AGENT_RAG_TOP_N,
     AREA_CODE_READ_ONLY_PROFILES,
     CLARIFICATION_BOUNDARY_PROFILES,
     DETERMINISTIC_BOUNDARY_PROFILES,
-    build_contextual_rag_query_plan,
+    build_contextual_retrieval_profile,
     is_boundary_continuation,
 )
 
 from .execution_trace import current_recorder, elapsed_ms, started_timer
-from .graph_state import AdviceDraft, AgentGraphState, ReActStep
+from .graph_state import ConsultationDraft, AgentGraphState, ReActStep
 from .intents import IntentResult, classify_intent
 from .quote_flow import QuoteDecision, decide_after_precheck, decide_after_tool_result, reduce_quote_turn
 from .quote_plan import record_quote_success, update_need_profile
@@ -27,7 +29,10 @@ from .slot_filling import parse_slot_turn
 from .observability import observe_node
 from .state import ConversationNode, persist_execution_trace, profile_safe_slots
 from .tools import ToolCall
-from .verification import VerificationResult, verify_evidence_rows, verify_online_retrieval
+from .contracts import GateOutcome, RetrievalStatus, VerifiedEvidenceBundle
+from .consultation import DecisionContextAssembler, QueryRewriter, build_retrieval_request
+from services.rag.hybrid import RetrievalUnavailable, assess_sufficiency, verify_evidence_bundle
+from .grounding import validate_consultation_draft, result_from_decision
 
 
 MAX_QUOTE_TRANSITIONS = 6
@@ -76,6 +81,7 @@ def build_agent_graph(agent: Any) -> Any:
                 provider=str(evidence.get("provider") or ""), model=str(evidence.get("model") or ""),
                 fallback_reason=str(evidence.get("fallback_reason") or ""),
                 schema_failure_code=str(evidence.get("schema_failure_code") or ""),
+                independence=str(evidence.get("independence") or ""),
             )
 
     def traced_node(name: str, function: Any) -> Any:
@@ -181,6 +187,9 @@ def build_agent_graph(agent: Any) -> Any:
         }
 
     def load_state(graph_state: AgentGraphState) -> dict[str, Any]:
+        envelope = graph_state.get("invocation")
+        if envelope is None:
+            raise PermissionError("trusted_invocation_required")
         user_id = graph_state["user_id"]
         session_id = graph_state["session_id"]
 
@@ -199,10 +208,15 @@ def build_agent_graph(agent: Any) -> Any:
         # durable user profile before they can seed a new session.
         user.slots = safe_user_slots
         session.remember(safe_user_slots)
+        context = DecisionContextAssembler()(
+            envelope, state_revision=session.state_revision,
+            boundary=str(session.slots.get("_knowledge_boundary_profile") or ""),
+        )
         return {
             "user": user,
             "session": session,
             "remembered_before": sorted(session.slots),
+            "decision_context": context,
         }
 
     def parse_and_fill(graph_state: AgentGraphState) -> dict[str, Any]:
@@ -315,7 +329,7 @@ def build_agent_graph(agent: Any) -> Any:
                 action="tool_call:bind_vehicle",
                 observation=f"arguments={agent._redact_for_trace(tool_call.arguments)}",
             ))
-            tool_result = agent._call_tool(tool_call, session)
+            tool_result = agent._call_tool(tool_call, session, graph_state.get("invocation"))
             emitted.append(ReActStep(
                 thought="Store vehicle binding result and continue the quote reducer.",
                 action=tool_result.name,
@@ -348,7 +362,7 @@ def build_agent_graph(agent: Any) -> Any:
                     f"plan_version={session.slots.get('plan_version', '1')}, validated_fields=complete"
                 ),
             ))
-            tool_result = agent._call_tool(tool_call, session)
+            tool_result = agent._call_tool(tool_call, session, graph_state.get("invocation"))
             emitted.append(ReActStep(
                 thought="Consume quote result, including retry or manual handoff directives.",
                 action=tool_result.name,
@@ -371,7 +385,7 @@ def build_agent_graph(agent: Any) -> Any:
                     f"plan_version={arguments.get('plan_version', '')}"
                 ),
             ))
-            tool_result = agent._call_tool(tool_call, session)
+            tool_result = agent._call_tool(tool_call, session, graph_state.get("invocation"))
             emitted.append(ReActStep(
                 thought="Consume order-link result and retry once only for retryable system failures.",
                 action=tool_result.name,
@@ -400,7 +414,7 @@ def build_agent_graph(agent: Any) -> Any:
             "quote_effect", lambda: "continue" if graph_state.get("quote_decision") is not None else "finalize"
         )
 
-    def _legacy_general_branch(graph_state: AgentGraphState) -> dict[str, Any]:
+    def _general_business_branch(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
         user_input = graph_state["user_input"]
         user_id = graph_state["user_id"]
@@ -434,27 +448,9 @@ def build_agent_graph(agent: Any) -> Any:
         missing = [] if intent.name == "knowledge_qa" else agent._missing_fields(node, session, intent.name)
         session.missing_fields = missing
 
-        retrieved_rules: list[dict[str, Any]] = []
-        retrieval_error = ""
-        if intent.name == "plan_advice":
-            try:
-                retrieved_rules = agent.retriever.retrieve(
-                    user_input,
-                    business_type="quote",
-                    carrier=session.slots.get("carrier"),
-                    candidate_k=20,
-                    top_n=5,
-                )
-                requested_carrier = str(session.slots.get("carrier") or "")
-                if requested_carrier:
-                    retrieved_rules = [
-                        row for row in retrieved_rules
-                        if str((row.get("metadata") or {}).get("carrier", "common")) in {"common", requested_carrier}
-                    ]
-            except Exception as exc:  # RAG failure must degrade to deterministic guards.
-                retrieval_error = type(exc).__name__
-
-        rule_decision = judge_rule_constraints(user_input, retrieved_rules)
+        # General business actions never carry RAG rows. Advice and knowledge
+        # questions are routed through the v2 RetrievalRequest/Bundle boundary.
+        rule_decision = judge_rule_constraints(user_input, [])
         steps = [ReActStep(
             thought=(
                 f"Classified intent={intent.name}; use stored slots first so the user does not repeat "
@@ -468,31 +464,6 @@ def build_agent_graph(agent: Any) -> Any:
             business_action="",
         )]
 
-        if retrieved_rules or retrieval_error:
-            steps.append(ReActStep(
-                thought="Retrieve broadly with Milvus, rerank evidence, then apply field and wording constraints.",
-                action="knowledge_retrieval",
-                observation=(
-                    f"candidates={len(retrieved_rules)}, sources="
-                    f"{[row.get('source_path') for row in retrieved_rules]}, error={retrieval_error or 'none'}"
-                ),
-            ))
-
-        if intent.name == "plan_advice":
-            session.pending_action = "formal_quote"
-            steps.append(ReActStep(
-                thought="Give grounded buying advice only; do not collect PII or call quote/bind tools.",
-                action="plan_advice",
-                observation=agent._build_plan_advice(
-                    user_input,
-                    retrieved_rules,
-                    retrieval_error,
-                    session.slots.get("energy_type", ""),
-                ),
-                business_action="plan_advice",
-            ))
-            return _general_delta(session, intent, steps, retrieved_rules, retrieval_error)
-
         if rule_decision.blocks_tool_call:
             steps.append(ReActStep(
                 thought="A hard insurance-field constraint requires clarification before quoting.",
@@ -500,7 +471,7 @@ def build_agent_graph(agent: Any) -> Any:
                 observation=rule_decision.user_message,
             ))
             session.slots["rule_decision"] = rule_decision.reason
-            return _general_delta(session, intent, steps, retrieved_rules, retrieval_error)
+            return _general_delta(session, intent, steps)
 
         if intent.name in {"needs_clarification", "out_of_scope"}:
             observation = (
@@ -515,7 +486,7 @@ def build_agent_graph(agent: Any) -> Any:
                 action="ask_follow_up",
                 observation=observation,
             ))
-            return _general_delta(session, intent, steps, retrieved_rules, retrieval_error)
+            return _general_delta(session, intent, steps)
 
         if agent._requires_risky_confirmation(intent, session):
             session.pending_action = agent._pending_action_for(intent.name)
@@ -524,7 +495,7 @@ def build_agent_graph(agent: Any) -> Any:
                 action="ask_confirmation",
                 observation=agent._confirmation_prompt(intent.name),
             ))
-            return _general_delta(session, intent, steps, retrieved_rules, retrieval_error)
+            return _general_delta(session, intent, steps)
 
         if missing:
             steps.append(ReActStep(
@@ -534,23 +505,12 @@ def build_agent_graph(agent: Any) -> Any:
             ))
         else:
             tool_call = agent._build_tool_call(node, intent.name, session)
-            if tool_call.name == "quote":
-                tool_call.arguments["retrieved_rules"] = [
-                    {
-                        "id": row.get("id"),
-                        "source_path": row.get("source_path"),
-                        "score": row.get("score"),
-                        "rerank_score": row.get("rerank_score"),
-                        "metadata": row.get("metadata", {}),
-                    }
-                    for row in retrieved_rules
-                ]
             steps.append(ReActStep(
                 thought="Build a local function-calling request for the selected business tool.",
                 action=f"tool_call:{tool_call.name}",
                 observation=f"arguments={agent._redact_for_trace(tool_call.arguments)}",
             ))
-            tool_result = agent._call_tool(tool_call, session)
+            tool_result = agent._call_tool(tool_call, session, graph_state.get("invocation"))
             steps.append(ReActStep(
                 thought="Execute the function call and store returned business fields.",
                 action=tool_result.name,
@@ -561,10 +521,10 @@ def build_agent_graph(agent: Any) -> Any:
             if not tool_result.success and tool_result.name.startswith("quote"):
                 session.node = ConversationNode.QUOTE_FAILED.value
 
-        return _general_delta(session, intent, steps, retrieved_rules, retrieval_error)
+        return _general_delta(session, intent, steps)
 
     def general_prepare(graph_state: AgentGraphState) -> dict[str, Any]:
-        """Preserve the legacy preparation order and consume confirmation once."""
+        """Prepare non-quote routing and consume confirmation exactly once."""
         session = graph_state["session"]
         intent = graph_state["intent"]
         slot_result = graph_state["slot_result"]
@@ -619,7 +579,7 @@ def build_agent_graph(agent: Any) -> Any:
         return decide_route("general_prepare", decision)
 
     def general_action(graph_state: AgentGraphState) -> dict[str, Any]:
-        delta = _legacy_general_branch(graph_state)
+        delta = _general_business_branch(graph_state)
         # general_prepare already emitted the contractual intent_recognition step.
         steps = list(delta.get("steps", []))
         if steps and steps[0].action == "intent_recognition":
@@ -637,99 +597,130 @@ def build_agent_graph(agent: Any) -> Any:
     def retrieve_knowledge(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
         prior_profile = str(session.slots.get("_knowledge_boundary_profile") or "")
-        query_plan = build_contextual_rag_query_plan(graph_state["user_input"], prior_profile)
-        if query_plan.relevance_profile in AREA_CODE_READ_ONLY_PROFILES:
+        profile = build_contextual_retrieval_profile(graph_state["user_input"], prior_profile)
+        if profile.relevance_profile in AREA_CODE_READ_ONLY_PROFILES:
             if graph_state.get("area_code_before_present"):
                 session.slots["areaCode"] = str(graph_state.get("area_code_before") or "")
             else:
                 session.slots.pop("areaCode", None)
-        if query_plan.relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES:
-            session.slots["_knowledge_boundary_profile"] = query_plan.relevance_profile
+        if profile.relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES:
+            session.slots["_knowledge_boundary_profile"] = profile.relevance_profile
         else:
             session.slots.pop("_knowledge_boundary_profile", None)
-        retrieved_rules: list[dict[str, Any]] = []
-        retrieval_error = ""
+        evidence_rows: list[dict[str, Any]] = []
+        retrieval_reason_code = ""
+        bundle = None
+        retrieval_request = None
         recorder = current_recorder()
         if recorder:
             recorder.record(
-                "decision", node="rag_query_plan", status="success",
-                reason_code=query_plan.reason_code, route=query_plan.domain,
+                "decision", node="retrieval_profile", status="success",
+                reason_code=profile.reason_code, route=profile.domain,
             )
         try:
-            retrieved_rules = agent.retriever.retrieve(
-                query_plan.retrieval_query, business_type="quote",
-                carrier=session.slots.get("carrier"),
-                knowledge_types=query_plan.knowledge_types or None,
-                candidate_k=AGENT_RAG_CANDIDATE_K, top_n=AGENT_RAG_TOP_N,
+            context = graph_state.get("decision_context")
+            if context is None:
+                raise PermissionError("trusted_invocation_required")
+            rewrite = QueryRewriter().rewrite(graph_state["user_input"], context=context)
+            corpus_version = os.getenv("RAG_CORPUS_VERSION", "") or str(getattr(agent.retriever, "corpus_version", "") or "")
+            manifest_version = os.getenv("RAG_CORPUS_MANIFEST_VERSION", "") or str(getattr(agent.retriever, "manifest_version", "") or "")
+            retrieval_request = build_retrieval_request(
+                graph_state["invocation"], rewrite, context=context,
+                business_type="quote", knowledge_types=profile.knowledge_types,
+                corpus_version=corpus_version,
+                manifest_version=manifest_version, attempt=1,
             )
-            requested_carrier = str(session.slots.get("carrier") or "")
-            if requested_carrier:
-                retrieved_rules = [
-                    row for row in retrieved_rules
-                    if str((row.get("metadata") or {}).get("carrier", "common")) in {"common", requested_carrier}
-                ]
+            bundle = agent.retriever.retrieve(
+                retrieval_request, candidate_k=AGENT_RAG_CANDIDATE_K, top_n=AGENT_RAG_TOP_N,
+            )
+            sufficiency = assess_sufficiency(bundle, required_groups=profile.required_evidence_groups)
+            if sufficiency.retry_allowed:
+                progress_terms = " ".join(sufficiency.missing_groups[:5])
+                retry_request = replace(
+                    retrieval_request,
+                    semantic_query=f"{retrieval_request.semantic_query} {progress_terms}"[:1000].strip(),
+                    lexical_query=f"{retrieval_request.lexical_query} {progress_terms}"[:1000].strip(),
+                    attempt=2,
+                    fingerprint="",
+                )
+                if retry_request.fingerprint != retrieval_request.fingerprint:
+                    retrieval_request = retry_request
+                    bundle = agent.retriever.retrieve(
+                        retry_request, candidate_k=AGENT_RAG_CANDIDATE_K, top_n=AGENT_RAG_TOP_N,
+                    )
+                    sufficiency = assess_sufficiency(bundle, required_groups=profile.required_evidence_groups)
+                    if recorder:
+                        recorder.record(
+                            "subspan", node="retrieve_knowledge", component="controlled_retry",
+                            status=sufficiency.status.value, reason_code=sufficiency.reason_code,
+                            attempt=2, fingerprint=retry_request.fingerprint,
+                        )
+            evidence_rows = [dict(row) for row in bundle.evidence]
         except Exception as exc:
-            retrieval_error = type(exc).__name__
+            retrieval_reason_code = "retrieval_unavailable"
+            request_id = retrieval_request.request_id if retrieval_request is not None else graph_state["invocation"].request_id
+            bundle = VerifiedEvidenceBundle(
+                request_id, RetrievalStatus.UNAVAILABLE,
+                reason_code="retrieval_unavailable", attempt=getattr(retrieval_request, "attempt", 1),
+                fingerprint=getattr(retrieval_request, "fingerprint", ""),
+            )
         steps: list[ReActStep] = []
-        if retrieved_rules or retrieval_error:
+        if evidence_rows or retrieval_reason_code:
             steps.append(ReActStep(
                 thought="Retrieve broadly with Milvus, rerank evidence, then apply field and wording constraints.",
                 action="knowledge_retrieval",
                 observation=(
-                    f"candidates={len(retrieved_rules)}, sources="
-                    f"{[row.get('source_path') for row in retrieved_rules]}, error={retrieval_error or 'none'}"
+                    f"candidates={len(evidence_rows)}, sources="
+                    f"{[row.get('source_path') for row in evidence_rows]}, reason={retrieval_reason_code or 'none'}"
                 ),
             ))
         return {
-            "rag_query_plan": query_plan,
-            "retrieved_rules": retrieved_rules,
-            "retrieval_error": retrieval_error,
+            "retrieval_profile": profile,
+            "retrieval_reason_code": retrieval_reason_code,
+            "retrieval_request": retrieval_request,
+            "verified_evidence_bundle": bundle,
+            "sufficiency": assess_sufficiency(bundle, required_groups=profile.required_evidence_groups) if bundle is not None else None,
+            "retrieval_attempt": getattr(retrieval_request, "attempt", 1),
+            "retrieval_fingerprint": getattr(retrieval_request, "fingerprint", ""),
             "steps": steps,
         }
 
     def verify_retrieval(graph_state: AgentGraphState) -> dict[str, Any]:
-        rows = list(graph_state.get("retrieved_rules", []))
-        query_plan = graph_state["rag_query_plan"]
-        error_type = graph_state.get("retrieval_error", "")
-        online = verify_online_retrieval(rows, error_type)
-        candidate_rows = rows if not error_type else []
-        # Sanitize every candidate independently before relevance verification;
-        # generation applies its own three-row/token budget only after rejection.
-        prepared = []
-        for row in candidate_rows:
-            prepared.extend(agent._prepare_advice_evidence([row], include_provenance=True))
-        # Verify the sanitized rows themselves. Mapping back by chunk id would
-        # allow a duplicate malicious row to re-enter beside a safe row.
-        safe_rows = prepared
-        if candidate_rows and not safe_rows:
-            evidence_result = VerificationResult(
-                "degraded", "evidence_all_rejected",
-                {"accepted": 0, "rejected": len(candidate_rows), "returned": len(candidate_rows)},
-            )
-            accepted, refs = [], []
-        else:
-            evidence_result, accepted, refs = verify_evidence_rows(
-                safe_rows,
-                expected_knowledge_types=query_plan.knowledge_types,
-                relevance_profile=query_plan.relevance_profile,
-                required_evidence_groups=query_plan.required_evidence_groups,
-            )
+        profile = graph_state["retrieval_profile"]
+        bundle = graph_state.get("verified_evidence_bundle")
+        evidence_result, accepted, anchors = verify_evidence_bundle(
+            bundle,
+            expected_knowledge_types=profile.knowledge_types,
+            required_groups=profile.required_evidence_groups,
+        )
         generation_rows = agent._prepare_advice_evidence(accepted, include_provenance=True)
         generation_ids = {str(row.get("chunk_id") or row.get("id")) for row in generation_rows}
-        generation_refs = [ref for ref in refs if ref.chunk_id in generation_ids]
+        generation_refs = [anchor for anchor in anchors if anchor.chunk_id in generation_ids]
+        if bundle is not None and evidence_result.status == "passed" and generation_rows and generation_refs:
+            authoritative_bundle = VerifiedEvidenceBundle(
+                bundle.request_id, RetrievalStatus.PASSED,
+                tuple(dict(row) for row in accepted if str(row.get("chunk_id") or row.get("id")) in generation_ids),
+                tuple(generation_refs), "evidence_verified", bundle.attempt, bundle.fingerprint,
+            )
+        elif bundle is not None and bundle.status in {RetrievalStatus.NO_EVIDENCE, RetrievalStatus.UNAVAILABLE}:
+            authoritative_bundle = bundle
+        else:
+            authoritative_bundle = VerifiedEvidenceBundle(
+                bundle.request_id if bundle is not None else graph_state["invocation"].request_id,
+                RetrievalStatus.DEGRADED, reason_code=evidence_result.reason_code,
+                attempt=getattr(bundle, "attempt", 1), fingerprint=getattr(bundle, "fingerprint", ""),
+            )
         recorder = current_recorder()
         if recorder:
-            recorder.record("verification", node="retrieve_knowledge", status=online.status,
-                            reason_code=online.reason_code, verification=online)
             recorder.record("verification", node="verify_retrieval", status=evidence_result.status,
                             reason_code=evidence_result.reason_code, verification=evidence_result,
-                            evidence_refs=refs)
+                            citation_refs=list(generation_refs), attempt=graph_state.get("retrieval_attempt", 1), fingerprint=graph_state.get("retrieval_fingerprint", ""))
         return {
             "rule_decision": judge_rule_constraints(graph_state["user_input"], generation_rows),
-            "retrieval_verification": online,
+            "retrieval_verification": evidence_result,
             "evidence_verification": evidence_result,
-            "accepted_rules": generation_rows,
-            "evidence_refs": generation_refs,
+            "verified_evidence_bundle": authoritative_bundle,
+            "citation_refs": generation_refs,
         }
 
     def route_verified_retrieval(graph_state: AgentGraphState) -> str:
@@ -737,7 +728,7 @@ def build_agent_graph(agent: Any) -> Any:
             "verify_retrieval",
             lambda: (
                 "clarify" if graph_state["rule_decision"].blocks_tool_call
-                else "generate" if graph_state.get("accepted_rules")
+                else "generate" if graph_state.get("verified_evidence_bundle") is not None and graph_state["verified_evidence_bundle"].status == RetrievalStatus.PASSED
                 else "no_evidence"
             ),
         )
@@ -755,58 +746,57 @@ def build_agent_graph(agent: Any) -> Any:
 
     def generate_plan_advice(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
-        boundary_profile = graph_state["rag_query_plan"].relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES
+        boundary_profile = graph_state["retrieval_profile"].relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES
         if boundary_profile:
             session.pending_action = ""
         elif graph_state["intent"].name == "plan_advice":
             session.pending_action = "formal_quote"
         cursor = invocation_cursor(agent.advice_llm)
-        draft = agent._draft_plan_advice(
-            graph_state["user_input"], graph_state.get("accepted_rules", []),
-            graph_state.get("evidence_refs", []), graph_state.get("retrieval_error", ""),
-            session.slots.get("energy_type", ""),
+        draft = agent._draft_from_verified_bundle(
+            graph_state["user_input"], graph_state["verified_evidence_bundle"],
+            graph_state.get("retrieval_reason_code", ""), session.slots.get("energy_type", ""),
             response_kind=graph_state["intent"].name,
-            relevance_profile=graph_state["rag_query_plan"].relevance_profile,
+            relevance_profile=graph_state["retrieval_profile"].relevance_profile,
         )
         record_llm_delta("generation_llm", agent.advice_llm, cursor)
-        return {"session": session, "advice_draft": draft}
+        return {"session": session, "consultation_draft": draft}
 
     def no_evidence_response(graph_state: AgentGraphState) -> dict[str, Any]:
         """Create a fail-closed draft without entering the generation LLM node."""
         session = graph_state["session"]
-        query_plan = graph_state["rag_query_plan"]
-        boundary_profile = query_plan.relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES
+        profile = graph_state["retrieval_profile"]
+        boundary_profile = profile.relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES
         if boundary_profile:
             session.pending_action = ""
         elif graph_state["intent"].name == "plan_advice":
             session.pending_action = ""
-        draft = agent._draft_plan_advice(
-            graph_state["user_input"], [], [], graph_state.get("retrieval_error", ""),
-            session.slots.get("energy_type", ""), response_kind=graph_state["intent"].name,
-            relevance_profile=graph_state["rag_query_plan"].relevance_profile,
+        draft = agent._draft_from_verified_bundle(
+            graph_state["user_input"], graph_state["verified_evidence_bundle"],
+            graph_state.get("retrieval_reason_code", ""), session.slots.get("energy_type", ""), response_kind=graph_state["intent"].name,
+            relevance_profile=graph_state["retrieval_profile"].relevance_profile,
         )
-        if query_plan.relevance_profile in CLARIFICATION_BOUNDARY_PROFILES:
-            draft = AdviceDraft(
+        if profile.relevance_profile in CLARIFICATION_BOUNDARY_PROFILES:
+            draft = ConsultationDraft(
                 answer=agent._deterministic_policy_boundary_answer(
-                    query_plan.relevance_profile, graph_state["user_input"],
+                    profile.relevance_profile, graph_state["user_input"],
                 ),
                 citation_ids=[], mode="no_evidence", response_kind="knowledge_qa",
             )
             return {
-                "session": session, "advice_draft": draft,
+                "session": session, "consultation_draft": draft,
                 "response_mode": "clarify", "decision_action": "targeted_clarification",
-                "business_action": "", "reason_code": query_plan.reason_code,
+                "business_action": "", "reason_code": profile.reason_code,
             }
-        needs_target = query_plan.domain == "unmapped" and query_plan.target != "out_of_scope"
+        needs_target = profile.domain == "unmapped" and profile.target != "out_of_scope"
         if needs_target:
             return {
-                "session": session, "advice_draft": draft,
+                "session": session, "consultation_draft": draft,
                 "response_mode": "clarify", "decision_action": "targeted_clarification",
-                "business_action": "", "reason_code": query_plan.reason_code,
+                "business_action": "", "reason_code": profile.reason_code,
             }
         evidence_result = graph_state.get("evidence_verification")
         return {
-            "session": session, "advice_draft": draft,
+            "session": session, "consultation_draft": draft,
             "response_mode": "no_answer", "decision_action": "no_answer_response",
             "business_action": "",
             "reason_code": getattr(evidence_result, "reason_code", "evidence_not_available"),
@@ -814,21 +804,62 @@ def build_agent_graph(agent: Any) -> Any:
 
     def verify_citations(graph_state: AgentGraphState) -> dict[str, Any]:
         session = graph_state["session"]
-        answer, verification = agent._render_plan_advice(
-            graph_state["user_input"], graph_state["advice_draft"],
-            graph_state.get("evidence_refs", []), graph_state.get("accepted_rules", []),
-            graph_state.get("retrieval_error", ""), session.slots.get("energy_type", ""),
+        answer, verification = agent._render_from_verified_bundle(
+            graph_state["user_input"], graph_state["consultation_draft"],
+            graph_state["verified_evidence_bundle"], graph_state.get("retrieval_reason_code", ""),
+            session.slots.get("energy_type", ""),
         )
         recorder = current_recorder()
         if recorder:
             recorder.record("verification", node="verify_citations", status=verification.status,
                             reason_code=verification.reason_code, verification=verification)
-        profile = graph_state["rag_query_plan"].relevance_profile
+        consultation_result = None
+        bundle = graph_state.get("verified_evidence_bundle")
+        if bundle is not None:
+            profile = graph_state["retrieval_profile"]
+            high_risk = profile.domain.startswith("claims") or any(
+                signal in graph_state["user_input"] for signal in ("赔付", "赔偿", "理赔", "免责", "责任认定")
+            )
+            entailment = getattr(agent, "claim_entailment", None)
+            entailment_cursor = invocation_cursor(entailment)
+            invocation = graph_state["invocation"]
+            decision = validate_consultation_draft(
+                answer=answer,
+                citation_ids=graph_state["consultation_draft"].citation_ids,
+                bundle=bundle,
+                entailment=entailment,
+                high_risk=high_risk,
+                human_review=getattr(agent, "human_review", None),
+                request_id=bundle.request_id,
+                review_context={
+                    "tenant_id": invocation.tenant_id,
+                    "subject_id": invocation.subject_id,
+                    "trace_id": invocation.trace_id,
+                },
+            )
+            record_llm_delta("entailment_llm", entailment, entailment_cursor)
+            consultation_result = result_from_decision(
+                decision=decision, answer=answer, bundle=bundle,
+                request_id=bundle.request_id, trace_id=str(graph_state["invocation"].trace_id),
+            )
+            if recorder:
+                recorder.record(
+                    "subspan", node="verify_citations", component="claim_entailment_gate",
+                    status="passed" if decision.allowed else "failed",
+                    reason_code=decision.reason_code,
+                    independence=decision.entailment_independence,
+                )
+            if not decision.allowed:
+                # A citation-valid draft is still unusable without the claim
+                # gate.  Replace it before it can reach the terminal step.
+                answer = consultation_result.answer
+                verification = GateOutcome("failed", decision.reason_code, {"accepted": 0})
+        profile = graph_state["retrieval_profile"].relevance_profile
         boundary_profile = profile in DETERMINISTIC_BOUNDARY_PROFILES
         clarification_boundary = profile in CLARIFICATION_BOUNDARY_PROFILES
         is_advice = graph_state["intent"].name == "plan_advice" and not boundary_profile
         control_mode = str(graph_state.get("response_mode") or "")
-        no_evidence_control = graph_state["advice_draft"].mode == "no_evidence" and control_mode in {
+        no_evidence_control = graph_state["consultation_draft"].mode == "no_evidence" and control_mode in {
             "clarify", "no_answer",
         }
         if no_evidence_control:
@@ -846,12 +877,18 @@ def build_agent_graph(agent: Any) -> Any:
             decision_action = action
             business_action = "plan_advice" if is_advice else ""
             reason_code = verification.reason_code
+        if consultation_result is not None and consultation_result.status.value == "pending_human_review":
+            action = "human_review"
+            decision_action = "human_review"
+            business_action = ""
+            reason_code = consultation_result.reason_code
         return {
             "citation_verification": verification,
-            "response_mode": control_mode if no_evidence_control else ("clarify" if clarification_boundary else "answer"),
-            "decision_action": decision_action,
-            "business_action": business_action,
-            "reason_code": reason_code,
+            "consultation_result": consultation_result,
+            "response_mode": ("pending_human_review" if consultation_result is not None and consultation_result.status.value == "pending_human_review" else "no_answer" if consultation_result is not None and consultation_result.status.value in {"safe_fallback", "no_evidence", "retrieval_unavailable"} else control_mode if no_evidence_control else ("clarify" if clarification_boundary else "answer")),
+            "decision_action": ("no_answer_response" if consultation_result is not None and not consultation_result.risk_route.human_review_required and not consultation_result.status.value == "answered" else decision_action),
+            "business_action": "" if consultation_result is not None and not consultation_result.risk_route.human_review_required and consultation_result.status.value != "answered" else business_action,
+            "reason_code": (consultation_result.reason_code if consultation_result is not None and consultation_result.reason_code else reason_code),
             "steps": [ReActStep(
                 thought="Give a grounded insurance answer only; do not collect PII or call quote/bind tools.",
                 action=action, observation=answer,
@@ -988,13 +1025,9 @@ def _general_delta(
     session: Any,
     intent: IntentResult,
     steps: list[ReActStep],
-    retrieved_rules: list[dict[str, Any]],
-    retrieval_error: str,
 ) -> dict[str, Any]:
     return {
         "session": session,
         "intent": intent,
         "steps": steps,
-        "retrieved_rules": retrieved_rules,
-        "retrieval_error": retrieval_error,
     }

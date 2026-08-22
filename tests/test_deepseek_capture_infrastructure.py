@@ -247,7 +247,7 @@ class CaptureGateTests(unittest.TestCase):
                 mock.patch.object(capture_runner, "load_project_environment"),
                 mock.patch.object(capture_runner, "DeepSeekClient", return_value=intent),
                 mock.patch.object(AutoInsuranceReActAgent, "_default_advice_llm", return_value=advice),
-                mock.patch.object(capture_runner, "TwoStageRetriever", MainFakeRetriever),
+                mock.patch.object(capture_runner, "HybridRetriever", MainFakeRetriever),
                 mock.patch.object(capture_runner, "resolve_collection_binding", return_value={"collection": "immutable"}),
                 mock.patch.object(capture_runner, "validate_resume_binding"),
                 mock.patch.object(capture_runner, "require_llm_preflight", preflight),
@@ -276,7 +276,7 @@ class CaptureGateTests(unittest.TestCase):
                 mock.patch.object(capture_runner, "load_project_environment"),
                 mock.patch.object(capture_runner, "DeepSeekClient", return_value=intent),
                 mock.patch.object(AutoInsuranceReActAgent, "_default_advice_llm", return_value=advice),
-                mock.patch.object(capture_runner, "TwoStageRetriever", MainFakeRetriever),
+                mock.patch.object(capture_runner, "HybridRetriever", MainFakeRetriever),
                 mock.patch.object(capture_runner, "resolve_collection_binding", return_value={"collection": "immutable"}),
                 mock.patch.object(capture_runner, "require_llm_preflight", preflight),
                 mock.patch.object(capture_runner, "capture_turn", capture),
@@ -302,7 +302,7 @@ class CaptureGateTests(unittest.TestCase):
                 mock.patch.object(capture_runner, "load_project_environment"),
                 mock.patch.object(capture_runner, "DeepSeekClient", return_value=intent),
                 mock.patch.object(AutoInsuranceReActAgent, "_default_advice_llm", return_value=advice),
-                mock.patch.object(capture_runner, "TwoStageRetriever", MainFakeRetriever),
+                mock.patch.object(capture_runner, "HybridRetriever", MainFakeRetriever),
                 mock.patch.object(capture_runner, "resolve_collection_binding", return_value={"collection": "immutable"}),
             )
             with mock.patch.object(sys, "argv", self._budget_main_argv(
@@ -325,7 +325,7 @@ class CaptureGateTests(unittest.TestCase):
                 mock.patch.object(capture_runner, "load_project_environment"),
                 mock.patch.object(capture_runner, "DeepSeekClient", return_value=resumed_intent),
                 mock.patch.object(AutoInsuranceReActAgent, "_default_advice_llm", return_value=resumed_advice),
-                mock.patch.object(capture_runner, "TwoStageRetriever", MainFakeRetriever),
+                mock.patch.object(capture_runner, "HybridRetriever", MainFakeRetriever),
                 mock.patch.object(capture_runner, "resolve_collection_binding", return_value={"collection": "immutable"}),
                 mock.patch.object(capture_runner, "require_llm_preflight", resumed_preflight),
             ):
@@ -459,7 +459,7 @@ class CaptureGateTests(unittest.TestCase):
     def test_query_focus_binding_reads_actual_environment_boolean(self) -> None:
         for value, expected in (("0", False), ("false", False), ("off", False), ("1", True)):
             with self.subTest(value=value), mock.patch.dict(os.environ, {"RAG_QUERY_FOCUS_V1": value}):
-                self.assertIs(expected, capture_runner.query_focus_enabled())
+                self.assertIs(expected, capture_runner.retrieval_focus_enabled())
 
     def test_require_real_resume_replays_partial_and_fallback_case(self) -> None:
         turns = [

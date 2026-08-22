@@ -195,7 +195,7 @@ class QuotedAdjustmentTests(unittest.TestCase):
         with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "keyword_only"}):
             self._first_quote(agent, "failed-requote")
             previous = dict(store.load("failed-requote").slots["current_quote_snapshot"])
-            store.load("failed-requote").slots.update({"simulate_quote_failure": "true"})
+            store.load("failed-requote").slots.update({"test_failure_request": "true"})
             agent.run("failed-requote", "加道路救援", "100001")
             agent.run("failed-requote", "确认", "100001")
 

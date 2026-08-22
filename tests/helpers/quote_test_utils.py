@@ -66,20 +66,45 @@ class CountingTools(BusinessToolRegistry):
 
 class FakeRetriever:
     def __init__(self, rows: list[dict[str, Any]] | None = None, error: Exception | None = None) -> None:
+        self.corpus_version = "test-corpus"
+        self.manifest_version = "test-manifest"
         self.rows = rows if rows is not None else [{
             "id": "plan-template",
             "text": "车险方案建议应先满足交强险合规，再配置车损险、三者险等商业险。",
             "source_path": "knowledge-base/product-requirements/common/car-insurance-product-requirements.md",
-            "metadata": {"category": "plan_advice"},
+            "metadata": {"category": "plan_advice", "status": "effective"},
         }]
         self.calls = 0
         self.error = error
 
-    def retrieve(self, *args: Any, **kwargs: Any) -> list[dict[str, Any]]:
+    def retrieve(self, request: Any, **kwargs: Any) -> Any:
+        from dataclasses import replace
+        from services.agent.agent_core.contracts import RetrievalStatus
+        from services.rag.hybrid import StubHybridRetriever
         self.calls += 1
         if self.error:
             raise self.error
-        return self.rows
+        normalized = []
+        for index, source in enumerate(self.rows, 1):
+            row = dict(source)
+            metadata = dict(row.get("metadata") or {})
+            metadata.setdefault("scope", "common")
+            metadata.setdefault("business_type", "quote")
+            metadata.setdefault("knowledge_type", metadata.get("category", "plan"))
+            metadata.setdefault("manifest_version", request.manifest_version or "test-manifest")
+            metadata.setdefault("status", "effective")
+            row["metadata"] = metadata
+            row.setdefault("chunk_id", row.get("id") or f"test-chunk-{index}")
+            row.setdefault("chunk_index", index)
+            row.setdefault("source_path", f"kb/test-{index}.md")
+            row.setdefault("score", row.get("rerank_score", 0.8))
+            normalized.append(row)
+        bound_request = replace(
+            request,
+            corpus_version=request.corpus_version or "test-corpus",
+            manifest_version=request.manifest_version or "test-manifest",
+        )
+        return StubHybridRetriever(normalized).retrieve(bound_request, **kwargs)
 
 
 class DisabledLLM:
@@ -87,6 +112,11 @@ class DisabledLLM:
 
     def complete_json(self, system_prompt: str, user_prompt: str) -> dict | None:
         return None
+
+
+class TestClaimEntailment:
+    def verify(self, claims: Any, evidence: Any) -> bool:
+        return True
 
 
 def valid_quoted_state(session_id: str) -> SessionState:

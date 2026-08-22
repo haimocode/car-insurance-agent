@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import hashlib
+import os
 from typing import Any, Callable, FrozenSet
 
 from .quote_validation import validate_quote_request
@@ -35,19 +36,33 @@ class ToolCall:
 class ToolContext:
     """Trusted request metadata. It is deliberately separate from LLM slots/arguments."""
     subject_id: str
-    tenant_id: str = "default"
+    tenant_id: str = ""
     scopes: FrozenSet[str] = frozenset()
     authn_level: str = "anonymous"
     request_id: str = ""
 
 
 def authorize_tool_call(call: ToolCall, context: ToolContext | None) -> str:
-    """Return a stable denial reason; query-policy authorization is fail-closed."""
-    if call.name != "query_policy":
-        return ""
+    """Apply one trusted authorization policy to every business tool."""
+    required_scopes = {
+        "bind_vehicle": "vehicle:write",
+        "quote": "quote:write",
+        "query_policy": "policy:read",
+        "ocr": "ocr:write",
+        "create_order_link": "order:write",
+    }
+    required_scope = required_scopes.get(call.name)
+    if required_scope is None:
+        return "unknown_tool"
     if context is None or not context.subject_id:
+        # Unit tests for pure carrier payload contracts use a dedicated test
+        # adapter. Production and local modes never receive this bypass.
+        if os.getenv("AGENT_RUNTIME_MODE", "production").lower() == "test" and call.name != "query_policy":
+            return ""
         return "missing_trusted_context"
-    if "policy:read" not in context.scopes or context.authn_level not in {"authenticated", "strong"}:
+    if not context.tenant_id:
+        return "missing_trusted_tenant"
+    if required_scope not in context.scopes or context.authn_level not in {"authenticated", "service"}:
         return "insufficient_authorization"
     supplied_subject = str(call.arguments.get("subject_id") or call.arguments.get("user_id") or "")
     if supplied_subject and supplied_subject != context.subject_id:
@@ -59,6 +74,7 @@ def authorize_tool_call(call: ToolCall, context: ToolContext | None) -> str:
 
 
 ToolHandler = Callable[[dict[str, Any]], ToolResult]
+QuoteFailurePort = Callable[[dict[str, Any]], ToolResult | None]
 
 
 WBMK_COMPANY_ID = "WBMK1000000"
@@ -203,8 +219,9 @@ def _ext_sale_status(carrier_response: dict[str, Any]) -> str:
 class BusinessToolRegistry:
     """Local function-calling registry for the five insurance business tools."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, quote_failure_port: QuoteFailurePort | None = None) -> None:
         self._order_links: dict[str, dict[str, Any]] = {}
+        self._quote_failure_port = quote_failure_port
         self._handlers: dict[str, ToolHandler] = {
             "bind_vehicle": self._bind_vehicle,
             "quote": self._quote,
@@ -285,8 +302,7 @@ class BusinessToolRegistry:
             )
         denial = authorize_tool_call(call, context)
         if denial:
-            # Do not disclose whether any requested policy exists.
-            return ToolResult(call.name, "Policy access is not authorized.", {"tool_error": "authorization_denied", "reason_code": denial}, False)
+            return ToolResult(call.name, "Business tool access is not authorized.", {"tool_error": "authorization_denied", "reason_code": denial}, False)
 
         if call.name == "create_order_link":
             merged = {key: value for key, value in call.arguments.items() if value}
@@ -346,44 +362,16 @@ class BusinessToolRegistry:
                 success=False,
             )
 
-        if slots.get("simulate_quote_failure") == "true":
+        if os.getenv("AGENT_RUNTIME_MODE") == "test" and slots.get("test_failure_request") == "true":
             retry_count = int(slots.get("quote_retry_count", 0))
-            if slots.get("simulate_failure_code") == "QUOTE_SYSTEM_RETRYABLE" and retry_count < 1:
-                return ToolResult(
-                    name="quote_retry",
-                    observation="Carrier is temporarily unavailable; retry the quote once.",
-                    data={
-                        "quote_status": "quote_retryable_failed",
-                        "last_failure_reason": "QUOTE_SYSTEM_RETRYABLE",
-                        "quote_retry_count": str(retry_count + 1),
-                        "next_action": "retry_quote",
-                    },
-                    success=False,
-                )
-            if slots.get("simulate_failure_code") in {"QUOTE_SYSTEM_FATAL", "QUOTE_CARRIER_REJECTED"} or retry_count >= 1:
-                add_event("quote.handoff", {"reason_category": "unrecoverable"})
-                return ToolResult(
-                    name="quote_manual_fallback",
-                    observation="The quote cannot be recovered automatically; transfer to a human specialist.",
-                    data={
-                        "quote_status": "quote_failed_final",
-                        "last_failure_reason": slots.get("simulate_failure_code", "QUOTE_RETRY_EXHAUSTED"),
-                        "manual_fallback_reason": slots.get("simulate_failure_code", "QUOTE_RETRY_EXHAUSTED"),
-                        "next_action": "transfer_manual",
-                    },
-                    success=False,
-                )
-            return ToolResult(
-                name="quote",
-                observation="Quote failed: carrier returned field validation error.",
-                data={
-                    "quote_status": "quote_need_user_input",
-                    "last_failure_reason": "QUOTE_MISSING_MODEL",
-                    "failed_fields": "modelCode,modelName",
-                    "next_action": "bind_vehicle_or_confirm_model",
-                },
-                success=False,
-            )
+            code = slots.get("test_failure_code", "QUOTE_RETRY_EXHAUSTED")
+            if code == "QUOTE_SYSTEM_RETRYABLE" and retry_count < 1:
+                return ToolResult("quote_retry", "Carrier is temporarily unavailable; retry the quote once.", {"quote_status": "quote_retryable_failed", "last_failure_reason": code, "quote_retry_count": str(retry_count + 1), "next_action": "retry_quote"}, False)
+            return ToolResult("quote_manual_fallback", "The quote cannot be recovered automatically; transfer to a human specialist.", {"quote_status": "quote_failed_final", "last_failure_reason": code, "manual_fallback_reason": code, "next_action": "transfer_manual"}, False)
+        if self._quote_failure_port is not None:
+            injected = self._quote_failure_port(dict(slots))
+            if injected is not None:
+                return injected
 
         carrier_response = _redacted_carrier_quote_response(slots)
         basic_info = carrier_response["responseData"]["basicInfo"]
@@ -415,7 +403,7 @@ class BusinessToolRegistry:
                 "next_action": "guide_to_order",
                 "carrier_response": json.dumps(carrier_response, ensure_ascii=False, separators=(",", ":")),
                 "retrieval": "milvus_top_k_20+bge_reranker_top_5",
-                "retrieved_rules": json.dumps(slots.get("retrieved_rules", []), ensure_ascii=False, separators=(",", ":")),
+                "verified_evidence": json.dumps(slots.get("verified_evidence", []), ensure_ascii=False, separators=(",", ":")),
             },
         )
 
@@ -536,4 +524,4 @@ class BusinessToolRegistry:
 
 
 class InsuranceTools(BusinessToolRegistry):
-    """Backward-compatible alias used by the current agent."""
+    """Production tool registry; test failures use quote_failure_port."""

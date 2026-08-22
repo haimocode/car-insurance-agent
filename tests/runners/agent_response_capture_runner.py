@@ -25,19 +25,20 @@ from services.agent.agent_core.execution_trace import ADVICE_SCHEMA_FAILURE_CODE
 from services.agent.agent_core.llm import DeepSeekClient
 from services.agent.agent_core.react_agent import AutoInsuranceReActAgent
 from services.agent.agent_core.state import SessionState, UserProfile
-from services.rag.retriever import (
-    DEFAULT_EMBEDDING_MODEL,
-    DEFAULT_RERANKER_MODEL,
-    TwoStageRetriever,
-    query_focus_enabled,
+from services.rag.hybrid import (
+    HybridRetriever,
 )
-from services.rag.query_plan import (
+from services.rag.retrieval_profile import (
     AGENT_RAG_CANDIDATE_K,
     AGENT_RAG_TOP_N,
     RAG_QUERY_POLICY_VERSION,
     RAG_RELEVANCE_POLICY_VERSION,
 )
 from tests.runners.response_eval_runner import ZeroSideEffectMockTools
+
+
+def retrieval_focus_enabled() -> bool:
+    return os.getenv("RAG_QUERY_FOCUS_V1", "0").strip().lower() in {"1", "true", "yes", "on"}
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -248,7 +249,7 @@ def sha256(path: Path) -> str:
 
 
 def resolve_collection_binding(
-    retriever: TwoStageRetriever, corpus_manifest_path: Path,
+    retriever: HybridRetriever, corpus_manifest_path: Path,
 ) -> dict[str, Any]:
     """Resolve and validate the live collection identity before capture."""
     manifest = json.loads(corpus_manifest_path.read_text(encoding="utf-8"))
@@ -290,8 +291,8 @@ def resolve_collection_binding(
         "corpus_version": str(manifest.get("corpus_version") or ""),
         "chunk_manifest_sha256": str(manifest.get("chunk_manifest_sha256") or ""),
         "corpus_manifest_sha256": sha256(corpus_manifest_path),
-        "embedding_model": retriever.embedding_model_name or DEFAULT_EMBEDDING_MODEL,
-        "reranker_model": retriever.reranker_model_name or DEFAULT_RERANKER_MODEL,
+        "embedding_model": os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3"),
+        "reranker_model": os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-v2-m3"),
         "search_ef": retriever.search_ef,
     }
 
@@ -573,7 +574,7 @@ def main() -> int:
     else:
         intent_llm = DisabledLLM()
         advice_llm = DisabledLLM()
-    retriever = TwoStageRetriever(collection=args.collection)
+    retriever = HybridRetriever(collection=args.collection)
     collection_binding = resolve_collection_binding(retriever, args.corpus_manifest)
     config = getattr(intent_llm, "config", None)
     run_binding = {
@@ -591,7 +592,7 @@ def main() -> int:
         "rag_relevance_policy_version": RAG_RELEVANCE_POLICY_VERSION,
         "rag_candidate_k": AGENT_RAG_CANDIDATE_K,
         "rag_top_n": AGENT_RAG_TOP_N,
-        "rag_query_focus_v1": query_focus_enabled(),
+        "retrieval_focus_v2": False,
         "max_llm_attempts": args.max_llm_attempts,
     }
     prior: dict[str, Any] = {}

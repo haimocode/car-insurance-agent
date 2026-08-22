@@ -127,7 +127,7 @@ class ResponseCaptureTests(unittest.TestCase):
 
     def test_tool_fake_matches_contract_and_capture_has_isolation_evidence(self) -> None:
         tools = ZeroSideEffectMockTools()
-        context = ToolContext(subject_id="u1", scopes=frozenset({"policy:read"}), authn_level="authenticated")
+        context = ToolContext(subject_id="u1", tenant_id="test-tenant", scopes=frozenset({"quote:write"}), authn_level="authenticated")
         result = tools.call(ToolCall("quote", {"synthetic": True}), {}, context)
         self.assertFalse(result.success)
         self.assertFalse(result.data["external_side_effect"])

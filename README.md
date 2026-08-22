@@ -1,12 +1,10 @@
 # 车险 AI 智能助手
 
-基于 ReAct（Reason + Act）范式的车险 agent demo。这里的 ReAct 指 agent 的推理-行动循环，不是 React 前端框架。
-
-当前阶段重点是项目骨架、会话 state、5 类业务 tool 的 function calling 封装、MCP server 雏形、OCR/RAG/Milvus 环境配置和文档。
+基于 LangGraph 编排的车险咨询与确定性报价 Agent。咨询链路采用 v2 契约、Dense/BM25 Hybrid RAG、证据验证和 Grounded 输出门禁；报价链路使用纯 reducer、确认摘要与幂等副作用边界。项目仍处于代码级集成阶段，不等同于真实保险生产系统。
 
 ## LangGraph 编排
 
-`AutoInsuranceReActAgent` 保留原有构造函数和 `run(session_id, user_input, user_id) -> list[ReActStep]` 门面，但每个 Agent 实例会在依赖注入完成后编译一次独立的 LangGraph `StateGraph`。实际拓扑为：
+`AutoInsuranceReActAgent` 在依赖注入后编译一次独立的 LangGraph `StateGraph`；对外同时提供步骤视图 `run(...)` 和含最终 `ConsultationResult` 的 `run_detailed(...)`。实际拓扑为：
 
 ```text
 START -> safety_gate
@@ -26,11 +24,13 @@ finalize -> END
 
 ## Verification 与全链路 Trace
 
-`plan_advice` 的 RAG 路径增加两层确定性校验：`verify_retrieval` 分别记录在线检索是否返回、证据是否通过路径/编号/分数/安全过滤；`verify_citations` 只接受服务端生成的 `EvidenceRef` 中存在且不重复的 chunk ID。模型返回未知、缺失或重复引用时，其正文不会直接交付，系统改用确定性降级回答。
+咨询链路的权威边界是 `RetrievalRequest -> VerifiedEvidenceBundle -> ConsultationResult`。`verify_retrieval` 区分 `passed/degraded/no_evidence/retrieval_unavailable`，并验证来源路径、chunk、版本、权限范围和证据组充分性；生成节点只能消费通过验收的 Bundle。`verify_citations` 仅接受本次 `CitationAnchor` 白名单内的引用，随后执行输出 DLP、绝对承诺拦截和 claim-level entailment。任一门禁失败都会丢弃草稿并 fail closed。
 
-每条可用证据包含 `source_path`、`chunk_id`、`chunk_index`、`rank`、向量分数、重排分数和受限 metadata；用户侧来源也会展示文件、chunk ID 与 chunk index。Trace schema v3 按 invocation 记录 run、node、route、verification、persistence、耗时、reason code、异常类型和 OTel trace/span ID，不保存用户原文或 chunk 正文。可通过 `run_detailed(...)` 获取当前调用结果，或使用 CLI 的 `--trace-json` 输出机器可读 trace。
+claim-level entailment 与人工复核适配器默认关闭，关闭或外部服务异常都会 fail closed。生产启用需设置 `CLAIM_ENTAILMENT_MODE=deepseek`，并显式配置与主生成模型不同的 `CLAIM_ENTAILMENT_MODEL`；使用相同模型只允许 `AGENT_RUNTIME_MODE=local/test` 的 smoke，运行时会标记为 `non_independent`，不能作为独立审核结论。`HUMAN_REVIEW_MODE=redis` 只负责将去重、哈希化的审核任务原子写入 Redis；若没有真实审核 worker、状态消费和运营处置流程，该队列不构成人工审核闭环，也不能把入队等同于审核完成。
 
-这里的 `online_retrieval_returned` 只表示在线检索器返回了候选，不代表候选对问题真正相关；相关性仍由独立 RAG gold 的 SourceHit/MRR/NDCG 等离线指标评估。引用校验保证来源身份闭包，不等价于逐句 claim-level faithfulness。
+每个 `CitationAnchor` 包含 `source_path`、`chunk_id`、`chunk_index`、`anchor_ref`、`exact_spans`、`context_refs`、corpus/manifest 版本、rank 和受控分数。Trace schema v5 按 invocation 记录 run、node、route、verification、检索 attempt/fingerprint、persistence、耗时、reason code 和 OTel trace/span ID；原始问题、主体、租户和证据正文不进入普通 trace。可通过 `run_detailed(...)` 获取当前调用结果，或使用 CLI 的 `--trace-json` 输出机器可读 trace。
+
+返回候选不代表证据可用；系统还要经过硬过滤、RRF、Reranker、来源验证、证据组充分性和 claim entailment。真实质量仍需使用冻结 RAG gold、unsupported-claim 指标及外部集成 smoke 评估。
 
 ## 5 类业务 Tool
 
@@ -115,17 +115,35 @@ pip install -r services/ocr/requirements.txt
 python services/rag/ingest.py --validate-only
 ```
 
-生成可检查的切片 JSONL：
+生成 v2 可检查切片 JSONL 和不可变 manifest；该 JSONL 同时是在线 BM25 的版本化语料：
 
 ```powershell
-python services/rag/ingest.py --output knowledge-base/generated/chunks.jsonl
+python services/rag/ingest.py `
+  --corpus-version agent_v2 `
+  --output knowledge-base/generated/chunks-agent-v2.jsonl `
+  --corpus-manifest-output knowledge-base/manifests/corpus-agent-v2.json
 ```
 
-启动 Milvus 后写入向量库。脚本会使用 `BAAI/bge-m3` 生成归一化向量，collection 默认为 `insurance_knowledge_chunks`，HNSW 默认参数为 `M=16`、`efConstruction=200`：
+启动 Milvus 后写入向量库。v2 不兼容旧 collection：摄取脚本会创建由 corpus version、schema identity 与 manifest hash 决定的不可变 collection，并把 `tenant_id/subject_id/vehicle_ref/scope/corpus_version/manifest_version/status` 物化为可过滤字段。缺失或未知 `status` 会规范化为 `unapproved`，在线检索只接受显式 `effective`，`draft` 不会进入 RRF 或生成链路。脚本使用 `BAAI/bge-m3` 生成归一化向量，HNSW 默认参数为 `M=16`、`efConstruction=200`：
 
 ```powershell
-python services/rag/ingest.py --write
+python services/rag/ingest.py --write `
+  --source-manifest knowledge-base/manifests/sources-v500.json `
+  --corpus-version agent_v2 `
+  --output knowledge-base/generated/chunks-agent-v2.jsonl `
+  --corpus-manifest-output knowledge-base/manifests/corpus-agent-v2.json
 ```
+
+将摄取输出的 `collection` 与 `chunk_manifest_sha256` 分别配置为 `MILVUS_COLLECTION` 和 `RAG_CORPUS_MANIFEST_VERSION`，并配置：
+
+```dotenv
+MILVUS_COLLECTION=insurance_knowledge_chunks_agent_v2_7b901e4dbfec
+RAG_BM25_CORPUS_PATH=knowledge-base/generated/chunks-agent-v2.jsonl
+RAG_CORPUS_VERSION=agent_v2
+RAG_CORPUS_MANIFEST_VERSION=7b901e4dbfec9b8dd7cf0d7c071f0584a8494ec79c09f9d9e58ca643d89ba01e
+```
+
+Dense、BM25、corpus version 或 manifest version 任一缺失/不一致时，在线链路返回 `retrieval_unavailable`，不会回退到旧 Dense-only 检索。
 
 约 500-chunk 的冻结评测语料使用来源 manifest、corpus manifest 和独立 collection，避免覆盖旧基线：
 
@@ -136,7 +154,8 @@ python services/rag/ingest.py --validate-only --strict-quality `
   --corpus-version v500
 python services/rag/ingest.py --write --strict-quality `
   --source-manifest knowledge-base/manifests/sources-v500.json `
-  --corpus-version v500
+  --corpus-version v500 `
+  --corpus-manifest-output knowledge-base/manifests/corpus-v500.json
 python tests/runners/rag_eval_runner.py `
   --queries tests/fixtures/rag_queries_500.jsonl `
   --qrels tests/fixtures/rag_qrels_500.jsonl `
@@ -149,11 +168,16 @@ python tests/runners/rag_eval_runner.py `
 
 当前 v500 有效语料为 488 chunks。缺失 qrel 表示未判定：Top-5 未全部判定时 `Precision@5` 为 N/A，完整相关集合未标注时标准 Recall 为 N/A；单种子正例仅用于 Known-positive Hit@K 诊断。
 
-在线检索采用 Milvus TopK 20 粗召回，再用 `BAAI/bge-reranker-v2-m3` 重排并保留 Top 5；可按 `business_type`、`carrier`、`field_name` 过滤，HNSW 在线 `ef=64`：
+在线检索并行执行 Milvus Dense 与版本化 BM25，按 `chunk_id` 做 RRF 融合，再用 `RERANKER_MODE` 指定的远程 reranker 重排；硬过滤来自可信身份信封并在召回前执行，HNSW 在线 `ef=64`：
 
 ```powershell
-python services/rag/search.py "交强险调高" --carrier WBMK1000000 --candidate-k 20 --top-k 5
+python services/rag/search.py "交强险调高" `
+  --tenant-id tenant_demo `
+  --carrier WBMK1000000 `
+  --candidate-k 50 --top-k 5
 ```
+
+生产环境的检索 deadline 默认由 `RAG_RETRIEVAL_DEADLINE_MS=1800` 控制，并以 invocation-scoped `deadline_at_monotonic` 覆盖 Dense、BM25、RRF、rerank、parent expansion 全链路；受控 attempt2 继承同一个绝对 deadline，不会重新获得预算。Python 线程不能安全强杀已经进入本地模型推理的任务，因此超时采用“废弃迟到结果 + fail closed”的语义，并由 `RAG_RETRIEVAL_BULKHEAD_WORKERS` 与 `RAG_RETRIEVAL_BULKHEAD_QUEUE_SIZE` 同时限制运行中任务和排队任务；容量耗尽立即返回 `bulkhead_rejected`，不进入无界队列。首次在本地 CPU 加载 embedding/reranker 模型的 cold smoke 可显式放宽，例如增加 `--deadline-ms 120000`；该覆盖仅用于本地冷启动验证，不应作为生产默认值。生产必须使用 `RERANKER_MODE=remote`，同时配置 `RERANKER_ENDPOINT/RERANKER_API_KEY/RERANKER_ALLOWED_HOSTS/RERANKER_TIMEOUT_SECONDS`；`off/none/local lazy CPU` 在 production 启动或检索时均 fail closed，远程 reranker 超时、HTTP 错误、host 不在 allowlist、JSON schema 不合法、score 数量不匹配或 NaN/Inf 时均按检索不可用处理，不回退到未重排答案。
 
 命中的规则片段会交给 ReAct agent 判断字段硬约束和展示口径。对“交强险调高”这类歧义表达，Agent 必须先澄清用户是否想提高商业三者险额度，确认前不得套用默认方案或调用报价工具。
 
@@ -168,13 +192,13 @@ Agent 现在区分“方案建议”和“正式报价”。DeepSeek 只作为�
 - `INTENT_CLASSIFIER_MODE=llm`：默认模式，使用通过 schema、置信度和脱敏校验的 DeepSeek 分类结果。
 - `INTENT_LOW_CONFIDENCE_THRESHOLD=0.62`：低于该阈值时进入澄清或保守回退。
 
-`plan_advice` 将当前问题和能源类型与 Milvus TopK + rerank 后的前三条有效证据交给 DeepSeek，生成带真实 chunk 引用的 grounded answer。证据和输出都会经过 PII、内部编码、绝对承诺、citation 与新能源语境校验；生成失败时按能源类型安全降级。该链路不追问车牌、VIN、姓名、证件号，也不调用报价或绑车工具。用户明确确认要正式报价后，才进入现有资料收集和 quote precheck 流程。
+`plan_advice` 将当前问题和能源类型与 Milvus TopK + rerank 后的前三条有效证据交给 DeepSeek，生成带真实 chunk 引用的 grounded answer。证据和输出都会经过 PII、内部编码、绝对承诺、citation、新能源语境和 ClaimEntailment 校验；生成失败时按能源类型安全降级。生产环境的 Claim Judge 必须配置与生成模型不同的 `CLAIM_ENTAILMENT_MODEL`，同模型只允许本地 smoke 并在 Trace 中标记 `non_independent`。高风险答案未通过 ClaimEntailment 时可进入 `HUMAN_REVIEW_MODE=redis`，Redis 只保存 hash、evidence_id、租户/主体 hash、状态和 HMAC，不保存原始问题/答案/证据文本；`HUMAN_REVIEW_HMAC_KEYS` 与 `HUMAN_REVIEW_HMAC_ACTIVE_KEY_ID` 用于密钥轮换，production 缺 key 会启动失败。Redis 状态流转使用 Lua CAS 校验 tenant hash、当前 HMAC、lease owner、lease_until 和 attempt，支持 `pending/retry -> leased -> approved/rejected`、retry、DLQ 与过期 lease reclaim；当 attempt 达到 `HUMAN_REVIEW_MAX_ATTEMPTS` 时，retry 在同一 Lua CAS 中原子转为 DLQ。但在 ReviewCaseStore/IAM/UI/真实审核人员缺失前，它仍只是队列与状态机，不能视为人工审核闭环。该链路不追问车牌、VIN、姓名、证件号，也不调用报价或绑车工具。用户明确确认要正式报价后，才进入现有资料收集和 quote precheck 流程。
 
 意图识别使用 `LLM_TIMEOUT_SECONDS=5` 的快速超时；方案生成单独使用 `ADVICE_LLM_TIMEOUT_SECONDS=15`，避免较长的 grounded JSON 在意图超时窗口内被提前中断。
 
 ## OpenTelemetry 可观测性
 
-Agent 使用 OpenTelemetry 记录 `intent_recognition`、`milvus_retrieval`、`rerank`、`tool_call`、`ocr_validation`、`quote_response` 六类业务节点，并额外记录端到端 `retrieval_rerank` SLO。指标通过 OTel Collector 导出给 Prometheus，Grafana 看板由仓库配置自动 provision。
+Agent 使用 OpenTelemetry 记录 `intent_recognition`、`milvus_retrieval`、`rerank`、`tool_call`、`ocr_validation`、`quote_response` 六类业务节点，并额外记录端到端 `retrieval_rerank` SLO。应用内 Trace schema 为 v6，包含检索 attempt/fingerprint、evidence_id、ClaimEntailment 独立性、schema failure code 和人审入队状态；Trace 与指标不记录 raw query、PII、prompt 或 chunk 正文。指标通过 OTel Collector 导出给 Prometheus，Grafana 看板由仓库配置自动 provision。
 
 - Prometheus：`http://localhost:9090`
 - Grafana：`http://localhost:3002`，本地 demo 账号 `admin/admin`
@@ -183,10 +207,12 @@ Agent 使用 OpenTelemetry 记录 `intent_recognition`、`milvus_retrieval`、`r
 启动后运行 Agent 会自动上报。暖机检索压测命令：
 
 ```powershell
-python services/rag/benchmark.py --warmup 20 --runs 100 --candidate-k 20 --top-n 5
+python services/rag/benchmark.py --warmup 20 --runs 100 `
+  --concurrency 1,4,8 --candidate-k 20 --top-n 5 `
+  --hardware-label prod-reranker-gpu-a --release-gate
 ```
 
-`300ms` SLO 统计包含 query embedding、Milvus search、结果转换和 rerank，冷启动模型加载单独观察。固定回放集同时校验缺字段 Recall 和失败承接业务分支覆盖率。
+`300ms` SLO 统计包含 query embedding、Milvus search、结果转换和 rerank，冷启动模型加载单独观察。发布门禁同时要求并发 1/4/8 的 P95、吞吐、错误率、超时率、明确硬件标签，以及 production + remote reranker 证据；缺一项即不放行。固定回放集同时校验缺字段 Recall 和失败承接业务分支覆盖率。
 
 ## 当前状态
 
@@ -234,22 +260,22 @@ RAG policy：只有 `plan_advice`/规则解释轮允许 retriever；bind vehicle
 
 ## CLI 多轮与 Case Runner
 
-One-shot 保持兼容：
+CLI 仅用于显式 local adapter；production 请求必须由可信网关构造签名 `InvocationEnvelope`。网关 claims 必须包含 `issued_at/expires_at/nonce`，有效期不超过 300 秒，并由共享原子存储实现一次性 `replay_guard`；replay guard 不可用时请求失败关闭：
 
 ```powershell
-python services/agent/cli.py --user-id 100001 --session-id demo "我要正式报价"
+python services/agent/cli.py --runtime-mode local --tenant-id tenant_demo --user-id 100001 --session-id demo "我要正式报价"
 ```
 
 交互模式使用同一个 Agent 实例持续处理当前会话：
 
 ```powershell
-python services/agent/cli.py --user-id 100001 --session-id demo --interactive
+python services/agent/cli.py --runtime-mode local --tenant-id tenant_demo --user-id 100001 --session-id demo --interactive
 ```
 
 Case file 支持 JSON/JSONL 的 turn 列表，也支持包含 `turns` 的 case schema：
 
 ```powershell
-python services/agent/cli.py --user-id 100001 --session-id demo --case-file tests\fixtures\quote_flow\real_smoke_hybrid.json
+python services/agent/cli.py --runtime-mode local --tenant-id tenant_demo --user-id 100001 --session-id demo --case-file tests\fixtures\quote_flow\real_smoke_hybrid.json
 ```
 
 自动化 runner 位于 `tests/runners/quote_case_runner.py`，fixtures 位于 `tests/fixtures/quote_flow/`。runner 在内存中生成脱敏报告，不写入包含 PII 的 artifact。
@@ -258,4 +284,4 @@ python services/agent/cli.py --user-id 100001 --session-id demo --case-file test
 python tests/runners/quote_case_runner.py
 ```
 
-Redis session key 同时包含 `user_id` 与 `session_id`；旧 session key 仅在 payload 用户一致时兼容读取，避免不同用户复用相同 session id 时串数据。
+Redis session key 同时包含 tenant、subject 与 session；只接受 `agent_schema_v2`，旧状态不会映射或接回当前运行时。

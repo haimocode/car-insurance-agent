@@ -11,10 +11,10 @@ from datetime import UTC, datetime
 from time import perf_counter
 from typing import Any
 
-from .verification import EvidenceRef, VerificationResult
+from .contracts import GateOutcome, CitationAnchor, digest
 
 
-EXECUTION_TRACE_SCHEMA_VERSION = 4
+EXECUTION_TRACE_SCHEMA_VERSION = 6
 MAX_PERSISTED_TRACE_GROUPS = 12
 ADVICE_SCHEMA_FAILURE_CODES = frozenset({
     "payload_type", "keys", "answer_type", "answer_length", "energy_type_type",
@@ -31,13 +31,14 @@ INTENT_SCHEMA_FAILURE_CODES = frozenset({
 LLM_SCHEMA_FAILURE_CODES = ADVICE_SCHEMA_FAILURE_CODES | INTENT_SCHEMA_FAILURE_CODES
 ALLOWED_EVENTS = frozenset({
     "run_start", "run_success", "run_error", "node_start", "node_success",
-    "node_error", "route", "verification", "persistence", "decision", "llm_invocation",
+    "node_error", "route", "verification", "persistence", "decision", "llm_invocation", "subspan",
 })
 ALLOWED_STATUSES = frozenset({
     "started", "success", "blocked", "error", "passed", "degraded", "failed", "skipped",
 })
 _current_recorder: ContextVar["ExecutionTraceRecorder | None"] = ContextVar("agent_execution_recorder", default=None)
 _SAFE_NAME = re.compile(r"^[a-z][a-z0-9_]{0,79}$")
+_SAFE_REASON = re.compile(r"^[a-z][a-z0-9_:-]{0,95}$")
 _SAFE_TRACE_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
 
@@ -46,6 +47,8 @@ def _schema_failure_code_allowed(node: str, code: str) -> bool:
         return code in INTENT_SCHEMA_FAILURE_CODES
     if node == "generation_llm":
         return code in ADVICE_SCHEMA_FAILURE_CODES
+    if node == "entailment_llm":
+        return bool(re.fullmatch(r"[a-z0-9_:-]{1,96}", code))
     return False
 
 
@@ -76,8 +79,8 @@ class ExecutionTraceRecorder:
         route: str = "",
         duration_ms: float | None = None,
         error_type: str = "",
-        verification: VerificationResult | None = None,
-        evidence_refs: list[EvidenceRef] | None = None,
+        verification: GateOutcome | None = None,
+        citation_refs: list[CitationAnchor] | None = None,
         response_mode: str = "",
         citation_policy: str = "",
         persist_policy: str = "",
@@ -89,6 +92,10 @@ class ExecutionTraceRecorder:
         model: str = "",
         fallback_reason: str = "",
         schema_failure_code: str = "",
+        component: str = "",
+        independence: str = "",
+        attempt: int | None = None,
+        fingerprint: str = "",
     ) -> dict[str, Any]:
         self._sequence += 1
         item: dict[str, Any] = {
@@ -124,10 +131,18 @@ class ExecutionTraceRecorder:
             item["error_type"] = str(error_type)[:64]
         if verification is not None:
             item["verification"] = verification.to_dict()
-        if evidence_refs:
-            item["evidence_refs"] = [ref.to_dict() for ref in evidence_refs]
+        if citation_refs:
+            item["evidence_ids"] = [str(ref.evidence_id) for ref in citation_refs[:20] if getattr(ref, "evidence_id", "")]
+        if component:
+            item["component"] = str(component)[:80]
+        if independence in {"independent", "non_independent", "legacy_bool", "missing", "unknown"}:
+            item["independence"] = independence
+        if isinstance(attempt, int) and 1 <= attempt <= 2:
+            item["attempt"] = attempt
+        if fingerprint:
+            item["fingerprint"] = digest(fingerprint)
         for key, value, allowed in (
-            ("response_mode", response_mode, {"answer", "clarify", "safe_refusal", "no_answer"}),
+            ("response_mode", response_mode, {"answer", "clarify", "safe_refusal", "no_answer", "pending_human_review"}),
             ("citation_policy", citation_policy, {"none", "optional_safety", "required"}),
             ("persist_policy", persist_policy, {"none", "existing_only", "allowed"}),
         ):
@@ -197,10 +212,13 @@ def sanitize_execution_trace(payload: Any) -> list[dict[str, Any]]:
             otel_span_id = str(otel.get("span_id") or "")
             if re.fullmatch(r"[0-9a-f]{32}", otel_trace_id) and re.fullmatch(r"[0-9a-f]{16}", otel_span_id):
                 item["otel"] = {"trace_id": otel_trace_id, "span_id": otel_span_id}
-        for key, limit in (("node", 80), ("reason_code", 96), ("route", 80)):
+        for key, limit in (("node", 80), ("route", 80)):
             value = raw.get(key)
             if isinstance(value, str) and value and _SAFE_NAME.fullmatch(value):
                 item[key] = value[:limit]
+        reason_code = raw.get("reason_code")
+        if isinstance(reason_code, str) and _SAFE_REASON.fullmatch(reason_code):
+            item["reason_code"] = reason_code
         error_type = raw.get("error_type")
         if isinstance(error_type, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.]{0,63}", error_type):
             item["error_type"] = error_type
@@ -213,7 +231,7 @@ def sanitize_execution_trace(payload: Any) -> list[dict[str, Any]]:
         raw_verification = raw.get("verification")
         if isinstance(raw_verification, dict):
             try:
-                verification = VerificationResult(
+                verification = GateOutcome(
                     status=raw_verification.get("status"),
                     reason_code=raw_verification.get("reason_code"),
                     details=raw_verification.get("details") if isinstance(raw_verification.get("details"), dict) else {},
@@ -226,23 +244,25 @@ def sanitize_execution_trace(payload: Any) -> list[dict[str, Any]]:
                 pass
             else:
                 item["verification"] = verification.to_dict()
-        raw_refs = raw.get("evidence_refs")
-        if isinstance(raw_refs, list):
-            refs: list[dict[str, Any]] = []
-            for raw_ref in raw_refs[:5]:
-                if not isinstance(raw_ref, dict):
-                    continue
-                try:
-                    refs.append(EvidenceRef(**{
-                        key: raw_ref.get(key)
-                        for key in ("source_path", "chunk_id", "chunk_index", "rank", "score", "rerank_score", "metadata")
-                    }).to_dict())
-                except (TypeError, ValueError):
-                    continue
-            if refs:
-                item["evidence_refs"] = refs
+        raw_ids = raw.get("evidence_ids")
+        if isinstance(raw_ids, list):
+            ids = [str(value) for value in raw_ids[:20] if re.fullmatch(r"[A-Fa-f0-9]{16,128}", str(value))]
+            if ids:
+                item["evidence_ids"] = ids
+        for key in ("component",):
+            value = raw.get(key)
+            if isinstance(value, str) and value:
+                item[key] = value[:80]
+        if raw.get("independence") in {"independent", "non_independent", "legacy_bool", "missing", "unknown"}:
+            item["independence"] = raw["independence"]
+        attempt = raw.get("attempt")
+        if isinstance(attempt, int) and 1 <= attempt <= 2:
+            item["attempt"] = attempt
+        fingerprint = raw.get("fingerprint")
+        if isinstance(fingerprint, str) and fingerprint:
+            item["fingerprint"] = digest(fingerprint)
         for key, allowed in (
-            ("response_mode", {"answer", "clarify", "safe_refusal", "no_answer"}),
+            ("response_mode", {"answer", "clarify", "safe_refusal", "no_answer", "pending_human_review"}),
             ("citation_policy", {"none", "optional_safety", "required"}),
             ("persist_policy", {"none", "existing_only", "allowed"}),
         ):

@@ -1,0 +1,3435 @@
+{
+  "chunk_count": 488,
+  "chunk_manifest_sha256": "7b901e4dbfec9b8dd7cf0d7c071f0584a8494ec79c09f9d9e58ca643d89ba01e",
+  "chunks": [
+    {
+      "chunk_id": "kb_0064200646f553b486ba9151",
+      "chunk_index": 28,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "eeca84a4f414bd7b5976c1bf46cfcce2474ee9f3ff7729abcf14b9fed2ba750b"
+    },
+    {
+      "chunk_id": "kb_00a38b7a8e18ee5d0290b4d9",
+      "chunk_index": 44,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "5ba81a45ecb17792fc8983b578f68079ada0ac221c8450b27aec93b5a94d520e"
+    },
+    {
+      "chunk_id": "kb_013a0b8ab60c1b9770e54aff",
+      "chunk_index": 38,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "0e9107171fac61a33227f3b17a462b5ea4043dcb18fa39c1b62ba4bbac00186e"
+    },
+    {
+      "chunk_id": "kb_01f067b36543f95ce146e438",
+      "chunk_index": 4,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "ae9e72cc326c0a5780a71c4e6d9b94227ae6ff1370dffe09d7676c910e5e0a8d"
+    },
+    {
+      "chunk_id": "kb_0303e25baf2fa5a1d2a3daef",
+      "chunk_index": 39,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "5c3c98a23de9faef1bcae020b7e1d255f2d2f85308212d37d2e125f32b2702e0"
+    },
+    {
+      "chunk_id": "kb_037e403d8d51019db506fc6c",
+      "chunk_index": 27,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "8bcde79c2c893c800438524e31cd9717982799a1e93d9f38087015b1574e3bb5"
+    },
+    {
+      "chunk_id": "kb_03b85a38fd2d24d19dc3c86f",
+      "chunk_index": 41,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "aa08a55227ad6fcfbd112ede26a60f4624c25a682386a365ed7fb223f5d1434f"
+    },
+    {
+      "chunk_id": "kb_03d736edbead66372c5b8f79",
+      "chunk_index": 22,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "f63e26d3eeb002893d345b78350d903cc0d2ee90453e7fbddbb9ca39445f7256"
+    },
+    {
+      "chunk_id": "kb_0503ab5e47ac6a5c417d99dc",
+      "chunk_index": 39,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "ab02d74da7d036154dcfda89f64a5df5c6c1ad969d7c6bf9d8336ea4fa0a1823"
+    },
+    {
+      "chunk_id": "kb_05699e74d3082072b7e3d150",
+      "chunk_index": 4,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "f210265df03f1ef62311ae1008504d9f0754d91f2bef6f9d231b4fcd99bf20b6"
+    },
+    {
+      "chunk_id": "kb_067455f769d93052379caddd",
+      "chunk_index": 5,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "7bdab14d0f4435a6ce63395fcc70e9f1e6d6e780b0902d3c422df1e969d97cae"
+    },
+    {
+      "chunk_id": "kb_068a33f538676fd50c86fc5d",
+      "chunk_index": 20,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "1615a0bdeafec0a84d592b64bb69eaf57371c7ee74a8fcce8e7789de6ccda3ae"
+    },
+    {
+      "chunk_id": "kb_07126fbe5aa9f55dfad3517e",
+      "chunk_index": 22,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "7e2af0a89f929f961c3ec18a5567019d6db34e2aeee99413706b24e3c727dc42"
+    },
+    {
+      "chunk_id": "kb_0736400f3f5b60cdd9b36e90",
+      "chunk_index": 29,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "fec4e101cfcaffa63d408de8efabdb039c0146e9e1b35e9c305faf61460cdb14"
+    },
+    {
+      "chunk_id": "kb_07e744d917c16814c79441ad",
+      "chunk_index": 26,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "e2f620f8a08e3b382bd930ef04ac4431a701be6ca7ba05701c4a6e76f159740f"
+    },
+    {
+      "chunk_id": "kb_07f07888046c463da8bec626",
+      "chunk_index": 13,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "7cc75b95a04e9ba32d407ddaf9585f0b70e2f2ce266f98737893aad4adeaec92"
+    },
+    {
+      "chunk_id": "kb_08244b87d7043b0070d4bb5d",
+      "chunk_index": 45,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "e77aa32d5c7bf672c431c8e9d3f2af6745937f4064683ec3c38afb21844d694d"
+    },
+    {
+      "chunk_id": "kb_0b0efceec18ca8c795588005",
+      "chunk_index": 5,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "4325d198b7a603a0af72052d44fb93b37d793fc1e5117db81abce07a8f496665"
+    },
+    {
+      "chunk_id": "kb_0b2dc28fb07a9ab956e53332",
+      "chunk_index": 9,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "df5f2877c7892bab1104043a9ae24e23c31b1f2e55c40bcc349ad2d7214592db"
+    },
+    {
+      "chunk_id": "kb_0b43a662e7ee08c55c66bc25",
+      "chunk_index": 35,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "9bd369a505f66da9d2e00ef7fa4a478d7ca20e4c00343a85a7ec5bd27e8b9ccf"
+    },
+    {
+      "chunk_id": "kb_0cbdece56efe4844a9cf7cab",
+      "chunk_index": 74,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "273322874317565d7ebe66d984d24996733382ef9fe1bed041a0c6ef9a3b536f"
+    },
+    {
+      "chunk_id": "kb_0da4bf1875a4a719c55f6a35",
+      "chunk_index": 19,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "fd53e62867622bcc576a1f43a0115ac77c1af5af0b1221610f7852c598d518f9"
+    },
+    {
+      "chunk_id": "kb_0ef30aed4ac143ddcb3c5e88",
+      "chunk_index": 18,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "a343a4d348c2a1f59b57a40fe70c68d4f8c764854f5a21a3487a618a8fd23982"
+    },
+    {
+      "chunk_id": "kb_0ef4061fc6afe801aa4b0bd4",
+      "chunk_index": 2,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "3b3b70431fb70f1b66bdc9139294f5c35f189f2535facb8f483622a5fb6497b2"
+    },
+    {
+      "chunk_id": "kb_0f30a15d282f92d51d923687",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "4b2bf2f4a92f5c2d75a5730da52893bfee8d7c5a3607853b5a3528fbac0a0c7a"
+    },
+    {
+      "chunk_id": "kb_0f750dd2ff2269c6e862b391",
+      "chunk_index": 36,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "3a06c142d2a79a7064ffd03d896c726f3121836714842af883754dc026ada70c"
+    },
+    {
+      "chunk_id": "kb_110377b806f1541252fd6dc9",
+      "chunk_index": 24,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "28a9151ef7f5bd069790a6b41b1fee15b9289d1533b0380d25b22a33679dfe20"
+    },
+    {
+      "chunk_id": "kb_1177a962b4a4d0a4e9e6f7c3",
+      "chunk_index": 35,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "123548b853579e133e2217735ef30fc07c5d4c08535bf545d42f46bb1704c81e"
+    },
+    {
+      "chunk_id": "kb_11a468982efbf83fa8ef70ba",
+      "chunk_index": 36,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "cf7b88bf58f00f7455f91fe37ac07733b054997039d1e8d34db0e526355786e4"
+    },
+    {
+      "chunk_id": "kb_12d5f902481e11159b5b6f12",
+      "chunk_index": 37,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "126501b900973777db50fc197c7bd5e480b19243e9daadb0c9b3e60ff9de30a4"
+    },
+    {
+      "chunk_id": "kb_12f92e6fd09c2794facd4702",
+      "chunk_index": 24,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "757cb4623673406c954e8ae903a1b91b5c775e1dc2c605b38fba2c9fd91b10f1"
+    },
+    {
+      "chunk_id": "kb_140c47ff41c0c3f9d9b273ed",
+      "chunk_index": 29,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "dff5cce9317c396e85d1685a065d1bbd32457f7d8cbca4dd285bdbc77ce64dfa"
+    },
+    {
+      "chunk_id": "kb_142d785f10a0c37552d19f52",
+      "chunk_index": 44,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "2293cd8bd13ef3181396835f90d2cca088708d09e3767728c0c019e49695707b"
+    },
+    {
+      "chunk_id": "kb_152121bce405b7cb5ad21480",
+      "chunk_index": 2,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "d540ef11bd85116b574e126ce1b92407f38c4a0a8488a018caae91a86b781a51"
+    },
+    {
+      "chunk_id": "kb_155a2c8b3bc485f83aec099c",
+      "chunk_index": 1,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "79f3893b764456cfae014bd0e46cef6d977b4978cf260c69f406b528ba657c27"
+    },
+    {
+      "chunk_id": "kb_15c55a75c81408f9fafec6ca",
+      "chunk_index": 14,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "e3c76b47cc81794b10cf61c05ad66837e87b57a263f84c961a2e8875c2737406"
+    },
+    {
+      "chunk_id": "kb_16b83cf70c44b9cafb5fee44",
+      "chunk_index": 38,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "e659d27762afa7f741a4a477d486e008dc55e6d147b52331fa1133fcdac82d64"
+    },
+    {
+      "chunk_id": "kb_172883f2e8d1f42fea87ed35",
+      "chunk_index": 10,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "68f467207cfb26f896e6d250d3e087dcbf46bfbf22142e27f613a4c14ef4ce39"
+    },
+    {
+      "chunk_id": "kb_18091e480638af5cdd6e2e27",
+      "chunk_index": 5,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "9fc592355e7fd00366452f37558700c7ffac909be7f33fa1b39b4ab99d3356d8"
+    },
+    {
+      "chunk_id": "kb_18a99152904407fa3ffe503f",
+      "chunk_index": 32,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "b987327be9ef3f7901e4b04f2240a705456a72e79a07324aba459333f54cd30e"
+    },
+    {
+      "chunk_id": "kb_193c314b28497d06add27bbf",
+      "chunk_index": 22,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "1bc193780d5b00fc28390f7cc22323b24c6e836a9a0306abf74dc75301ceead0"
+    },
+    {
+      "chunk_id": "kb_19ca66dbb1fa11f13f470d6d",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/common/quote-response-fields.md",
+      "text_sha256": "049f5ee04b9f1a260baba2f32b4e3dbfcd4478c286401f07528b26e8daa92dbd"
+    },
+    {
+      "chunk_id": "kb_1a0656a2f42d6368a30f7064",
+      "chunk_index": 39,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "863f74927ab00e458a0509fca9e8baf863137bbc896ba7c5c8dca65b3faaeb4a"
+    },
+    {
+      "chunk_id": "kb_1b5375b1daefbd2578278193",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "ad422bde159d3c5a4f33c81673d7cc347e7a097e9c1a7ab95d446837440a333a"
+    },
+    {
+      "chunk_id": "kb_1d3595ef280723a7be1a4f36",
+      "chunk_index": 45,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "b9c9bec1cef363cc398fe0c32075ed69cac69ccd3d14036d07b6ca651524e9a8"
+    },
+    {
+      "chunk_id": "kb_1d7092af7b83bf1650ddf41e",
+      "chunk_index": 22,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "3147d3e824971944d2c18e764ffabbe46af0297a7f26aaf0c601ae44c4f3abd3"
+    },
+    {
+      "chunk_id": "kb_1d82cdfaa31b64d5c67e4c0c",
+      "chunk_index": 38,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "e21da241c70ab70a246c53a2d88ef1929b06418ce85b9067fddecf20a68def9e"
+    },
+    {
+      "chunk_id": "kb_1db91af9d49ced5976670e26",
+      "chunk_index": 42,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "126a91a55dfca7512f146b4023f879b55a8b53354db9454c28d724c5cce42560"
+    },
+    {
+      "chunk_id": "kb_1dc969ec1a3416d44112b6d7",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "b0f613aabc833e6e50905909212bc44eb4ce39836dcb74bbd06dbf335209d679"
+    },
+    {
+      "chunk_id": "kb_1e354b382b23424aed062d6a",
+      "chunk_index": 27,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "b4bc3c6fbe97213bad1eb9aeb61540f43d53ee047d6c11f0c93d6a0218cb6f88"
+    },
+    {
+      "chunk_id": "kb_1e47d014affb9173b4fa0e15",
+      "chunk_index": 17,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "9d38326acbc7275e228c6ea06981f1ae7c75e748f876b21e6bf891009d6ae701"
+    },
+    {
+      "chunk_id": "kb_1e52ec63d7caa540c4bc8983",
+      "chunk_index": 23,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "ac53197b723b1b43e530ea5554ea6eafdd0445e9b3566020f287ca8d035084ee"
+    },
+    {
+      "chunk_id": "kb_1e8b78aeb00784e1e5421aef",
+      "chunk_index": 22,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "28ea0c0246694c0281e3d2c05d328896066179579e2e0b9c96c1de081fa4c512"
+    },
+    {
+      "chunk_id": "kb_1fd00e7c3b2274813dc264db",
+      "chunk_index": 46,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "8fa6179c35433bc100cd2800e418e5fbd9e54b342247f9b51328370919bc2e7a"
+    },
+    {
+      "chunk_id": "kb_21b85d028494a54b137c9563",
+      "chunk_index": 28,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "49f9dcfabd13d7c18f82d1167e8183a5f91b741b225f09c912783d0afe6b69ac"
+    },
+    {
+      "chunk_id": "kb_21d804ef88381dcb908ac9b2",
+      "chunk_index": 10,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "4db6cf1448905a7bfeb731d01d5d3250053a06e984b1521ac835335d0546bd7a"
+    },
+    {
+      "chunk_id": "kb_21e3f78b0f75527f45285934",
+      "chunk_index": 44,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "cef4104dc9e993fdaaa2e3d24739aeb1329f11f382e4bbfb9904a1cdb1163ecd"
+    },
+    {
+      "chunk_id": "kb_226255d80ba95bad446d5ec2",
+      "chunk_index": 20,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "2b2a83373d0ca4013c217618542e028151ca0eeb0eb352f740808f04026e9c0f"
+    },
+    {
+      "chunk_id": "kb_237967bdc568bcce33f081ff",
+      "chunk_index": 18,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "16fff846efbc5caa177fdf283ba58d2f2f1863a26466250b76d9e3cb03a028b0"
+    },
+    {
+      "chunk_id": "kb_238d5817725bafe05996373c",
+      "chunk_index": 21,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "b0d18555feb7bfda6be7480f3f67ce5c665148c561f5a156af594cb448b0c99b"
+    },
+    {
+      "chunk_id": "kb_257336469f2b4df76fa740b1",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/common/quote-response-fields.md",
+      "text_sha256": "705a89ebdff6bc1ed5bddbbd583b56f67d538c952a426b1f06aae1397eeee716"
+    },
+    {
+      "chunk_id": "kb_2605ad2a66397e0c650a780f",
+      "chunk_index": 14,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "daf5307e0871490077134a9038dce54e9d65acc17c2bb1c6fc843e18b5f52cce"
+    },
+    {
+      "chunk_id": "kb_271112d4cadaa042b4804ca3",
+      "chunk_index": 33,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "84d0380843cdda8eb1d57b29ff8f683f313858e2faea457ae2de1d3874945885"
+    },
+    {
+      "chunk_id": "kb_27254e11d92df4b957862ba4",
+      "chunk_index": 21,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "326bc50eb3f12de4765a7d171dbc56b30c8e0de3c8db2331d9f7865a1c89f549"
+    },
+    {
+      "chunk_id": "kb_277c72b7aa69e40b6e1ba674",
+      "chunk_index": 48,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "4ef0f63b03c6d5f4c6747c6875e5713497a2d9299eb89734fb582990dda4a154"
+    },
+    {
+      "chunk_id": "kb_27a1f1857d81c8c7e67afaea",
+      "chunk_index": 24,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "4e523558962b89cade46e150f23e4b7370dca3f5082d1b6f3f6f7bb05c7f35ed"
+    },
+    {
+      "chunk_id": "kb_28d5a63bdde35017a97f6d42",
+      "chunk_index": 7,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "26a9ac5a33fbc5ad2ea4043874b2401b983c9a945cd2508d3d8de2f8ebab38ac"
+    },
+    {
+      "chunk_id": "kb_29079235119c1a6779187cca",
+      "chunk_index": 1,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "d2a44f20c626015f3c450bae4317341d5a33810460c27e50b1eaffae87a15aed"
+    },
+    {
+      "chunk_id": "kb_2ab5125d4987baa638279c68",
+      "chunk_index": 5,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/product-plan-templates.initial.json",
+      "text_sha256": "bc8f3c183c58f5000771ae543220d6cd48218e1ce50bc6472a343e5620176b66"
+    },
+    {
+      "chunk_id": "kb_2b29acb6d13a028f9b55463e",
+      "chunk_index": 32,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "fbbdc67ef1d34ebc806c4a2161fc4b715fff41e82cdcf1c4dda347e9b44f46a2"
+    },
+    {
+      "chunk_id": "kb_2b3b62b7cb8580d217c0962c",
+      "chunk_index": 39,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "6dcc954937e827be75a2180434318447919ab7cc0bdd6b9d5aa28bc6f8e8760e"
+    },
+    {
+      "chunk_id": "kb_2c577391750685896a95cf61",
+      "chunk_index": 39,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "a690700c2505a4c59a847acdb9cf0fceb55076b673ee4794bf4415672a9de485"
+    },
+    {
+      "chunk_id": "kb_2c6cab092531c1a72c792c46",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "86503e6257ae5c267df89b4c099fd94e3fc72a524e98e43214f0bb80d404ce22"
+    },
+    {
+      "chunk_id": "kb_2d6a8826cede6ad0af6b60ee",
+      "chunk_index": 0,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "afa1d2b397765a51182e4d57ae7fb3227f09e791bf7878c742924406ebe0e8df"
+    },
+    {
+      "chunk_id": "kb_2e05ff63f54514c7b9e06db3",
+      "chunk_index": 2,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "63633d942815d5fac2e268015bf8d2d4e051d52a75aeceaac902f4b3880dccdf"
+    },
+    {
+      "chunk_id": "kb_2e499a41b7051efe2521734c",
+      "chunk_index": 13,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "cfb11cde77b4d8b086c7d2e3dd2eddeab4dbb1ab4bb9104c77acfe5601f8e373"
+    },
+    {
+      "chunk_id": "kb_2f69b26fcd40cc53aea5cf20",
+      "chunk_index": 30,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "7907c66d5d97ef4960d374ceda9ab40d402ccb6346a1a8555d5ab66e723466f0"
+    },
+    {
+      "chunk_id": "kb_304acbf5b3e589454f5cac76",
+      "chunk_index": 34,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "b9d0502cac81cb7cd9930e7602fe4db60ebca74f5830826504939e1bc6ee42d0"
+    },
+    {
+      "chunk_id": "kb_30d2e5f97adc43d1ab62776e",
+      "chunk_index": 7,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "b3e9995ea529fe39845af61fa1e62ac431ab036d2fe4e65e9bdbe536a0565d4b"
+    },
+    {
+      "chunk_id": "kb_3117022432843faa48d5edf3",
+      "chunk_index": 32,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "594ab71590f68957a43c5794b738f6632ca335cc99aa5a93b2db982b24cea8b3"
+    },
+    {
+      "chunk_id": "kb_31b43c3cb2e5b2d96872f53d",
+      "chunk_index": 42,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "97937b8fc951167858021d491c2ea4e1e2defb3a5ba6ef298596095801e7ae79"
+    },
+    {
+      "chunk_id": "kb_31cd766330674fa1cbe77c58",
+      "chunk_index": 5,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "512f68447c2d2ffd549099063bfcdc3bd22584d0072f8cb084768a734e8bc22a"
+    },
+    {
+      "chunk_id": "kb_322f04535197a9caa964c0ab",
+      "chunk_index": 41,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "060b663d9700f1b2def72c531f9fcdd8bc472cb817b4c4f474256da379ac0264"
+    },
+    {
+      "chunk_id": "kb_3269102aa425eb786ce8819f",
+      "chunk_index": 69,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "3608e9e96294e227125bf40fe4daa0ee0da19fab9bdcbe3c00345f26e78a6c61"
+    },
+    {
+      "chunk_id": "kb_32736b648dca733622594885",
+      "chunk_index": 47,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "dac713ec8c86f71563da78aa8bf95f59aa7f4f8bbfdf474829b44abc6be5f01f"
+    },
+    {
+      "chunk_id": "kb_32a89598d710c646fa501d49",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+      "text_sha256": "d06b9727dbc5bda78b10af3d87569a72408abbfe9468e3d9ce17834671651926"
+    },
+    {
+      "chunk_id": "kb_32ac1f5fe1cd558148654078",
+      "chunk_index": 20,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "795b09e68e3ea45cdfee5747a89b61d5d24e993db80c66b00a20816056c2b6d2"
+    },
+    {
+      "chunk_id": "kb_332b3cbbbe2f31f4b877e871",
+      "chunk_index": 48,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "77ee9c97c118240d60428408287de51cbe1ec85bd528f49746c76a1c605b0e51"
+    },
+    {
+      "chunk_id": "kb_34649e82ebe16c36df5eab4e",
+      "chunk_index": 52,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "613572cce6c076a1da281bdefcfe7e5a773ebaf3210ab39f516b426903f3a572"
+    },
+    {
+      "chunk_id": "kb_3474922098a97caa3b137046",
+      "chunk_index": 5,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "b599586038e717d05affde3dd2c0275ea1b78039cc6cc85eb931821dda519ce0"
+    },
+    {
+      "chunk_id": "kb_348f3a1d5bbbff9a5f9fe038",
+      "chunk_index": 11,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "c9bfe2304227a5d126b91840f632a7ca49865d7bf492faf4e57f729032102449"
+    },
+    {
+      "chunk_id": "kb_355c78195eb405a20660aec1",
+      "chunk_index": 26,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "8916882c4140a594979b55d0208302843fe32e0e7273770f1454c36d1b63215f"
+    },
+    {
+      "chunk_id": "kb_357b31583fa87f90468cd13d",
+      "chunk_index": 13,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "e2ae184c220539bdc5827da8fd7b53fc459adeacbc4c5c06975f4f6642e21e4b"
+    },
+    {
+      "chunk_id": "kb_359354aec434e8628dee2446",
+      "chunk_index": 37,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "0e08c37cc6217c0139381f0c7d213587128c5ce390ee6159414d717072dff494"
+    },
+    {
+      "chunk_id": "kb_36613df8d4f11ab2ced21011",
+      "chunk_index": 40,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "8ffd9a86afcba7698086ee857fcfd662560b0bd4723ddb61192534316f5807c4"
+    },
+    {
+      "chunk_id": "kb_369f5fcb1a33ad4f7cd90639",
+      "chunk_index": 5,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "cb05598eb844c6ed2bf02a628a8196c57f105d647f383623462ae0e467c3fd4e"
+    },
+    {
+      "chunk_id": "kb_36ec1d8e57c8f635ed5bd8d2",
+      "chunk_index": 40,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "3b9cfc78dd971f91196c49f5cea057495198d6d41ec6caf2c0e7002bec4cf1fa"
+    },
+    {
+      "chunk_id": "kb_37af01427512d8ce3e926a76",
+      "chunk_index": 27,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "4828e9ff20ebdb70243069940d517b594181e4051c5eb541b5645e3754fdc483"
+    },
+    {
+      "chunk_id": "kb_37e53e39fb9db1737725e917",
+      "chunk_index": 75,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "713a511de80be0048549123256c3933d0aa5d873ba0d390b39e4e9548c13b247"
+    },
+    {
+      "chunk_id": "kb_381b0d460fdaa2ba54ffb89d",
+      "chunk_index": 16,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "07fa69c6097b6d3533e64e13c3266c8dc9a6f477ebfa132e3bd759d95bd43724"
+    },
+    {
+      "chunk_id": "kb_38f5912f0dde743faaaf21ed",
+      "chunk_index": 40,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "89bec1ff893c9a7bfe72318a99ea5b9965d062f70fc1e4ea49dbbe689fb82df5"
+    },
+    {
+      "chunk_id": "kb_39e55e3459afa2176dae89d8",
+      "chunk_index": 63,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "13c7626e00c60360006c425937c33fb7bc551a37bd121386c8fbe7739f10e310"
+    },
+    {
+      "chunk_id": "kb_3ccf28275198430096ae93b0",
+      "chunk_index": 39,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "558cfad319014ae41eef51e60209530ec5d5ab44a15e44364094ba6121c38466"
+    },
+    {
+      "chunk_id": "kb_3cf0065234683b243466654b",
+      "chunk_index": 60,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "ca266cb72661fbcfd38cf203c0ea317171cda3a2e3e23b8c7e99c3a889284f5c"
+    },
+    {
+      "chunk_id": "kb_3dadb1014e1bf6e8b526e6c2",
+      "chunk_index": 4,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "23403268655c72f860ef5dc63ff3b3916b6052a18abcd1ad242a787341cda721"
+    },
+    {
+      "chunk_id": "kb_3dbaf3db1af425dd66fcf994",
+      "chunk_index": 28,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "7340b308baf5fcbee4b815f7b73bc137544f46e1a70f0fd4f697a8b5fcf59ad8"
+    },
+    {
+      "chunk_id": "kb_3e464c5acf276fdfc97d2030",
+      "chunk_index": 19,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "8d99d3fb41d7635daa8b922a91594fce2a7cc93b88578804ffa599056938f1ab"
+    },
+    {
+      "chunk_id": "kb_3fcd0ba74403634d01804a1e",
+      "chunk_index": 35,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "b53e2ba3e7689d6ec26ffb79529078c90ab699e7bdd28ece6f445f4e96e1b75c"
+    },
+    {
+      "chunk_id": "kb_40431c256abf7794ec49be5b",
+      "chunk_index": 13,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "7481924f724a74f3196102ba64c3edab64decc95ec11053707dd8f855d347a7b"
+    },
+    {
+      "chunk_id": "kb_405bb0924cb354e7b2e3fce3",
+      "chunk_index": 17,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "4add50d66626bd3c2239eacbb5144e9f31840ec3975d541d7aae5456977bdd7d"
+    },
+    {
+      "chunk_id": "kb_4092ad1ab2bb01f13ad86a19",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/common/quote-response-fields.md",
+      "text_sha256": "1ca7d9a0dda5412dc30c2b62d43b5102637bd70b311ab07d199df8cdf3f530f0"
+    },
+    {
+      "chunk_id": "kb_410f3238988640fd6ce3bb54",
+      "chunk_index": 18,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "fb0c2d367251f5501452d66f681457d6297a2390a9d0b3c4746800c9940bbee6"
+    },
+    {
+      "chunk_id": "kb_413bb36aa3430826ea120608",
+      "chunk_index": 37,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "9adb4732dca8a5e446066f47de4699e8954418f4d9a134fcdc040bf9a0707e7a"
+    },
+    {
+      "chunk_id": "kb_414047067cee937f39f3e4c1",
+      "chunk_index": 23,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "a59316af4785037d6050df9b07d4de628aa5b6d129a8a885ef2cd27d696321a8"
+    },
+    {
+      "chunk_id": "kb_415a9c94d27b562986e40c45",
+      "chunk_index": 32,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "a6d4cd773d6e8c358c244974365ac7c2a0cc014db2d9463f6448a609413e2943"
+    },
+    {
+      "chunk_id": "kb_42a870f92b3bb3afc6cb1cde",
+      "chunk_index": 36,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "ae8b2b48b77684151767b6b97aa2757cc38aaf63d674c34d2a5cd0398524d9cd"
+    },
+    {
+      "chunk_id": "kb_42fd89e85c9fdce2b00acf03",
+      "chunk_index": 12,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "18f4e3f0f2ea20604878aa855c0d3c60ac907a0e3f561d95d02e41573a7226bb"
+    },
+    {
+      "chunk_id": "kb_430d338b30de94d9cbf989f6",
+      "chunk_index": 38,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "30f74353c3d6d17ebfa9883d7566dc9b1ca3b7aab698480b350eb0eb3ed7e09d"
+    },
+    {
+      "chunk_id": "kb_4387ca2929652d34ca55ad86",
+      "chunk_index": 12,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "981333e81fe0ff48ad0bdd94117eece1fef9f7c9b6d0397b11dac8499324cd1b"
+    },
+    {
+      "chunk_id": "kb_4407735b3a3365bea3b82395",
+      "chunk_index": 4,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "b82e876ce16c634b56dfd7688a62dbe8e305cd154bafdf123436e0931c1dae23"
+    },
+    {
+      "chunk_id": "kb_4421b6a34e83b9bd43ca0ea4",
+      "chunk_index": 6,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "39f3d0f4f1a710457fdddf71853856e4c512a2b71d5a08b014fb4b775ad5bd3d"
+    },
+    {
+      "chunk_id": "kb_45368e188cd6fea1efd9d8d1",
+      "chunk_index": 35,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "44d2d19f149f77b56cf2f6ef6f65c5f59575437720732e30adffc4372f8829d2"
+    },
+    {
+      "chunk_id": "kb_45ce23e52aebfd70bfbb7ec0",
+      "chunk_index": 32,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "6911fb888b6db6098e15477ccc362c4cca2e1aaec8c386c631c82b80637e6211"
+    },
+    {
+      "chunk_id": "kb_4761d124b23ca8969dd003d2",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "623d7691e619813767107b4104b89d1c76f0e7442abe3c37ef0ff2f195a6a47f"
+    },
+    {
+      "chunk_id": "kb_4811723f39977f2faa014c6b",
+      "chunk_index": 42,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "72234577140f75c9c667d400aa4a32a37b5a5e976d050d5e9e3ca182715d2634"
+    },
+    {
+      "chunk_id": "kb_482cdccc880390af83fbbc0a",
+      "chunk_index": 27,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "f0ebc72315dc2ac78949e1a25a6e7d907a4d1fa76037d898a244ed60d069327e"
+    },
+    {
+      "chunk_id": "kb_487795fbaaecc00b7b9743b3",
+      "chunk_index": 41,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "7d18326c41f28c0c9cf77edf6054d8186c13db8bd83c29a333d1ec32c8b78d2c"
+    },
+    {
+      "chunk_id": "kb_491873fcab84550526f39375",
+      "chunk_index": 31,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "527606b52470d55378e812b8e7432e808274d7df63ca4c7532c8ae544b02fdf5"
+    },
+    {
+      "chunk_id": "kb_49c4a4a72047e6cecb97182f",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "4dc77205dd2e3578760185f937f97145d7e04dfe1e910a124153443996cd549a"
+    },
+    {
+      "chunk_id": "kb_49f2956773728f03664fc818",
+      "chunk_index": 33,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "62b387f4fde7b5ed733e933a7e74e026f6abb69589883ff8c9576138421c46d0"
+    },
+    {
+      "chunk_id": "kb_4ac464e85a24dec556bf5faf",
+      "chunk_index": 17,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "42280f8b19dfa780168f87a34d785f19c28ecfdb65f25de298b90d0f3784abda"
+    },
+    {
+      "chunk_id": "kb_4adea4a9dda8bd03a3372cef",
+      "chunk_index": 9,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "1de76519a6eff3389f36ebfa90e08629b900d34597bf6a464e110abfc5f3c6d9"
+    },
+    {
+      "chunk_id": "kb_4b7f0f82ab7ac905f235c296",
+      "chunk_index": 62,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "843a1afd782e9849db2e56285664f45efc112689be8a78d7632e4bf7a74a0b5b"
+    },
+    {
+      "chunk_id": "kb_4bc224550b8a22ff592e58ba",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-flow-and-failure-rules.md",
+      "text_sha256": "dc7c23cbbd2576a85fa7235268b87be6a6848fce11ab976b58dfd49adbb5ce81"
+    },
+    {
+      "chunk_id": "kb_4c6bf9f8b685938064477553",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "0eda49fd771c031fdf113266d11833536e972acc6d61b298c443c96820f240c3"
+    },
+    {
+      "chunk_id": "kb_4ca28cf5764a1886e05a019d",
+      "chunk_index": 31,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "4daaf1eb44b05b74713ee5e10dae47088b2a598a9afcb5663fa91f07b1565f4e"
+    },
+    {
+      "chunk_id": "kb_4caf956c1e2ae8910975a30b",
+      "chunk_index": 21,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "25776c5b5065f1ea292f95a40b5323e744eca62297fad3c5134dad7b4b8e0e4b"
+    },
+    {
+      "chunk_id": "kb_4d31aba0b4ba61b016ed478b",
+      "chunk_index": 10,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "ddf1203048cb2d82bd779b6e9739a9f3a0794d36c46cebde82d4030d4f382784"
+    },
+    {
+      "chunk_id": "kb_4d4797fae66148b3c90bf6b2",
+      "chunk_index": 14,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "803eaeeb802cf8191e8d67062a7c3e5930b8779136d087aeb3454fdb6621c6ed"
+    },
+    {
+      "chunk_id": "kb_4e846c91a29e406c4dcf6efa",
+      "chunk_index": 26,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "23e966074552ec41334e9181204adc6a9cae0a3721019792baacf7ab0ec29585"
+    },
+    {
+      "chunk_id": "kb_4f24dafec6ede116f41d55c8",
+      "chunk_index": 56,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "3b7753e89fff32bf9deb20e717513396974fa3add0061d43fa7b3fdbbbddec2c"
+    },
+    {
+      "chunk_id": "kb_4f84b130dee6304fb13acafe",
+      "chunk_index": 43,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "e2345ad9afed91ec28e9251aaba056733f77c25bdc2f2ad8772f434e3e96517d"
+    },
+    {
+      "chunk_id": "kb_4fedc9151b200271df957b29",
+      "chunk_index": 45,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "1b75ba4cf3427b2259f4d26ccdecc1165b3a7e8d1389f56e2ce47e93c2d514ef"
+    },
+    {
+      "chunk_id": "kb_502ac8e9ba1a538ff9ec2bc7",
+      "chunk_index": 18,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "5737278f9ce08528458a13b62043b18ed7a145bef4b95b08b134376c674ec46b"
+    },
+    {
+      "chunk_id": "kb_5170b660af6be6f9a1104018",
+      "chunk_index": 15,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "817eec4f1941462e72dfdf7f02c929316066139f6d23990881de558c0201ebdc"
+    },
+    {
+      "chunk_id": "kb_5193e0840044c7c984e4dbbd",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/carriers/wbmk1000000/ext-sale-rules.md",
+      "text_sha256": "23f0b40a9d62d45f1b568463cbb2924b54429da948474deaff39edb078493c5e"
+    },
+    {
+      "chunk_id": "kb_520fd181e81f8412a8bd65d0",
+      "chunk_index": 10,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "9dd5f44f16869c5cf3323bf9584d43e0141a1e3ddb34ae37603c51af8514e9ff"
+    },
+    {
+      "chunk_id": "kb_538eac3309af2bd977eb9bec",
+      "chunk_index": 8,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "43bc8ec1892533c9bef6f24a7aedff30ec2d29745b0eff3b87b441ba1b012f12"
+    },
+    {
+      "chunk_id": "kb_53e8c811c166df443ebedf81",
+      "chunk_index": 29,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "e343ccfcacfcf2148e2ec7dcc6e0b0e147ccaf11c664e09415a59d9767d1f508"
+    },
+    {
+      "chunk_id": "kb_54067652b7f89f5cf9ee97e9",
+      "chunk_index": 4,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "1ab26d8207352adac2b243211179c9c1af9a1ba8556e8a265caaf134eac6b713"
+    },
+    {
+      "chunk_id": "kb_559ebd1b7f07ad54cd824adf",
+      "chunk_index": 28,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "4beed6041d804168a30483e005c08e38105761cfd3802602e5c3192684d0254b"
+    },
+    {
+      "chunk_id": "kb_55a38e441fe3b7dc5fa99991",
+      "chunk_index": 18,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "1132ab8ed7b4f21444fed75dd5418ea303da5b320500f722ae0e618562cac485"
+    },
+    {
+      "chunk_id": "kb_564d5f549699828c64ed1e9d",
+      "chunk_index": 11,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "d8dd84f21801e00f1e4ae627f149213f82b4e029525fa9bcb1856d5e06ba87cb"
+    },
+    {
+      "chunk_id": "kb_565607f43a9612421354c5e5",
+      "chunk_index": 28,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "ea05615443c38142ff9cfbd2f6b8961ef9e2325ed65f5fba21849831065f4bf7"
+    },
+    {
+      "chunk_id": "kb_56ba0afe7fb9f0d575b721bf",
+      "chunk_index": 54,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "45f061157ecf08ffdca1dbea3be1742644b3269c1f06a1857fbf83995d5aeb7a"
+    },
+    {
+      "chunk_id": "kb_5703b7129c76874e463afa25",
+      "chunk_index": 11,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "f82b9aceb1dff2d38f074e3ab8940629d7276bd25ae8174487a69a0c6bd08987"
+    },
+    {
+      "chunk_id": "kb_57106bbc72c1bed9d4315f75",
+      "chunk_index": 20,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "2498dc63130a2d79fa6ef0ba39b294e913f5d73bb7d7a4d6d4c2b3a268f59b44"
+    },
+    {
+      "chunk_id": "kb_58a6406c464a156a15b97031",
+      "chunk_index": 8,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "1a3f7df2e121403e91a417150d83abec86acbd71fc2bca105d8e7f1628e5cdc6"
+    },
+    {
+      "chunk_id": "kb_58eb4ae96ef7a494b1cd8859",
+      "chunk_index": 41,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "eb9652d12269e260e760b5b3d7a1914ff9ec81abc23329e4ad652f136c90eb30"
+    },
+    {
+      "chunk_id": "kb_58f53ff9d54953d1cbc62da9",
+      "chunk_index": 50,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "6a7f5912a6f773238c53b41c86eb73ccd79ceee735c0ba0e41379f30e5dcabbb"
+    },
+    {
+      "chunk_id": "kb_591b0e9521394cbbfdbdaf44",
+      "chunk_index": 46,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "00c409b16d8132da779a3426b826482187546b47035b982579722c9b562850d6"
+    },
+    {
+      "chunk_id": "kb_5a27588dd593fcd889d73da8",
+      "chunk_index": 43,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "08b4b14b3de5bdb8af94501a15d2f61de7a67fcf94ab83bd95ea874c9e522e27"
+    },
+    {
+      "chunk_id": "kb_5a9c42c19079ce18ed3c192e",
+      "chunk_index": 37,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "5435b68905c47f8dc8a28a46fddc33fe237435e4868eb351b6f6d499d757422e"
+    },
+    {
+      "chunk_id": "kb_5ac2138246d2bd085e74900e",
+      "chunk_index": 19,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "501cb53288dad8f47216b0be601002fda397dbe33576efff35ae63336cd7e7fa"
+    },
+    {
+      "chunk_id": "kb_5b1f7f4813a2873c613dad9e",
+      "chunk_index": 25,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "48023750d79389e99e77eb16d6cf785dc3ff715799290f577624ff74d8d09b34"
+    },
+    {
+      "chunk_id": "kb_5bc2b878e25260cdd75009ba",
+      "chunk_index": 50,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "00fe94fbe0378f2833447566a533a760dd9e03b14119e5a2d06509e468e4441f"
+    },
+    {
+      "chunk_id": "kb_5bd3f04776fd003db38e652a",
+      "chunk_index": 16,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "ea18a4eb5509cb849235d7c8ea1edac0bc8919eb0cd9d54a794ff12feda71d5e"
+    },
+    {
+      "chunk_id": "kb_5c683a3a90c113e3e5a9c3de",
+      "chunk_index": 10,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "96a6dcb6750f6898652b717969cfdb9ad59e195cf23df2fd04eba28681bc8061"
+    },
+    {
+      "chunk_id": "kb_5d194f1104b600fbadda46a6",
+      "chunk_index": 37,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "8d3281557b66c9d2fdecccde8250a5f89bdfbfd042f3b04188fbfd4be175208c"
+    },
+    {
+      "chunk_id": "kb_5d1d3d97244a041d5e2bbe05",
+      "chunk_index": 12,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "aa95a0b2d1c63eb8acdc00d04727feada4bad86690427328b8e357c97fb351f9"
+    },
+    {
+      "chunk_id": "kb_5d95d5ca89d10c2166b8f8a6",
+      "chunk_index": 43,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "c7ec99cdb3582e7d7dca01a02407eebe062f25534fd38048efb366ce54bd8193"
+    },
+    {
+      "chunk_id": "kb_5dfa10ce18ca7f45ab03eb10",
+      "chunk_index": 7,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "01dd8e22e13e9a9e0f71a4071934e9dad061b484628b23a9798ad40912032bce"
+    },
+    {
+      "chunk_id": "kb_5e1b570ecb2a758df59cb4aa",
+      "chunk_index": 58,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "2f461a4508c3ec74319cda8e91432a79641236ce576e1285076f595e174f3d58"
+    },
+    {
+      "chunk_id": "kb_5e49d2ba58d0033ce52cf8aa",
+      "chunk_index": 8,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "e101427fc12294132f8ba245777903f4123ef0eac3b16cf491dbf5fd86bced8f"
+    },
+    {
+      "chunk_id": "kb_5e5907e0f4df7d1d06344b3b",
+      "chunk_index": 49,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "6b1be3b56796c3af813fbff1aa90b3dfdaf127aaaf55cc67e643ab8310f1df1a"
+    },
+    {
+      "chunk_id": "kb_5f62069c30afe55849e9b3c3",
+      "chunk_index": 1,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "f7f37efd7f911f58d7e3649a6b82e9503639f1cd5f29569c53b0aedd93738df6"
+    },
+    {
+      "chunk_id": "kb_5f77e6bc4d91ddee9835f23e",
+      "chunk_index": 41,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "1c123bddbdd056a6f7f8d758a91c4e3d40f79bb4a15a530f56b841138680d2d4"
+    },
+    {
+      "chunk_id": "kb_5fdc363a01b52fd39ea02e23",
+      "chunk_index": 36,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "c6bac9e62b7686b0615a2f0e77cf381f06d251122c85bc681433128697ff67fd"
+    },
+    {
+      "chunk_id": "kb_605c5f76b4a38e79b2da29ff",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "f6f62edfb7be08c058e29aa8b3cd6228e82cbc5ede82640c522c0d34b0c90679"
+    },
+    {
+      "chunk_id": "kb_608fa019b9d46ae0c81ff2ac",
+      "chunk_index": 46,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "e83bc46d86783fde4ef50735d84c008dfd09d226e3b0511ca99066b12b7a74bf"
+    },
+    {
+      "chunk_id": "kb_60e257d8f824b3c9c2bbd799",
+      "chunk_index": 9,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "5d2e2d193f428e9a43520ccbbb6e3de8c580cb4751db1e49910f24bb9bd1b868"
+    },
+    {
+      "chunk_id": "kb_611aa8ffa1141c08fbeacbbe",
+      "chunk_index": 38,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "558f48802f990633cd1c8d468c66ab99ad44f111a831378a81b2bc4034eada6f"
+    },
+    {
+      "chunk_id": "kb_61366aec5ec8c9b958e512a5",
+      "chunk_index": 27,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "b22178554e1711584df59ed7545ecf976701dde6da5d72c7356a362627074c3a"
+    },
+    {
+      "chunk_id": "kb_618f374434a43f0f0ca1aa0b",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/carriers/wbmk1000000/ext-sale-rules.md",
+      "text_sha256": "30c1f89bfe344c99300e3f6f1ae05e5d57a018e58f3204e4ae1570a9dd5a3700"
+    },
+    {
+      "chunk_id": "kb_61f3fdd7f0eed2f3beb8c1e3",
+      "chunk_index": 1,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "229051984e022a37a65abe3ec6f302f438a8477fe0a41956b4586eb49bb8c33b"
+    },
+    {
+      "chunk_id": "kb_627b34d99fe6dc9dab61c1ac",
+      "chunk_index": 2,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "9e6c0af108c254873d434e2c342e5fea478fce72f533b77bedf54efa4f5118e5"
+    },
+    {
+      "chunk_id": "kb_63bb6cc4f1519a20457ad912",
+      "chunk_index": 2,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "d5494458030843ba7e73aa989c793aa7c1bbb2030433852e09547bc73881f799"
+    },
+    {
+      "chunk_id": "kb_64521909b8eefffc3e66ccff",
+      "chunk_index": 29,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "d96dcbfbda03b1710e3a343e9616a311310fe2c1199aed89fa1bcb281748ca33"
+    },
+    {
+      "chunk_id": "kb_6506e236010164ccb6a5c00a",
+      "chunk_index": 9,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "11269001baccf956e2df067736de945e1eab40149c483a394ccc13e16c9470b8"
+    },
+    {
+      "chunk_id": "kb_65926a011fafa6d2b939ea74",
+      "chunk_index": 14,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "064a13fd5dd0a4d06ba94f57fb02ecda0acd45d91bbe0a60a406eb5090fff5df"
+    },
+    {
+      "chunk_id": "kb_66f1389e85ceb35818cc4b82",
+      "chunk_index": 7,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "7d43ea314b367ccfdb85fbfd918d1df3a292ced1f0a4f0bf5069de485d2ca8ee"
+    },
+    {
+      "chunk_id": "kb_6710c2a31d8ae1bb47214155",
+      "chunk_index": 47,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "a7dcce97a08a7767820c280fff83518a2a747655414dbd82321e9e84969ca78c"
+    },
+    {
+      "chunk_id": "kb_67e0edec6e5fd96758bff271",
+      "chunk_index": 7,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "2459ae3324ea09b98da9e7ab7195e001575ad3a06d33c720fc3872db2e23e2a9"
+    },
+    {
+      "chunk_id": "kb_67e7b2519cef064cb7b8b4a8",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "e6e0a685d8571289ddae5f0bd5b7cb32a7814c896f75fbd770e13e6a98ad0a7b"
+    },
+    {
+      "chunk_id": "kb_68cf6bbd0e377dfdc661cc89",
+      "chunk_index": 8,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "17d16a6b083321b74ad63b8f41d9eb7dca6cfc2192a818a8e425193c86692a61"
+    },
+    {
+      "chunk_id": "kb_68e335cfa1a5743d422529db",
+      "chunk_index": 45,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "5490d74a28d672e8fe9f88a179db4fca05dcdd064de68fa4899e8fc419d50c5c"
+    },
+    {
+      "chunk_id": "kb_6908117d6e3e3a72e4981f65",
+      "chunk_index": 22,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "e5ff766d9f6ccfa71a02c970800a399c9d5152cb5ec61ad37514d40fae848cc7"
+    },
+    {
+      "chunk_id": "kb_69118115654f28b24779841f",
+      "chunk_index": 49,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "fe21b3242423e82a919d609062dad0ed13df39b872d8a9d6f7b9a8c4e95010e6"
+    },
+    {
+      "chunk_id": "kb_69141dcad24ec516154b7056",
+      "chunk_index": 17,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "97672d0c528514e42d25161e195c4f665c12901d9e167e8fd7b75b9af6b7b29e"
+    },
+    {
+      "chunk_id": "kb_69189179a88dc1193fa06084",
+      "chunk_index": 6,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "4f69f9adf7789b1ddc8734a7b91e79bc1bf29c299d4c887721150a068b020b68"
+    },
+    {
+      "chunk_id": "kb_6928ca5e34dd27e4e3e785d1",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-flow-and-failure-rules.md",
+      "text_sha256": "9d942c5996e0cc3828f6963777627027a37b014436299a28c5ec00bc1d3c3c93"
+    },
+    {
+      "chunk_id": "kb_6957dd67fe8f50719ef4d8cb",
+      "chunk_index": 15,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "139a05d2ad80ddd4dfc57a39d71d0a6db1a46659daf38b7694c2977a300e985d"
+    },
+    {
+      "chunk_id": "kb_69aa4826f6d99b7598a48768",
+      "chunk_index": 47,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "18e14eb625dc7ab33e114f15b68024844a1fe15961c2c8806ae5002b781d5575"
+    },
+    {
+      "chunk_id": "kb_6a5dacb2c4f150744ec49867",
+      "chunk_index": 6,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "9626e588d18c780279ed7947ec3df7d83b7f68e4716a0347d4d16852ff8cdea7"
+    },
+    {
+      "chunk_id": "kb_6c91e784c5b9f44da5a9a1e7",
+      "chunk_index": 27,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "acf9efee023d89ed63d185f855af1d39177a7c8b4aaac10ea7413b2319045370"
+    },
+    {
+      "chunk_id": "kb_6cf4d39ee7e045d00bcc72a6",
+      "chunk_index": 32,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "e62e487fd7aba13bddfe039381a6ac2ebdcad38eef8c95431a6235314f490c59"
+    },
+    {
+      "chunk_id": "kb_6cf7fbf5a1a34d7676eb6e3c",
+      "chunk_index": 33,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "7e8047e9db6f399ed863d38e2dcd559663d89e6f20a2dbb1b640016e0efb934b"
+    },
+    {
+      "chunk_id": "kb_6ebe66eb4f0f47a80746a87c",
+      "chunk_index": 7,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "42afcf3192654738ad03bd11cc0a80a3f284ffe2c14cc946e1cd8559a03dec4e"
+    },
+    {
+      "chunk_id": "kb_6ef96f63d1e6f43f144e59bb",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "5c3c765004a11949f5b43eacadf8b7a1b17309b86ff5e534a3ad766ef113e9c6"
+    },
+    {
+      "chunk_id": "kb_6f13ba7354b5879be827512a",
+      "chunk_index": 43,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "88c777c65448b393ac4358b56d08ccc7d6561d864718b0d076b73137506e23ff"
+    },
+    {
+      "chunk_id": "kb_6f1e07c96e26c650a2094360",
+      "chunk_index": 25,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "f84a98cc98a11b0188946b3c12a048f3a471294e43d5a58a1baa400b4d2cf6a8"
+    },
+    {
+      "chunk_id": "kb_6f5633cc3ba44250b6bdfc3e",
+      "chunk_index": 4,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "96a576254d723fd038124a2d321329ee3dbfa06fb0965c550da76e4fe9f0cb01"
+    },
+    {
+      "chunk_id": "kb_6f626f392db1e6da85fe0f85",
+      "chunk_index": 19,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "1c497d4e47856b5b15c8f05dd1a1841307f3efc32326ed521d39207376562963"
+    },
+    {
+      "chunk_id": "kb_70508078ecf48aa99a73fbcb",
+      "chunk_index": 49,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "3613b2c461c950704d51b3d02a4f1d92d98706c9f3ce2656737e95338fa10972"
+    },
+    {
+      "chunk_id": "kb_70514941925e03d5f0fd0b7e",
+      "chunk_index": 16,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "d60d1e63f7cafe5f2cd2bf5ce4b7ba03b7e84e31bcf7969a8d80df907881db27"
+    },
+    {
+      "chunk_id": "kb_71386b20f4531cca5a4b94a6",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "c296c97e739d4c61bacf24a30c6ff8ce1e2c406ad69c37bdfeb4713e80bce0bc"
+    },
+    {
+      "chunk_id": "kb_720762dcafe100897a570d07",
+      "chunk_index": 13,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "772465239a6192443f87a47d9281d1dd380f004a536984e0de9089284464e3d7"
+    },
+    {
+      "chunk_id": "kb_7219fb833a616bc9795d45fb",
+      "chunk_index": 3,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "87fdc275431e3be0fc6a16ea99202f03f07040e64ba4f9ed3c18e54d36df18ad"
+    },
+    {
+      "chunk_id": "kb_72ee4f8fcd5bdf05bc04c288",
+      "chunk_index": 72,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "93d68e15ff97d7fa355879e42d84a4eac0b5ebf2c0327e0dcae6ce262ae979cd"
+    },
+    {
+      "chunk_id": "kb_7352bc1a192ef4c3ada34d0f",
+      "chunk_index": 47,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "7c8f746b9f315e94c8c73d7ba9461d218a96e1cbcd295f6315a18970ba93af71"
+    },
+    {
+      "chunk_id": "kb_7580f97a3b5fc6a0cd9200f2",
+      "chunk_index": 33,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "7fad51f00745c0e2d0f70b3a9f6ff26033696b40216ebb2b45762959d5762e90"
+    },
+    {
+      "chunk_id": "kb_759b6fff429a085302e5ed07",
+      "chunk_index": 44,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "3cbde65726b8e70c10bb7775b4a0ef35acaf5ea8e82e5136e2055135a5f1c490"
+    },
+    {
+      "chunk_id": "kb_75dcb68af724324ea7450f56",
+      "chunk_index": 13,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "8884dad1ed4ac7a086d8beff5ed25d784b4519077fb96bce0fb28fb76a16a2f9"
+    },
+    {
+      "chunk_id": "kb_75fad818dddb357524c00ad2",
+      "chunk_index": 16,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "dbdf12d1b31a7a0dd924e581c2cdd38f69f117a07ea84373831240f0adf9c751"
+    },
+    {
+      "chunk_id": "kb_7611fd27f875091108b57e72",
+      "chunk_index": 14,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "76795ada20c1fb899d72d4206b0bd840349342e1e476b9d886c656070940976b"
+    },
+    {
+      "chunk_id": "kb_761a3bb174081047f8bfb6b0",
+      "chunk_index": 50,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "acb4dd312410177635cbad48d3c919afbb3fead5175c12a28f062a81214e20a7"
+    },
+    {
+      "chunk_id": "kb_761a9b8cb1706a93b5b44573",
+      "chunk_index": 38,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "bce4f96a0193b6df4ca7718e885c2b269ece14428c3663c9cbeec2357f8a5883"
+    },
+    {
+      "chunk_id": "kb_770ea2b60989e6db6b7fb899",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/carriers/wbmk1000000/product-requirements.md",
+      "text_sha256": "d12be69c6443ed00ae0ada7c470a2271d443f9bdd53a80f14e9fe17a100bd4ee"
+    },
+    {
+      "chunk_id": "kb_77331cc223ef317f733aed1a",
+      "chunk_index": 42,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "2613c8c1dd50af27fb9ea2cf4ec7d47dc068e1a6efa035a135d60e4033c52469"
+    },
+    {
+      "chunk_id": "kb_782c87bc3a06e5c1e575c300",
+      "chunk_index": 42,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "99f5f5cce374ef9f49027b3d4984ab54125d50c87b0f191070b3eb4c3f6bbc93"
+    },
+    {
+      "chunk_id": "kb_7835e076a2f79afc0917c872",
+      "chunk_index": 30,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "6c90564d295c3cb986797cb99e7156caa7a8e5eceb426a146a35c2cead9d42b2"
+    },
+    {
+      "chunk_id": "kb_795d9988549e9c85a3cb8d71",
+      "chunk_index": 12,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "ac9833c7299662ea4b1e26ec7420daf3d8da40aaa52b6b2cde5063d6eef19a2c"
+    },
+    {
+      "chunk_id": "kb_79aaf3d65ff1ab1d3f9a4583",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-flow-and-failure-rules.md",
+      "text_sha256": "527179f5baa836123f73c5da78aa2d30b0e4d5aacd0d7ce6e68a337d5582dc0b"
+    },
+    {
+      "chunk_id": "kb_7b74c9a7d810706098f68de1",
+      "chunk_index": 20,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "32ffd8aa1b6017c0946a718aaf58cafd39a081dc92b3b8874318eb3946eb39c9"
+    },
+    {
+      "chunk_id": "kb_7bd0ccf0c90d10b3fd8cec42",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-flow-and-failure-rules.md",
+      "text_sha256": "c26b68ecf5b9ba0e98a64eaf10183a59ca31fbf3943b9265ddac3d50bb3091f6"
+    },
+    {
+      "chunk_id": "kb_7bfa3f1a5baeecb100aa3756",
+      "chunk_index": 11,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "70bf4c06c18eacfc70bb5f16c2440f8ccc9c85d69cfac506c970675396015756"
+    },
+    {
+      "chunk_id": "kb_7c56f439a62b25962e15253f",
+      "chunk_index": 23,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "87c76ae3c7e3bc6e8546594a679d44a1a621e8fd3bb9980fde4fb37fe3651b26"
+    },
+    {
+      "chunk_id": "kb_7ea625a710101ed6aa94f2c9",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/product-plan-templates.initial.json",
+      "text_sha256": "0f703b2bb3496c3a2eecf05ec97957b7838e99e5627be5c7baa508abd49aa182"
+    },
+    {
+      "chunk_id": "kb_7f92857367bdab3ad9cb9bb0",
+      "chunk_index": 27,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "d739f6ddb05919071a11415fcb43e79d671b8b69f86245ea01fc8238f2c58526"
+    },
+    {
+      "chunk_id": "kb_7fa73810b7de7823fda930b9",
+      "chunk_index": 26,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "947d2a0cf357e9a3af2171d07b2ef026803d9cc4c7265a6ed1fb4e2c54a76ad8"
+    },
+    {
+      "chunk_id": "kb_80562d6ce88257a04df70aae",
+      "chunk_index": 22,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "f4b65f919f84750c46775f9d993264db16b7a60e681ce6b8dfc104c6e80503da"
+    },
+    {
+      "chunk_id": "kb_808f35ac451442f0f688b120",
+      "chunk_index": 0,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "7a3ba2afaad230b7756b114477a59cfe21bc1aadc528698df45fe2901037301c"
+    },
+    {
+      "chunk_id": "kb_80e47401c626ff6fc5b8c6b0",
+      "chunk_index": 24,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "d84e1e11b229451634b9ab0e4fa87576cbeab05e7d2035f25683b87ef917417b"
+    },
+    {
+      "chunk_id": "kb_830ea37631f7db8992ebcbdd",
+      "chunk_index": 3,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "0e571118e2d4585b2c68ddf34e2ad26ccb453f9e19f4899523e7650a28fbe7f0"
+    },
+    {
+      "chunk_id": "kb_8323357d581f3d9ee3e9c8c3",
+      "chunk_index": 31,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "cbc4974646673b63d479bc847f982615945b9e4112ecfb1295dd1c32b7da009e"
+    },
+    {
+      "chunk_id": "kb_832874b3ccbb9a59eb9d03af",
+      "chunk_index": 3,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "27baad7ab56e8f0a03a4e1116d94066b750f4ba7ad22b91df4d05a7242bc6b36"
+    },
+    {
+      "chunk_id": "kb_84de4e6748448475dc86aeb3",
+      "chunk_index": 6,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "8fc48e1d14ddaccba59eddf4ddce8d1ce07eb96271c36654abec46b45dad853c"
+    },
+    {
+      "chunk_id": "kb_858b75553efafaad812b103c",
+      "chunk_index": 17,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "cfc55bfcded74b46672b9d24b2f581a6a6d232dc2e738a8ec6bfc23a611c2f54"
+    },
+    {
+      "chunk_id": "kb_859e7318883c5d8b6d56bad9",
+      "chunk_index": 19,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "8d04748189340928e730a9b456f99239ae59437c24163809e10b5722682dc7a6"
+    },
+    {
+      "chunk_id": "kb_862701e38b400fcfa284fa36",
+      "chunk_index": 45,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "fa941c49a253cb63b1817bb1bc262d100e9fddb76a0653af894373f7ae5f870f"
+    },
+    {
+      "chunk_id": "kb_8775b772b13c5d8cbcfb1f14",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/product-plan-templates.initial.json",
+      "text_sha256": "78056284f406b6ece5ac3fd343a31b50bb3bb5a0ea83e5aa21f53112066146b6"
+    },
+    {
+      "chunk_id": "kb_8797839e35d05c966ce25d83",
+      "chunk_index": 13,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "f6f76a7595d95ae06dec2d4b895d5eec0ecbe5e89cb01c2dbcca10bb672e5009"
+    },
+    {
+      "chunk_id": "kb_87b09ed9fbcf9d998132ced9",
+      "chunk_index": 40,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "2c73bc0ac92b0eb1f0f70c30d46aac120d3697421306b00a36af5f9706b48ef7"
+    },
+    {
+      "chunk_id": "kb_8811d6ac06f3216da0b55c51",
+      "chunk_index": 51,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "5a0f98540cb7d1df507b8c9119439c4f94be156a05a4a3009f7d4dca1dbb6103"
+    },
+    {
+      "chunk_id": "kb_892c6319448927b51177bc05",
+      "chunk_index": 25,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "648906cf693ddc3b7892d81e39ef2142dd4d885f892aea9db05b55bcd652060a"
+    },
+    {
+      "chunk_id": "kb_898b07fa5e3e1dfe3128024e",
+      "chunk_index": 9,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "4966cc32943fecbaaaa4cab095c56bdd937396503f2afd830937afa1696e93eb"
+    },
+    {
+      "chunk_id": "kb_8a07a9df1c80dca7bb4171ae",
+      "chunk_index": 2,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "b434b3e252c7789e35f117bc7fb61a49d69520476ab99889f3beec4387f6d712"
+    },
+    {
+      "chunk_id": "kb_8b57099c43c21f2a5d62f643",
+      "chunk_index": 23,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "e714fb11945928b2d3809064bda3f0fba548718439edba2a52043f2947365465"
+    },
+    {
+      "chunk_id": "kb_8bca9361888e9035053b166e",
+      "chunk_index": 25,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "8b65e22135670af604c7a83482930d5b40582d357fe2eadf11acdafb92d5a153"
+    },
+    {
+      "chunk_id": "kb_8c7da22f2c9406eaba52d406",
+      "chunk_index": 13,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "723eae51b1efb0899dcd602b1657996ae6885caf771befe084f894d206cafcfe"
+    },
+    {
+      "chunk_id": "kb_8cd29f29eee0c4c184f82425",
+      "chunk_index": 20,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "1b68601e8a41ebfcc4608d5a01eef55cf2149e8bbcb6159bcbee9f01fbd511e1"
+    },
+    {
+      "chunk_id": "kb_8cd2c1ed938a3d106794edfe",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "a3b80d951fd0a38af60294bf14c8e8cf281f35f37b76b7ef772b8f91aa158ab0"
+    },
+    {
+      "chunk_id": "kb_8d273948df9af4716f76ff6c",
+      "chunk_index": 1,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "716fedcc965b084b4af3dc6232e49038af5ac1f254a7e9edddfe297d7182aa83"
+    },
+    {
+      "chunk_id": "kb_8e7d76b1099b1c497e3d8a56",
+      "chunk_index": 5,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "37ca49927e277a5ab53398cc4cac6d460a0db124526b7d76993b9bd84535cbf0"
+    },
+    {
+      "chunk_id": "kb_8fdbc7d758182db3ee95c4a6",
+      "chunk_index": 6,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "1db04aa2babc615e9dff55fcc4fdb488fea0b642945af2187cb58f2989f4d72d"
+    },
+    {
+      "chunk_id": "kb_90302ed7b099afcf86c12f01",
+      "chunk_index": 73,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "4fb11cdbba9340f4e5b31fe70f76730a725320a90ae0197e5101dd01c532937a"
+    },
+    {
+      "chunk_id": "kb_9039f2fec514d39d28f7a9b3",
+      "chunk_index": 28,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "34d084c5d68ae234856ff34dae700f88fed3deaeb89eb7f2d5adf8d2d6baf92b"
+    },
+    {
+      "chunk_id": "kb_90c67c7a8bd5b56ac280dfd3",
+      "chunk_index": 40,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "e30b176a01ee526bf6ba37781dc952b5fb7063851b4b8f3cdabca29ae18daa06"
+    },
+    {
+      "chunk_id": "kb_916cb6ae3e77df0577b885f2",
+      "chunk_index": 3,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "3279dd7daf9489a806dd9a571cc248398373e7928b5c4fbfb775eee9a5de9b83"
+    },
+    {
+      "chunk_id": "kb_917400e10f01ee680fd78085",
+      "chunk_index": 1,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "c66c747578b9cf77074ff7444345ccd9124a8de70e16b5a00fc75c3408dfbe92"
+    },
+    {
+      "chunk_id": "kb_91d859a7afe7ad2f6cf55e59",
+      "chunk_index": 36,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "62ce124fadae58befcb7a7695786030e0418028081f6139f4d1b20d17b78d86c"
+    },
+    {
+      "chunk_id": "kb_91de748e01c040be5e44b70f",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "59e4925eb39ea5cb466051391e5993267ed0ab0bba640bf894d60e1afba5847e"
+    },
+    {
+      "chunk_id": "kb_91fe9613f38e9871b13e5c91",
+      "chunk_index": 70,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "59e0044ade99a9201ee5489d3c4384f0b192cee6be6606276ddb6ccc3451414a"
+    },
+    {
+      "chunk_id": "kb_927e8859096f04766fe75b59",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "6ec378301fdfef05df4d6c28c59eb1f137e0fcc855ba3fcefb4b5e40ea3412d4"
+    },
+    {
+      "chunk_id": "kb_929850644a87a8eea43e3415",
+      "chunk_index": 9,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "a6dd76946c0e2c0959e9c0537ca29210f47d2ebe9d7a53cfc9bac1cf80cc22f9"
+    },
+    {
+      "chunk_id": "kb_93ed7f85fbad20b4f9cdfcc0",
+      "chunk_index": 5,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "5acfedddffe850d6897659dbe472e81ae630be2dcee04298624e87c0ea0b5127"
+    },
+    {
+      "chunk_id": "kb_942813b63eedeb0f5eafad58",
+      "chunk_index": 35,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "14187e413d891b63314cf74fda69b5450ea088ee468cac14f6c2c60ac9165c8f"
+    },
+    {
+      "chunk_id": "kb_943a3dbb11ba8092c97d0b2c",
+      "chunk_index": 15,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "944d594f32e4cb488b1f7e355ed008f88f62ae442db5aef9c4902a6352e24c5e"
+    },
+    {
+      "chunk_id": "kb_945bf33405a889e07fbf2506",
+      "chunk_index": 14,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "2e69e368e2d5533ddc8a78a209ae8af9f4314efc7420f3953bbf842b99d7a71d"
+    },
+    {
+      "chunk_id": "kb_95ff00671d4ccb1397d9816b",
+      "chunk_index": 51,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "a7d0771d3635179d90ae821da178e964455af7f64abcf20bf81da055fabc0c30"
+    },
+    {
+      "chunk_id": "kb_965f0f9d6664558e211f85b1",
+      "chunk_index": 31,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "ce85ffcfcbbcb444850d5e9e0331ba2f6de498c170b765daeeac62c2d7657b1d"
+    },
+    {
+      "chunk_id": "kb_96fe0e51e6417021115a7c4f",
+      "chunk_index": 9,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "f569d22a98b5296fe0ea9837724ba4fe17dbd3ec0c862cb997e4865606abfcb1"
+    },
+    {
+      "chunk_id": "kb_9883c79ff17bb941c3324ee3",
+      "chunk_index": 8,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "0f0c3d4d06cbf6489191a925ea1af2f96a1eb22bb334b0494bee452120df9db9"
+    },
+    {
+      "chunk_id": "kb_9913751b9e9504af18663f48",
+      "chunk_index": 37,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "16c63b23eff4aa609eaa3db777583df2bda1f7a9a03f51b4a88179bc84213b6c"
+    },
+    {
+      "chunk_id": "kb_996e9783b65f49078a7ab5c2",
+      "chunk_index": 34,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "35ed5d7aa8fe3afff132c4255054bcfec7037a049badbf0158144b9db38f2c66"
+    },
+    {
+      "chunk_id": "kb_9995e098458f747814b42c5e",
+      "chunk_index": 5,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "1bb56055fe05c1569fb8de35408422c13be5f73f39ca9edbec2c7457c2dd39c2"
+    },
+    {
+      "chunk_id": "kb_9a6f25b4ff374aba70756e7a",
+      "chunk_index": 39,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "52f61f3baa5e607c48bd47b294e9b03de6e9672a3966f6340d1d46bb068ed0fd"
+    },
+    {
+      "chunk_id": "kb_9aac8d8685c027ab2623f062",
+      "chunk_index": 16,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "845da938f5b0206db9184465480b371827ac88d70f93697dd62cd447c54d11c9"
+    },
+    {
+      "chunk_id": "kb_9b384030460176f7e99e43f0",
+      "chunk_index": 5,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "96bfec32fff3af0ad767abc835e28a4412ab34f67a7a1cd709b7848acef26562"
+    },
+    {
+      "chunk_id": "kb_9b850cb942ecdb16cfcdb761",
+      "chunk_index": 5,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/common/quote-response-fields.md",
+      "text_sha256": "109e5516043245a6cf0dc4e97ad0e58120d0c30e37072a7045278d346a70917e"
+    },
+    {
+      "chunk_id": "kb_9b8e885d0c015a14d0e5f1ca",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/carriers/wbmk1000000/product-requirements.md",
+      "text_sha256": "cd730aee168159cd6e2a7290917828d96cc58701d88b4759947677a505a71421"
+    },
+    {
+      "chunk_id": "kb_9badb2be18d1770bd11056b2",
+      "chunk_index": 30,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "05838349de6e3d2489995d7af71e89b41d532fbabda1674b7538090d8bd26329"
+    },
+    {
+      "chunk_id": "kb_9bb68912e4b2db0637bce50a",
+      "chunk_index": 10,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "dedbac71edcd9bb955cdcbaaf71a256b9bb1d96d4f989e16376f03cc0d989390"
+    },
+    {
+      "chunk_id": "kb_9bf1c396790497e008d99445",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "564edccd43164c10efb4ccc0eac1af96376c513f006ec44a5a7f287db2e89dcb"
+    },
+    {
+      "chunk_id": "kb_9c3ace0f169873e0b6974435",
+      "chunk_index": 31,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "ca6360392e17c009a16b6522c737fc570fe1da7cd060dc90e1949abd164f0107"
+    },
+    {
+      "chunk_id": "kb_9c9865c38cdcbc57f8a658fd",
+      "chunk_index": 4,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "857a29a0dc6e8bc31c79fee8ba25e1491570c7df7bf1728e4c7d5bd4000d6be1"
+    },
+    {
+      "chunk_id": "kb_9d52807066e38a533f581953",
+      "chunk_index": 48,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "fa9b2cdffde8080c21d2d4bd1f1a1de8911c6f04e5976a96a16ffd9001d5fce9"
+    },
+    {
+      "chunk_id": "kb_9e7247114fcb84600fec716a",
+      "chunk_index": 26,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "5194801b4beec5f4102bc85c27d50e5c36941a80bd15cd0ec96d817e77f16ffe"
+    },
+    {
+      "chunk_id": "kb_9e963fee70888ffed87fe611",
+      "chunk_index": 25,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "11403c1a7c688d5288a90e343a2c2ea939ec38930ef081fbadc44ced0837b479"
+    },
+    {
+      "chunk_id": "kb_9eed6435f0062f50a59b0228",
+      "chunk_index": 38,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "afac6df5c7c2da894a966a7388496c9c4a28d5ec620ac125935bf1ab1339be1e"
+    },
+    {
+      "chunk_id": "kb_9f67dd03c7a6ee2a630a28e9",
+      "chunk_index": 34,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "3dd81c41557f8b6e93f4f9abbeb8c3ce743ee21c43d9922dac41933507c82d6d"
+    },
+    {
+      "chunk_id": "kb_9f7ebc6a6d0057ad88b7ac61",
+      "chunk_index": 10,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "cf44325632aafde4934be96a3256731931bc3789323aea328d63fc31de4f8194"
+    },
+    {
+      "chunk_id": "kb_9fb1b81c90a4822a2b86813a",
+      "chunk_index": 37,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "59c99b8a3e30f220a1a53a9b0cafd9ae76b1626c8205459bbd8ea9cff7918359"
+    },
+    {
+      "chunk_id": "kb_a00caad49dbb7b4580b045b3",
+      "chunk_index": 23,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "b6ffa60de8e13969137dd61172aa93196b9ef3678f2afc43060fd741540303da"
+    },
+    {
+      "chunk_id": "kb_a0f9cf3dbfc3c35b5767f25b",
+      "chunk_index": 30,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "c74b9c96e4254d3aaa1325a4b500ddf3f97b2f1795c1ed69a6a248775506fd6b"
+    },
+    {
+      "chunk_id": "kb_a19fd9219b5895e5daf00495",
+      "chunk_index": 59,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "31a571064f5e892b2ae3c77de294c32091912d9bc7b3b9d026e4925b12527275"
+    },
+    {
+      "chunk_id": "kb_a29ebb4f6ca3829ca6cc2870",
+      "chunk_index": 19,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "ff292bf93d75d6d9757011f5e3e732769b56a5c14d95185c2e371cbc071167b6"
+    },
+    {
+      "chunk_id": "kb_a3f1812c45090fc4d850e2b4",
+      "chunk_index": 34,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "40754620762afd3360191f886976eb98942cf9a7182fcf92168b1835ab5f95d4"
+    },
+    {
+      "chunk_id": "kb_a51a735bda02841e55f92bfc",
+      "chunk_index": 34,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "23e4ba8da07eddd85fe42355918e3a322eb6dbc5afbc33302607999ae9b06c88"
+    },
+    {
+      "chunk_id": "kb_a568cf89c8d36f2852673e69",
+      "chunk_index": 43,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "de12dfb7fadb762b850604d3230b5c54870b02d83a4b046adf71c6e79c417978"
+    },
+    {
+      "chunk_id": "kb_a62b8edf6427b2d5f823fc95",
+      "chunk_index": 33,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "ff412f5d079f15bd49f9b3d8f0cb747ed0000cd47bb39c37058bafdfbb76f73f"
+    },
+    {
+      "chunk_id": "kb_a6348122f69d2fb4181adf11",
+      "chunk_index": 33,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "7787e6cead9160fa08eb280f85e19a427b384c48b508c64ae187e5b6f51b5595"
+    },
+    {
+      "chunk_id": "kb_a7480481be2c55b67111daea",
+      "chunk_index": 21,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "d5c39f841bfb9fd374da657fa5ffdc230cc14f1bda3d8f9f4fce5f5b92776203"
+    },
+    {
+      "chunk_id": "kb_a871fe3f75bca3d7c23e8655",
+      "chunk_index": 8,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "8e15f9ee58f8e2d3a1dfe02896580c33dc29d83132fd62613046c3149b9bae86"
+    },
+    {
+      "chunk_id": "kb_a9f81a70c612a5c7ad22c36f",
+      "chunk_index": 34,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "3c7512040e0ca1b7b1407a456bd9df89c6b324f06363dade8be2da624d48bf49"
+    },
+    {
+      "chunk_id": "kb_a9fb1c9742cc1eec49fa3bb7",
+      "chunk_index": 2,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "e8447888e604d162b5956f06bbb27633e44f518224625cb0a660b8229cee036d"
+    },
+    {
+      "chunk_id": "kb_aac6f50dfef935015a397d2e",
+      "chunk_index": 7,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "0c55fc335ce986d1cd675e5cc1e5688e06d52f975bc7e5159184d7b3e56a658c"
+    },
+    {
+      "chunk_id": "kb_ac3812a2e8f5b2a6dadc85f0",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "dc66e974eaf06052a4be804cd74ab284b15eb35b2deb92fbdc8aa5125c45517b"
+    },
+    {
+      "chunk_id": "kb_acc327397c457cb10981e797",
+      "chunk_index": 33,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "401aab8ef8c7c774c2196ae9414e50ad703bd1e63962a0fd9b1d5616684b53e0"
+    },
+    {
+      "chunk_id": "kb_ad045fac1585a9a3ef0d8703",
+      "chunk_index": 30,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "be63a1f7f97d956c6037c2f085b991dcb1cd56e03fc54df095444c5b0b71ace6"
+    },
+    {
+      "chunk_id": "kb_ad0e20109ef40497ff64ab6b",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "752942879fee3a5c1d7c6e0c3072568a6f1dfdaada7f955f3dcd6ad25bec0521"
+    },
+    {
+      "chunk_id": "kb_ad709906c5d0e9a016b559ea",
+      "chunk_index": 7,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "877bb3db2ef6aead3f78fa2a75548104b5f47501ce38a4f5ea39ec2e37b33c65"
+    },
+    {
+      "chunk_id": "kb_ad8bafe446f150508dbb187f",
+      "chunk_index": 11,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "308e703bc4713ac7977847d020d88ecfd723888bcfdd2a0df6a1c6befa22514f"
+    },
+    {
+      "chunk_id": "kb_ada2ce6b9a5611cba408adb8",
+      "chunk_index": 67,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "96061c3ea871ed0690b6362905ab81b946caa6a1de04fb8b4a8e08f9f8bcd676"
+    },
+    {
+      "chunk_id": "kb_aeda876e26a0688c7cce0040",
+      "chunk_index": 0,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "f09bf22ff8a27405eb00073d98cbebcb9b2151cbe53b9d53e7fb3d8dd1e83063"
+    },
+    {
+      "chunk_id": "kb_afe412716d61fddee43e458c",
+      "chunk_index": 19,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "739cbf7ba4de9909fb0896ddd3fd9b3b128ee7a83421ba8a702e3e8b43c8f82c"
+    },
+    {
+      "chunk_id": "kb_b074de28dd531ff6d6d720bc",
+      "chunk_index": 49,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "0f8789edff0d3d4f88de34d769ca85e0be49c6c323a4b815a6f3a61c48f1321a"
+    },
+    {
+      "chunk_id": "kb_b07f37a0696326d67124a268",
+      "chunk_index": 30,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "aeff7be788b1ca9c16f45fc68c9e3365a15f63141a345e0dd9127dd2a4220383"
+    },
+    {
+      "chunk_id": "kb_b0d8185f0e1a2a30f0807172",
+      "chunk_index": 47,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "0159c6d2bc9f5d84fd938bae87fc64716382df4941656524140226fe88504662"
+    },
+    {
+      "chunk_id": "kb_b105b7c0d1279e141f085072",
+      "chunk_index": 40,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "c2df977c864fb2935d8ed1fdfa8a9c0ac8341edfc09ed3f4169a39c119ab793e"
+    },
+    {
+      "chunk_id": "kb_b217b12663dd2c6dc29e2468",
+      "chunk_index": 27,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "370b2d21c72ca4df522e4c0f8851035b857c3de498fb63c31f2ede75d7ce2bc9"
+    },
+    {
+      "chunk_id": "kb_b2339c5b3f16c0dcd0f196bc",
+      "chunk_index": 9,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "49b2457b3bcfd25b59af6bf9985bdce531928362ad8767f581d42f005e1af31a"
+    },
+    {
+      "chunk_id": "kb_b26fd1802177b7e177ded2f3",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/carriers/wbmk1000000/quote-response-fields.md",
+      "text_sha256": "f8b4f5612d901295d0f7519c38fb4b0312ac3669d1b70c17dc7c4cd2a50edc10"
+    },
+    {
+      "chunk_id": "kb_b2a36f52acd72af952a73b54",
+      "chunk_index": 44,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "2483c813a153c565c524c878a2dbc4e25a4ba57decf368cd868d6aee546e5ad3"
+    },
+    {
+      "chunk_id": "kb_b2d08e604300d5e6f7c745fa",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "cc89d717f2dc9a08ce181f0ae319c17a232e7414e1890ae2cd87fa94b86c7864"
+    },
+    {
+      "chunk_id": "kb_b2fd784b2109bc9b1c1a6756",
+      "chunk_index": 12,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "4b9e01aae7ab8a2ac42143876ca774d187d3439c843852e377ae92d359043bb5"
+    },
+    {
+      "chunk_id": "kb_b4606a012e829fddcaec0dbf",
+      "chunk_index": 14,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "aba879a2c2557844e8e271e659a3fc1863e5a6b995ab5f4b77655ff69f92a897"
+    },
+    {
+      "chunk_id": "kb_b554bc1f13cc4a98f3be2e61",
+      "chunk_index": 18,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "f0f35404fc0eb10793677068a2538ffc82798d949c00fb300abd78b95030f9cd"
+    },
+    {
+      "chunk_id": "kb_b65e851e17ede23c7a359dfc",
+      "chunk_index": 8,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "c83fc61ba683d664646260187b1ad6de5ca8fb4bae5021e8b583b94f01b8ead8"
+    },
+    {
+      "chunk_id": "kb_b6a0ea9b1fb0c01447140993",
+      "chunk_index": 26,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "2498edbf7f5dd54293a56ddecb12a8d6c9b434f4cd12aaba743257ae00d93f81"
+    },
+    {
+      "chunk_id": "kb_b6af31af293d1024c927c8c5",
+      "chunk_index": 11,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "abd87c291087d5c23165c85b346a267a64440213e5405d981725be1aed5df11b"
+    },
+    {
+      "chunk_id": "kb_b70e87c68e3891acb724db89",
+      "chunk_index": 20,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "033e379e1ea16bb14c9d8143541d2360cdd25b720765b80481681f70be469821"
+    },
+    {
+      "chunk_id": "kb_b78149789ba39c1cc995add4",
+      "chunk_index": 23,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "3a691799bed6938057763e903fa4057a127ec776c43f71131bc7b29a14be12b1"
+    },
+    {
+      "chunk_id": "kb_b7a28913d9ba4033670ee709",
+      "chunk_index": 44,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "a01dca035b39dffce1db6117342c1b415ad7a801a3c3d15b1fc0c522f914e958"
+    },
+    {
+      "chunk_id": "kb_b97f2376193b19cc84a34daf",
+      "chunk_index": 15,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "0cc700d5c5c474ccabf0c547eecb7fc0380542cebedbfbb4d8f3a0987f9a9491"
+    },
+    {
+      "chunk_id": "kb_b99aa9b3c33640e011a57d12",
+      "chunk_index": 45,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "adccfeebd73e84124585602e473257762cff4da9ad37c8ffd392896aef6aae68"
+    },
+    {
+      "chunk_id": "kb_b9a934ebda11941a292f428b",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "f86e1ef0bcd9428d053971ba7b41450ce92df6c03dd29c126377978622495dbd"
+    },
+    {
+      "chunk_id": "kb_b9b9940a54fb67d01910b416",
+      "chunk_index": 68,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "99e3ca1b790591d144427601f6d185e8b3c4518e83421f9a523195acd2271005"
+    },
+    {
+      "chunk_id": "kb_ba68ebbf6d8e4094ba310d5c",
+      "chunk_index": 32,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "99383e486939d16b18678c4c1294c27ea710df2eb38e42094360037e6b7505a9"
+    },
+    {
+      "chunk_id": "kb_bb0e3ef3f7e0128b83fbda03",
+      "chunk_index": 18,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "6172849c8d2d6343a0fa7ddad81ea7bde6561f4cba7b5412adc2e461ca49c639"
+    },
+    {
+      "chunk_id": "kb_bb3a7ee1145d98b4f1a4d75d",
+      "chunk_index": 15,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "2c3e90dd53f3b779c24349d673c37b2bd9f908541ceea7253ac785dff4bebd9a"
+    },
+    {
+      "chunk_id": "kb_bbd9beb30fcfdbf2be8190dc",
+      "chunk_index": 15,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "1158a59f590f99e68c035fd34d0afefb502983eb8d1ccca4138df930ba8c5e94"
+    },
+    {
+      "chunk_id": "kb_bcca18ea7c125d4b93149979",
+      "chunk_index": 35,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "2a1f7c577c0e1f2b158d7ce043f1e4a0711bc846fe9b4edfd41d88569409ed50"
+    },
+    {
+      "chunk_id": "kb_bd08c586d3e1a13bc34015f0",
+      "chunk_index": 8,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "0dfaad0f8344cb2fdf41c599c547f843f8bb8aeea9a41581e068697ab5832f9e"
+    },
+    {
+      "chunk_id": "kb_bd3135afd3a7211ede72598f",
+      "chunk_index": 16,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "1f99e68b18a9f04f9d6773df6c5870fc6f768ff962c38d9ce5a3e3b0c6eecc12"
+    },
+    {
+      "chunk_id": "kb_be2bc2a50c3a5e20236118bb",
+      "chunk_index": 53,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "d5655cd128db1c028a6325a96769d90897f249618fcbf107dffe6ce55b867ede"
+    },
+    {
+      "chunk_id": "kb_be691d7f615a394689208185",
+      "chunk_index": 36,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "278356f3f7c3ee37a89c4fb09935e9a12530961919a9bcc7a101e4d891626911"
+    },
+    {
+      "chunk_id": "kb_bea9cce27dcb4ccbb91f8718",
+      "chunk_index": 7,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "d190b25b3504a14679509b05be34c40a37a52522987d649e560b8c5bd6629602"
+    },
+    {
+      "chunk_id": "kb_bec0dc6d023671fd7772837e",
+      "chunk_index": 12,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "7acea15f08137a77488361d77cf18cf791633e40ae64b9e2827eef1f86effce1"
+    },
+    {
+      "chunk_id": "kb_bfde4fbd9aa68a5f3a0e1736",
+      "chunk_index": 36,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "d452479054080d31bf6a18a9aefffccc1b62800a4f61fe108cf9bf93ee249b4d"
+    },
+    {
+      "chunk_id": "kb_c09cca8841f26e683713af3d",
+      "chunk_index": 28,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "d787b70d40c770b0e80ded5d6baf100674f923ef9189e9133a6286c483c4e791"
+    },
+    {
+      "chunk_id": "kb_c0e7ca484c9f8c9b9698db61",
+      "chunk_index": 7,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "f4f85fbf1ddd2325c05e4e2056937299a54dcf103aa7c9df820c1fa921f6d2ec"
+    },
+    {
+      "chunk_id": "kb_c218a144b85deff09421bc5e",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/common/quote-response-fields.md",
+      "text_sha256": "e17759b3f420c65fdbdb215f88f9c66748e58f72a11513e682a6a54527f3b0f2"
+    },
+    {
+      "chunk_id": "kb_c29b32723a12399836e5900a",
+      "chunk_index": 49,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "ef5bf7d98e514e7bb63655b492b8a5f9248fb919ab39957cbc9172d3f263849a"
+    },
+    {
+      "chunk_id": "kb_c2ca85c5204af5f487c35a32",
+      "chunk_index": 10,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "d12f31fb0d3a796c10d17b0b1f516103005a7acc670b2feb790aa0b2b25c82d9"
+    },
+    {
+      "chunk_id": "kb_c2e6b0cc45629732f13d1553",
+      "chunk_index": 21,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "5ecba1f76fdf15b44b62396afa829719ef33c739bfdf37e7da025a162b383a39"
+    },
+    {
+      "chunk_id": "kb_c3c98ffc3898f9f0762be4cf",
+      "chunk_index": 6,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "2b76dc6c9f34a589cda2ea234841279c59d277221967c0a2e71e3589920536da"
+    },
+    {
+      "chunk_id": "kb_c3d789b3e4e865329d5592e3",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "400427d8075461bbfe6d740f52322b610627d2cb61e3de6d5f614b462d120f1b"
+    },
+    {
+      "chunk_id": "kb_c400d1cc67b377d1dd432958",
+      "chunk_index": 35,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "94540cbcd1ea838d20201e9f97597baedeaab872c4e5a377a87195f463544e97"
+    },
+    {
+      "chunk_id": "kb_c436aa3c3790d61baf01b12f",
+      "chunk_index": 12,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "e78f7d0103eff33e03838406d5ef774b72f201985ff815ec9f03e27efc3aca7c"
+    },
+    {
+      "chunk_id": "kb_c498588fffbf9894ba8ea025",
+      "chunk_index": 23,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "0120324f6528fc48daefbadee33a621a4896640310df494043fffb671b778bdb"
+    },
+    {
+      "chunk_id": "kb_c4a5db1f16a738c8b876c3e6",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "fa365899de475359139edd7603e029b933ff8ba565cb2760dc8556741700542f"
+    },
+    {
+      "chunk_id": "kb_c4d763358bb1e6e58d6ba608",
+      "chunk_index": 13,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "11a40b372ced086bb6f5caa041417f5f3c5409233ccd65e6f497c58bdc76bfc7"
+    },
+    {
+      "chunk_id": "kb_c534cfbae9308a86df6ee786",
+      "chunk_index": 33,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "34cab045ccfc301de2f5ebc23d17864d97267e602fc82fd104c0bb84e5c036b7"
+    },
+    {
+      "chunk_id": "kb_c567b53c440994a76d50a22d",
+      "chunk_index": 22,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "f80d76297498cc9d7233de7e19561ca5040702d62ca49d76804190e4211c4fa1"
+    },
+    {
+      "chunk_id": "kb_c5a4f17dce24456a9e687fc2",
+      "chunk_index": 11,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "db4223b3c604ae0539c506c488897624498e0f54fa81ca95d5698ed2ded68c41"
+    },
+    {
+      "chunk_id": "kb_c791fbf1b6c41f955cb8a13a",
+      "chunk_index": 36,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "77cb0098ca8b77b059e459d1dd870bc4e6d10e944d344d97ec6be23e50498977"
+    },
+    {
+      "chunk_id": "kb_c7a443972edf4b9ebd8b8ba0",
+      "chunk_index": 37,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "569017dda91ed2e65db06e41544ee0cd51c53850544a312cf37e3e5826e10bef"
+    },
+    {
+      "chunk_id": "kb_c8f51e190888fd28b46fa0d4",
+      "chunk_index": 21,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "1b31eadab1f8d6a912f891fc8ed8260dd31215cf9dfc331a891e217b682f6905"
+    },
+    {
+      "chunk_id": "kb_c95b3577801731f5a7c13bad",
+      "chunk_index": 8,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "8c143f0666ab916547d45e1649aca09e17ab324120e20c811cc79fb85779964d"
+    },
+    {
+      "chunk_id": "kb_ca1227d94a1f61ae43d23cc9",
+      "chunk_index": 25,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "173df54c39314973fc899f7de627f490f6178f84dce5a75c7ff6fead6c119342"
+    },
+    {
+      "chunk_id": "kb_ca9d073113fe18a56aef4156",
+      "chunk_index": 8,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "bad9312134e89d6a31aef02ac0084a5e4ec08b333f514cf2160a117adeb09c93"
+    },
+    {
+      "chunk_id": "kb_cad583005ffb5e60ecf37748",
+      "chunk_index": 12,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "66fc806166973db5d5542086ea88f2a63f0ab82c5ea7178006777b8753f64963"
+    },
+    {
+      "chunk_id": "kb_cc1bd995cb6a066e3e96b8ff",
+      "chunk_index": 14,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "95ac23b696f11253036798b99168b277cd378acf1f42b5128eed7143f8ce1b73"
+    },
+    {
+      "chunk_id": "kb_cce7fda6db470ed4262c3165",
+      "chunk_index": 48,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "67ea68a4537a3628c23e99708b2b857f3ef0bb5f26e165eb50d79e5f26e9bb7c"
+    },
+    {
+      "chunk_id": "kb_cd76a3d0ac98baab72926f5a",
+      "chunk_index": 10,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "989204ce840176827be4b048eb9ea082ac6d1cf6821ec1d5864ae39f1eeda869"
+    },
+    {
+      "chunk_id": "kb_cf0c3452f9fdfa72c20fab01",
+      "chunk_index": 0,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "bfc81fd2972ed019bfab9bbea7e874754ae11e30869af553736f34a0ad0a3807"
+    },
+    {
+      "chunk_id": "kb_cf1bb077c15c1501090061fd",
+      "chunk_index": 30,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "8c74d00bebf499b5e1dfe3ee11f61989cb95ee25c104cbf5b02013a13d00a749"
+    },
+    {
+      "chunk_id": "kb_cf8c6fe252bc8a0862e4c893",
+      "chunk_index": 39,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "401ce02af4d1f1fa5828cdd1b3a86c0f9fbcd465e8fad8d846ad169ef18058cc"
+    },
+    {
+      "chunk_id": "kb_cfa94d6eb1a103981b0fc483",
+      "chunk_index": 23,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "4a7ef299e831275bf57b2b9450af897d556de233dcc1c2c6de58c3abb021e6b1"
+    },
+    {
+      "chunk_id": "kb_cfc3eda4bd7513c2f1f0439d",
+      "chunk_index": 42,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "4e6e71d74276c65d5557f1857dc05c7a11ce3d550d16a85d78bf72a8158991a8"
+    },
+    {
+      "chunk_id": "kb_d096d117c1bd1d61be515386",
+      "chunk_index": 3,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "4387d44b18e64bbdcdf5919000e2a732c247bb7c740676dbc707b570b25a6313"
+    },
+    {
+      "chunk_id": "kb_d2494b1c594fd80b6c613ca8",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "8cf72cd4c03e7f1df87bdcd0d7d7cd161ddbb3f440c662c5247586a6ef847398"
+    },
+    {
+      "chunk_id": "kb_d2564f96f2a461ed6a46b6d4",
+      "chunk_index": 29,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "36fdb6678a3912651b63765f99ea3b0cb5665d09e95d2e56067332c248ec5733"
+    },
+    {
+      "chunk_id": "kb_d4491bd61e206ddb1d8f86ea",
+      "chunk_index": 43,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "61e43caa77ba9c1e1c82e71b41b45884e39dce1af694e9e90191c9671f9a2461"
+    },
+    {
+      "chunk_id": "kb_d4648f5025ed408bc5c30c9b",
+      "chunk_index": 9,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "4b0ed68c0ae4bc0a616f370d68c5304e25ec387817b72cecf00bd8358dc71d7e"
+    },
+    {
+      "chunk_id": "kb_d4e02617a33e9646e8ec4da8",
+      "chunk_index": 26,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "0d6bb65d9089a55dd041311370aa4582e0098d898577d1db38d46072c39e7520"
+    },
+    {
+      "chunk_id": "kb_d5055c4d7f3e4ab7b6c73d94",
+      "chunk_index": 21,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "c5c962f0c2fe348980011044cc59c77915eed8764dd0d2c8533e043090e301cd"
+    },
+    {
+      "chunk_id": "kb_d5cdb42f547767cf844017d6",
+      "chunk_index": 24,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "a575aa9c56d2d6c4f6823a226676f3fe9bef79a97c51164b1af34743721abd95"
+    },
+    {
+      "chunk_id": "kb_d62e81315fe779029ec170d2",
+      "chunk_index": 41,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "8dd5811aa1d557c5b88e0fd27c68270428dfd853ae154257546d49cb64bacc14"
+    },
+    {
+      "chunk_id": "kb_d68974e5d24105375cebe0db",
+      "chunk_index": 43,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "a6fbbf6ea18ac49fd6a01fbc25c90af086c5b1fda27fd5b641f6967157942c4f"
+    },
+    {
+      "chunk_id": "kb_d714cc3916c2fbce8f6240f1",
+      "chunk_index": 6,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/common/quote-response-fields.md",
+      "text_sha256": "48b55f5181e64be1b84dc38360ee07aae3e62ab0ea1eb5f856786899adbe42f6"
+    },
+    {
+      "chunk_id": "kb_d76d6c5d97d57e80c479b240",
+      "chunk_index": 19,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "7ee7723341441317dbbfaaaa8ac2ca2645ad96b445c892eebdd37316a588172c"
+    },
+    {
+      "chunk_id": "kb_d80bae7d893a8739b979dd34",
+      "chunk_index": 21,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "084e3732c2f0b27766fca7c76864d3cdb39fa3c7737ffd166d6a62145adcec98"
+    },
+    {
+      "chunk_id": "kb_d88c39f12c070eaac8a46ffb",
+      "chunk_index": 11,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "b23d5041e2c27ecb48dfc860d606b3a49ea07a8f0a8e13177b9b0a8dbfca6c6a"
+    },
+    {
+      "chunk_id": "kb_d8b11c7add76fe4a0d0b607e",
+      "chunk_index": 12,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "026e99e9b7ab307ed0bedf08288624aa6f41be8d45fcb83173438cc3c29c2149"
+    },
+    {
+      "chunk_id": "kb_d90a82716afc68ff60c114c4",
+      "chunk_index": 10,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "c02374e00915a1bae0c8de196d81e3ac00e2388aa9361954fd1c8f0f9ae57d91"
+    },
+    {
+      "chunk_id": "kb_d957bf0b8c2ac4c52c42f79c",
+      "chunk_index": 3,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "22eefbd073ddd36affa1b0b183912458fcf72fed346fd06f15861f38657631a5"
+    },
+    {
+      "chunk_id": "kb_d9f010763387b540973e61ed",
+      "chunk_index": 16,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "1de11a5892c9409d14601052b01b8ab5f46531f7198918a23ad345f37e8d57bb"
+    },
+    {
+      "chunk_id": "kb_da73f7bc5268591154f66ce4",
+      "chunk_index": 2,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/product-plan-templates.initial.json",
+      "text_sha256": "ea0c9005a34c37fabdd88dc7958a482511bbd8f87829b37f8cfb63c29afe633e"
+    },
+    {
+      "chunk_id": "kb_db439b9e1c59bb192bbbf824",
+      "chunk_index": 6,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "12726d34bf38054bfa4136f2b1d4aa9be1ceb091f0d02a74b93486c917fc8214"
+    },
+    {
+      "chunk_id": "kb_db4b5a94ed52f53d95a956cf",
+      "chunk_index": 1,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "baf70cf5f29a6dec8917d0ce64c321431bbdb223fd3f1d3c4fa296fe74a48313"
+    },
+    {
+      "chunk_id": "kb_db579fbcd307834a5618bcb4",
+      "chunk_index": 25,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "d502337c608663c82700e3b49d21f4575765462c41c285e0a60b76487248a4f8"
+    },
+    {
+      "chunk_id": "kb_dc035c92605453c7aa8e90bb",
+      "chunk_index": 11,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "feb6d22b42074d0dc651ed6a1f461258643375b1b58b77f3101b07733f6f8aae"
+    },
+    {
+      "chunk_id": "kb_dc0ac92409054bdfb9208ccd",
+      "chunk_index": 6,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "e013450fd1b0adbe4063ba9322c97a1b9f7ed24ded5aa5b7a940b3e576321bd0"
+    },
+    {
+      "chunk_id": "kb_dc28200606c381998b373ff3",
+      "chunk_index": 1,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/product-plan-templates.initial.json",
+      "text_sha256": "e2e06010dfec60724980ef430eb0c859fda28998aac1ff0286cde8175caf7ccb"
+    },
+    {
+      "chunk_id": "kb_dc284eeb498a59ee015de2cd",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "83fbc97ec023e66001f6779314574f9bed50f04e0c0d4096ba0b4d53f752b1e0"
+    },
+    {
+      "chunk_id": "kb_dc4235894836bfaa00400de4",
+      "chunk_index": 16,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "47b56f752a5f6c09af9d710e06fcadaaa5fe97fd18a15ced0189bdf1130b2f10"
+    },
+    {
+      "chunk_id": "kb_dcca125b7d167590612e2cee",
+      "chunk_index": 15,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "946df6307737b52c4f088365b1122364b94cfdd5cb249a699e1e7d02e76bb043"
+    },
+    {
+      "chunk_id": "kb_dcd0989ef23a5c1bbb250412",
+      "chunk_index": 8,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "d25eba9770812579708dc2fd4339f52d5bdce171ee059356a41627770ff5de4a"
+    },
+    {
+      "chunk_id": "kb_dd8ec6d34a72454f7c06f18e",
+      "chunk_index": 38,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "fff69bb1d3c666b3c6ac07554dd91d4a1f25862710d6a725929783ceeb74e370"
+    },
+    {
+      "chunk_id": "kb_de056bb1b61b23c2f082fdcd",
+      "chunk_index": 41,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "18ac1c1ae5107d5d200ca71b1d55ebaf4e0cd1d63b2073e6782d77d834859971"
+    },
+    {
+      "chunk_id": "kb_de7e4b54fc8938f719671b1b",
+      "chunk_index": 24,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "b57c7a7801f17bf437976afe3b64a1ece3a1d7ce68ce0a8969e399604a92bb77"
+    },
+    {
+      "chunk_id": "kb_deb1937d15067dbdfdd644ff",
+      "chunk_index": 64,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "7eea7fe6215d50fcc901b5767ef547204c1dc0c13d8351f74a3532ad499d3226"
+    },
+    {
+      "chunk_id": "kb_dec476ace49d1ed697dfd02f",
+      "chunk_index": 35,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "684b0fd12a06284036558067c4f3acb124e78dbc0afb40363dbfba96e943863f"
+    },
+    {
+      "chunk_id": "kb_df39c04e4ddaf02702e13d72",
+      "chunk_index": 28,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "422a0f9d71d3b0f91377b45487641e8c1790d27879de7abcbdb6ec29baf95a7e"
+    },
+    {
+      "chunk_id": "kb_dfc0c10cbfdddeb4898ec8ab",
+      "chunk_index": 9,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "3a416cb40b45b5abc4aa903139c7c5fedb2d47ea1c72b7e0b9e09859c7986dba"
+    },
+    {
+      "chunk_id": "kb_e0aac95b4d12f47ca2f87c4b",
+      "chunk_index": 61,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "bfc4ac0a26a1fbb1a935c7d900b06646b0576927824abec5ddf785a5ac04c1cb"
+    },
+    {
+      "chunk_id": "kb_e0ad488115c823a64d73d049",
+      "chunk_index": 6,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "8b22ca3ccbfa756626e93d1152d6e8d36386318d7dad0e0274849f461481e07a"
+    },
+    {
+      "chunk_id": "kb_e0baca23266bbc8120cd0c66",
+      "chunk_index": 31,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "96658e75b60e149d7e4d7792d342bce086690145ed7c41ef8a7d6921913d6028"
+    },
+    {
+      "chunk_id": "kb_e120956ee544102386748077",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-flow-and-failure-rules.md",
+      "text_sha256": "de11ec99b3e9afc8ff6a85c56ec5688da05dd45ac1dc95f632348b8875000c60"
+    },
+    {
+      "chunk_id": "kb_e29bf709b5b3631a39f6f0c0",
+      "chunk_index": 52,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "fdfbc2b086a505a9a11d3b3d4963f2527be80a4bfa9474ccc8f1157b9d4b0182"
+    },
+    {
+      "chunk_id": "kb_e47967d88eefbfdf92ee076a",
+      "chunk_index": 20,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "ff9684d930156c5bccf5cb3f413dbd0b888dff9acc5c3ef6bc3415f950782df6"
+    },
+    {
+      "chunk_id": "kb_e4a37552221ccc1ac60e86e6",
+      "chunk_index": 7,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.md",
+      "text_sha256": "cde33822ca8bef0d0cb272ffa98c409820011ad9790403856c63c93f142aef9b"
+    },
+    {
+      "chunk_id": "kb_e55eaaa62348273cf354bc0c",
+      "chunk_index": 7,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "9a24930d93e837b311c36fbdb67852c67e84eeffd6bbb92d259b56958ac7ab04"
+    },
+    {
+      "chunk_id": "kb_e57b1acd49d270d59baf7233",
+      "chunk_index": 30,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "0ddb01438260000386a1e72d6d27633ac59c578f49f335a8c450c381414d6d5e"
+    },
+    {
+      "chunk_id": "kb_e5965d58cebf83c6eaa68eb5",
+      "chunk_index": 17,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "10222207724a441602c6325b3ab518205b37c7d4ccff774ecfcf9742a45078bf"
+    },
+    {
+      "chunk_id": "kb_e6dace2110430f91d2a6a8d4",
+      "chunk_index": 44,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "b0d5a6dffb5359862a89cdca0b3f178e51d9737bfe9fc8e8523c9635063e1c58"
+    },
+    {
+      "chunk_id": "kb_e6e1727b8c937751a24345b9",
+      "chunk_index": 26,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "154da3dcc57fea658f8c15749e72caabab63afb499cee8f54278f43a612d5258"
+    },
+    {
+      "chunk_id": "kb_e73dca7ad9e8c9eea77d681e",
+      "chunk_index": 57,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "dba45e735bcbbe6f933745735974ae355a9b02cb9640e4b8b4634e49fe1e11d2"
+    },
+    {
+      "chunk_id": "kb_e8a123e1464e7cee5163c828",
+      "chunk_index": 46,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "37c41cbc4529d6770b4c0d2716fe74fe5f3e85ad37c72eec9a1de0a27499dcea"
+    },
+    {
+      "chunk_id": "kb_e8d368eac11ba70cfe0b5e58",
+      "chunk_index": 4,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "b66d13abce43951e2bbe654b56d2932cb4662442369edc4672967dd6f99ecef1"
+    },
+    {
+      "chunk_id": "kb_e8d55c718e0c2b312f39a26d",
+      "chunk_index": 3,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "7415bfa12d46df0244eb0abb1d36cf7534decb3fec529fbc2018f22077bccda2"
+    },
+    {
+      "chunk_id": "kb_e965f13fcae9175ca9663cfe",
+      "chunk_index": 6,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "74d8092b6c3f7b735e04340f77fa151ac95095db92c6f3f84a469f77bcf6b20d"
+    },
+    {
+      "chunk_id": "kb_e9afe8ad60f264535d197bbf",
+      "chunk_index": 5,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "0458d9eb6597f15bb0f06fca650cedf49f560ddab7908026fc8ed0cce60a135d"
+    },
+    {
+      "chunk_id": "kb_e9d242bb8ba0133202957868",
+      "chunk_index": 34,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "a08f8d71d3da80598e1d2d2e250f7168d18c2ed5112a970ac9baaabf3e063479"
+    },
+    {
+      "chunk_id": "kb_eab02ad40c69f9d1102c28e0",
+      "chunk_index": 6,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/quote-request-initial-rules.md",
+      "text_sha256": "dcc1703d9392a5b240002dbfda01a0ab5908d4c6928ba3f566e0842b064998bb"
+    },
+    {
+      "chunk_id": "kb_ed0c9e55c3853026e509f24e",
+      "chunk_index": 31,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "b2efa60a115e68e4242254c8b22e70a539f43f69868be05635f041f937e2cb76"
+    },
+    {
+      "chunk_id": "kb_ed134b0501e73644e14c7f48",
+      "chunk_index": 31,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "95f15cb5a8f553ae3f3f06383a3581175738100313da5c9c2651fc6cb30ea6de"
+    },
+    {
+      "chunk_id": "kb_ed5f6d1f6641980d5d13c2f5",
+      "chunk_index": 25,
+      "source_id": "road-safety-2021",
+      "source_path": "claims-and-liability/road-safety-2021.articles.jsonl",
+      "text_sha256": "88a78a2e4d70a5558349c5ea36c73ba65ffcd53ddddf2bc114f29b21b63f7a45"
+    },
+    {
+      "chunk_id": "kb_ed7400adeeca2d192d7936ff",
+      "chunk_index": 66,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "770e06f2e6c20a28563aaeba38abc57309b137567c233f6c4011f723bedff816"
+    },
+    {
+      "chunk_id": "kb_ee484407bfd3d02badb0e59b",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/product-plan-templates.initial.json",
+      "text_sha256": "33a3269aab700fcba534cf1948f7093baa7c20a56f5994c40fc432554c19b378"
+    },
+    {
+      "chunk_id": "kb_ef2988e4b990ff74f62bc372",
+      "chunk_index": 0,
+      "source_id": "internal-existing",
+      "source_path": "carrier-fields/common/quote-response-fields.md",
+      "text_sha256": "c8b83d0c8a3dbfa17d41594eaf3b0e374da373fe1cbf408febf41a767aa8a562"
+    },
+    {
+      "chunk_id": "kb_f14da20e8498e478d9422d3a",
+      "chunk_index": 47,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "5a18314f6a4d48c14ae1caf3cb5e648bd654e0a376e7c3336db608bc931d0981"
+    },
+    {
+      "chunk_id": "kb_f16bccf5a05accbc310ba9fe",
+      "chunk_index": 17,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "26e5cc93fa31510550f8574aef1fe9f86b89c5badbd23b2a8e709853331f11bc"
+    },
+    {
+      "chunk_id": "kb_f1df8479cd0462da73529ae7",
+      "chunk_index": 5,
+      "source_id": "internal-existing",
+      "source_path": "quote-rules/common/ext-sale-company-products.initial.json",
+      "text_sha256": "e9b7fee73e1e06a2fd55388594e60dda34895efdca37365029fb41f4cf2dac48"
+    },
+    {
+      "chunk_id": "kb_f2d1831c88dedfd9e9bd6103",
+      "chunk_index": 48,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "8bfc8dd70051a02f78168a62bdd178ab6fefcbb740385a2ec16756562a37c5b5"
+    },
+    {
+      "chunk_id": "kb_f2f4bc0d9ed4b36ada902696",
+      "chunk_index": 17,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "feeb66c0e6210a3943341bbe23022834713381340c6786cfa0b2fc581bdc855c"
+    },
+    {
+      "chunk_id": "kb_f325b331bef5a7ca0a961a73",
+      "chunk_index": 0,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "4514ecb8d6aa7a3e76d3c4c0d93a6b338f31835003f63c48aaec35ed29eeff60"
+    },
+    {
+      "chunk_id": "kb_f34eb175dd8c70017bcd12dc",
+      "chunk_index": 53,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "07cfb837410a8a7cf086514cb3bb77406ac62ab0a58f4391efb5298f3673646b"
+    },
+    {
+      "chunk_id": "kb_f3a0d65684daf943c502551b",
+      "chunk_index": 12,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "cc0cf4b97706676c9aaa1636637fdee4d6b19d77bb7a9375ba2dc365cfbc36d6"
+    },
+    {
+      "chunk_id": "kb_f42e3df94d3d774e08129b83",
+      "chunk_index": 45,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "40be6186fa42e37b7d83784e4946386f991ce6006a5bcbe5af1afd9db573d234"
+    },
+    {
+      "chunk_id": "kb_f4629b5a55a6c5cf2bdf6605",
+      "chunk_index": 15,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "498a89f08ac04aab8d812512cfa28d081f085dcb06c0db21dfd3c46a8c0d13ac"
+    },
+    {
+      "chunk_id": "kb_f509e88c69bf693b97c76a77",
+      "chunk_index": 34,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "be67c8dd61615e0e9c8a1e9acd778f0bf598c844fcdd21e246ccd678aad017f5"
+    },
+    {
+      "chunk_id": "kb_f52f62f0c1f5e6ffcb17feca",
+      "chunk_index": 29,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "8ac87942370256540396fa13f427a8d8f05c5283bcfe5f94212d27211eeb47dc"
+    },
+    {
+      "chunk_id": "kb_f5704d103109200f660a3055",
+      "chunk_index": 9,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "8a03f250d0993dff823451ad3eeddd6be0be43a886823b26782329248f6741b2"
+    },
+    {
+      "chunk_id": "kb_f5b0d622c8133fffb7a305b3",
+      "chunk_index": 40,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "7d234de6f824306b3e2a4975dcf9ef296c37848b27fc776364d2f8b3d7b1e97d"
+    },
+    {
+      "chunk_id": "kb_f5f72cdd17e928bb4213abf2",
+      "chunk_index": 55,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "a698280c99d1020743aa3dd02d1848af484b69538bdea706a76339e1219af319"
+    },
+    {
+      "chunk_id": "kb_f655a7a7994d4d292c05d775",
+      "chunk_index": 65,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "13d797021787e5a41305290ce1467ca30733e03475648caa41c29e79b00cdce3"
+    },
+    {
+      "chunk_id": "kb_f6d3dfa2f292bf9aee2c1814",
+      "chunk_index": 15,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "100cb71e47fe32549710774f1297cb418c9aa5e42c49935bbe2c6f812f0f3223"
+    },
+    {
+      "chunk_id": "kb_f6eae0556b752d60855b047f",
+      "chunk_index": 18,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "a9660a7d71f4fe4de8f63e3d1507b3c460e252ecd77c1ff33774548453728881"
+    },
+    {
+      "chunk_id": "kb_f739e65810f30c1a77496935",
+      "chunk_index": 8,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "b66a1dfec59ddc668e425609b65cdacc8407fbac7321ee6d4c906493c5311515"
+    },
+    {
+      "chunk_id": "kb_f9815702a1fc33b1d0518d86",
+      "chunk_index": 14,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "e6d326f37f90458c2e93e6576956c58064dcdd78212eae571356f3566d154746"
+    },
+    {
+      "chunk_id": "kb_fa081c6a8dd686a7d73b6684",
+      "chunk_index": 46,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "92b41bea4933ab026f208f8c02e148b912697543a88e84363a4a50fcca636efe"
+    },
+    {
+      "chunk_id": "kb_fa4feafc028b1fd4d2b315ec",
+      "chunk_index": 6,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "fa3e29b55c4196d81468f3f77015f66c0d065adfed6580f05c4c205e77df4405"
+    },
+    {
+      "chunk_id": "kb_fa64beee7f60670f0beda5dc",
+      "chunk_index": 24,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "236eaa5c928ee66c58b76088867d98228df7031518ff6118d7de5881ca624605"
+    },
+    {
+      "chunk_id": "kb_fa697f4157e8117d6a155a66",
+      "chunk_index": 24,
+      "source_id": "compulsory-auto-2019",
+      "source_path": "regulations/compulsory-auto-2019.articles.jsonl",
+      "text_sha256": "6177d7d162b158bc79159f3ddada4f3ea6a90c5c88126031b16864740abfb275"
+    },
+    {
+      "chunk_id": "kb_fc0256a3846275d31ad9a26c",
+      "chunk_index": 71,
+      "source_id": "insurance-law-2015",
+      "source_path": "regulations/insurance-law-2015.articles.jsonl",
+      "text_sha256": "c1f36589f6e8d006ffbbcaf54c46fab56e5f46a6b5d1cc8355623474aff325f5"
+    },
+    {
+      "chunk_id": "kb_fc117e21e097392982ee5b0c",
+      "chunk_index": 46,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "d59e1f08b6eebba3a31042e6d5bac3bdd82eaaa56b0300b070a0132f52332b82"
+    },
+    {
+      "chunk_id": "kb_fd4bf68b315e15bbdfb57f73",
+      "chunk_index": 42,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "e1c4e9ab48afd7d1ab592cb6fca8a512b3fe4c494ff8c65469df2aa01a3c8c02"
+    },
+    {
+      "chunk_id": "kb_fd668f421a5fc00c5bd278a8",
+      "chunk_index": 29,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "9ad6404f6187669d248918b24e94c479b987ac27b0eafe15a5a653115b974906"
+    },
+    {
+      "chunk_id": "kb_fd6c58d257412dfb4289c6fe",
+      "chunk_index": 11,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "c81678cd453f1812914836d5377efeb46b4a7b3ed60c99351513794c4f6b3530"
+    },
+    {
+      "chunk_id": "kb_fddedc63b80e50a49e8314f2",
+      "chunk_index": 0,
+      "source_id": "insurance-sales-2023",
+      "source_path": "regulations/insurance-sales-2023.articles.jsonl",
+      "text_sha256": "2eae2288058d22fcff7b578d9670bbabd42719c814fec966c358d6584f3946dc"
+    },
+    {
+      "chunk_id": "kb_fdfb526796bcc58ea1067760",
+      "chunk_index": 0,
+      "source_id": "consumer-protection-2022",
+      "source_path": "consumer-protection/financial-consumer-2022.articles.jsonl",
+      "text_sha256": "0f68d4a9f3f1a8ac16066d2722c6428cae6d20287caf2ef5dc2bc2fa0ebf6514"
+    },
+    {
+      "chunk_id": "kb_fe9ce5d257aae3cbc570cf40",
+      "chunk_index": 54,
+      "source_id": "pipl-2021",
+      "source_path": "consumer-protection/personal-information-2021.articles.jsonl",
+      "text_sha256": "ea7f13c338066e712ca448ce55a4d670beeca26326bdb0455709c2bda78d41c0"
+    },
+    {
+      "chunk_id": "kb_ff09fe49822672294c5d3b7f",
+      "chunk_index": 32,
+      "source_id": "insurance-data-security-2024",
+      "source_path": "consumer-protection/insurance-data-security-2024.articles.jsonl",
+      "text_sha256": "bd8513988ab46850dc9544b8f61173360005ccb50d220431efb83e85ab229f05"
+    },
+    {
+      "chunk_id": "kb_ff67f14f9020feaf73245fa5",
+      "chunk_index": 29,
+      "source_id": "internal-existing",
+      "source_path": "faq/car-insurance-faq.initial.jsonl",
+      "text_sha256": "a3bf85caf97cf31e374376e0ea5539c697c6102e323acd881446a85b46252ed8"
+    },
+    {
+      "chunk_id": "kb_ffaea744e9d0bc1d244d4c20",
+      "chunk_index": 3,
+      "source_id": "internal-existing",
+      "source_path": "product-requirements/common/car-insurance-product-requirements.md",
+      "text_sha256": "94f38178cd0f2605626ccc76633e789daafa8dbaa48ed473b8d7e65a29248dc8"
+    }
+  ],
+  "collection_name": "insurance_knowledge_chunks_agent_v2_7b901e4dbfec",
+  "corpus_version": "agent_v2",
+  "knowledge_type_distribution": {
+    "carrier_field": 9,
+    "claims_liability": 40,
+    "consumer_protection": 155,
+    "faq": 58,
+    "product_requirement": 17,
+    "quote_rule": 36,
+    "regulation": 173
+  },
+  "schema_version": 3,
+  "source_manifest_sha256": "none"
+}

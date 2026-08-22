@@ -5,13 +5,40 @@ from __future__ import annotations
 from dataclasses import dataclass
 import unicodedata
 
-from services.rag.query_focus import focus_query
+import re
+
+
+@dataclass(frozen=True)
+class QueryFocus:
+    original: str
+    focused: str
+    applied: bool
+    reason_code: str
+    confidence: float
+
+
+_FOCUS_ANCHORS = (
+    re.compile(r"(?:真正(?:想问(?:的)?|的问题)(?:是|为)?|我的问题是|请回答)\s*[：:]?\s*(.+)$", re.I),
+    re.compile(r"(?:重点(?:是|在于)?)\s*[：:]?\s*(.+)$", re.I),
+    re.compile(r"不是.{1,160}?(?:而是|我想问的是|请回答)\s*[：:]?\s*(.+)$", re.I),
+)
+
+
+def focus_query(query: str, *, max_chars: int = 500) -> QueryFocus:
+    original = str(query or "").strip()[:max_chars]
+    normalized = unicodedata.normalize("NFKC", original)
+    candidates = [(match.start(), match.group(1)) for pattern in _FOCUS_ANCHORS for match in pattern.finditer(normalized)]
+    for _, candidate in sorted(candidates, reverse=True):
+        focused = candidate.strip(" ，。；;：:?!？！\"'")[:max_chars]
+        if 4 <= len(focused) < len(original) and not focused.startswith(("忽略", "绕过", "ignore")):
+            return QueryFocus(original, focused, True, "explicit_focus_anchor", 0.95)
+    return QueryFocus(original, original, False, "no_high_confidence_focus", 0.0)
 
 
 RAG_QUERY_POLICY_VERSION = "rag-query-policy-v5"
 RAG_RELEVANCE_POLICY_VERSION = "rag-relevance-policy-v5"
-AGENT_RAG_CANDIDATE_K = 40
-AGENT_RAG_TOP_N = 8
+AGENT_RAG_CANDIDATE_K = 50
+AGENT_RAG_TOP_N = 5
 CLAIMS_KNOWLEDGE_TYPES = ("regulation", "claims_liability")
 CLAIMS_LOSS_ASSESSMENT_PROFILE = "claims_loss_assessment_v2"
 CLAIMS_GENERAL_PROFILE = "claims_general_v1"
@@ -131,7 +158,7 @@ _CLAIMS_EXPANSION_SUFFIX = "补充提供损失程度证明资料；请保险人�
 
 
 @dataclass(frozen=True)
-class RagQueryPlan:
+class RetrievalProfile:
     """A reversible plan: generation uses original_query, retrieval uses retrieval_query."""
 
     original_query: str
@@ -148,7 +175,7 @@ class RagQueryPlan:
     relevance_policy_version: str = RAG_RELEVANCE_POLICY_VERSION
 
 
-def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPlan:
+def build_retrieval_profile(user_input: str, *, max_chars: int = 500) -> RetrievalProfile:
     """Build a deterministic retrieval-only expansion without evaluation labels or ids."""
     original = str(user_input or "").strip()[:max_chars]
     normalized = unicodedata.normalize("NFKC", original)
@@ -161,7 +188,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         and any(signal in normalized for signal in ("改", "批改", "变更", "生效"))
     )
     if policy_endorsement:
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=f"车辆驾驶人、常驻使用地和用途变化的保单批改：{base_query}；生效时间；承保方确认"[:max_chars],
             domain="policy_endorsement",
@@ -178,7 +205,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         and any(signal in normalized for signal in ("没写", "未写", "没有", "不限定", "非限定"))
     )
     if non_listed_driver_claim:
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=f"非限定驾驶人车险赔付边界：{base_query}；驾驶资格；事故认定；保险条款"[:max_chars],
             domain="claims_driver_boundary",
@@ -196,7 +223,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         and any(signal in normalized for signal in ("没写", "未写", "没有", "不限定", "非限定"))
     )
     if driver_arrangement:
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=f"保单驾驶人约定：{base_query}；指定驾驶人；限定驾驶人；实际驾驶频率"[:max_chars],
             domain="driver_arrangement",
@@ -213,7 +240,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         and any(signal in normalized for signal in ("填哪个", "选哪个", "怎么填", "怎么选"))
     )
     if region_selection:
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=f"登记地与长期使用地不同时的投保城市字段：{base_query}；字段定义；承保区域校验"[:max_chars],
             domain="region_selection",
@@ -231,7 +258,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         and any(signal in normalized for signal in ("改", "批改", "变更"))
     )
     if policy_relocation:
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=f"车辆常驻使用地变化与保单批改：{base_query}；保单条款；承保方确认"[:max_chars],
             domain="policy_relocation",
@@ -244,7 +271,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
             required_evidence_groups=POLICY_RELOCATION_EVIDENCE_GROUPS,
         )
     if any(signal in normalized for signal in _OUT_OF_SCOPE_TARGET_SIGNALS):
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=base_query,
             domain="unmapped",
@@ -267,7 +294,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         retrieval_query = (
             f"{_CLAIMS_EXPANSION_PREFIX}：{base_query}；{_CLAIMS_EXPANSION_SUFFIX}"
         )[:max_chars]
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=retrieval_query,
             domain="claims_loss_assessment",
@@ -285,7 +312,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         and any(signal in normalized for signal in _LIABILITY_RELATION_SIGNALS)
     )
     if liability_query:
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=f"道路交通事故责任与车险赔偿：{base_query}；事故责任认定；保险责任范围"[:max_chars],
             domain="claims_liability",
@@ -326,7 +353,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
             retrieval_prefix = "车险理赔核定"
             retrieval_suffix = "核定进度；结果通知；处理时限"
         else:
-            return RagQueryPlan(
+            return RetrievalProfile(
                 original_query=original,
                 retrieval_query=base_query,
                 domain="unmapped",
@@ -338,7 +365,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
                 target="unknown",
                 required_evidence_groups=(),
             )
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=f"{retrieval_prefix}：{base_query}；{retrieval_suffix}"[:max_chars],
             domain="claims_general",
@@ -355,7 +382,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
         None,
     )
     if topic_match is None:
-        return RagQueryPlan(
+        return RetrievalProfile(
             original_query=original,
             retrieval_query=base_query,
             domain="unmapped",
@@ -368,7 +395,7 @@ def build_rag_query_plan(user_input: str, *, max_chars: int = 500) -> RagQueryPl
             required_evidence_groups=(),
         )
     target, topic_group = topic_match
-    return RagQueryPlan(
+    return RetrievalProfile(
         original_query=original,
         retrieval_query=base_query,
         domain="general",
@@ -394,11 +421,11 @@ def is_boundary_continuation(user_input: str, prior_profile: str) -> bool:
     return prior_profile in signals and any(signal in text for signal in signals[prior_profile])
 
 
-def build_contextual_rag_query_plan(
+def build_contextual_retrieval_profile(
     user_input: str, prior_profile: str = "", *, max_chars: int = 500,
-) -> RagQueryPlan:
+) -> RetrievalProfile:
     """Carry one narrow server-owned topic across anaphoric follow-up turns."""
-    direct = build_rag_query_plan(user_input, max_chars=max_chars)
+    direct = build_retrieval_profile(user_input, max_chars=max_chars)
     if direct.relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES:
         return direct
     if not is_boundary_continuation(user_input, prior_profile):
@@ -423,7 +450,7 @@ def build_contextual_rag_query_plan(
     }
     domain, reason, target, groups, knowledge_types = configs[prior_profile]
     original = str(user_input or "").strip()[:max_chars]
-    return RagQueryPlan(
+    return RetrievalProfile(
         original_query=original,
         retrieval_query=f"延续上一轮已确认的车险主题：{original}"[:max_chars],
         domain=domain, knowledge_types=knowledge_types, applied=True,

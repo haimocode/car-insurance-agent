@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 from services.agent.agent_core.intents import classify_intent
 from services.agent.agent_core.react_agent import AutoInsuranceReActAgent
 from services.agent.agent_core.state import SessionState, UserProfile
-from tests.helpers.quote_test_utils import CountingTools, DisabledLLM, FakeRetriever, MemoryStateStore, MemoryUserStore
+from tests.helpers.quote_test_utils import CountingTools, DisabledLLM, FakeRetriever, MemoryStateStore, MemoryUserStore, TestClaimEntailment
 
 
 class FakeLLM:
@@ -327,26 +327,26 @@ class IntentClassifierTests(unittest.TestCase):
 
 
 class AgentIntentGateTests(unittest.TestCase):
-    def _agent(self, state: SessionState, tools: Mock | None = None, retriever: Mock | None = None) -> AutoInsuranceReActAgent:
+    def _agent(self, state: SessionState, tools: Mock | None = None, retriever: Any | None = None) -> AutoInsuranceReActAgent:
         state_store = Mock()
         state_store.backend = "memory"
         state_store.load.return_value = state
         user_store = Mock()
         user_store.backend = "memory"
         user_store.load.return_value = UserProfile(user_id="000001")
-        retriever = retriever or Mock()
-        retriever.retrieve.return_value = [{
+        retriever = retriever or FakeRetriever([{
             "id": "plan-template-basic",
             "text": "insurance coverage plan guidance for selecting vehicle coverage and plan options",
             "source_path": "knowledge-base/product-requirements/common/car-insurance-product-requirements.md",
             "rerank_score": 0.91,
-            "metadata": {"category": "plan_advice"},
-        }]
+            "metadata": {"category": "plan_advice", "status": "effective"},
+        }])
         return AutoInsuranceReActAgent(
             store=state_store,
             user_store=user_store,
             retriever=retriever,
             advice_llm=FakeLLM(None),
+            claim_entailment=TestClaimEntailment(),
             tools=tools or Mock(),
         )
 
@@ -411,12 +411,13 @@ class AgentIntentGateTests(unittest.TestCase):
             "id": "policy-region-01", "chunk_id": "policy-region-01", "chunk_index": 7, "rank": 1,
             "text": "异地购买的车险保单是否适用，应核对承保地区、车辆实际使用地及现行条款；跨地区理赔按保险公司流程确认。",
             "source_path": "knowledge-base/faq/policy-region.md", "score": 0.82, "rerank_score": 0.93,
-            "metadata": {"category": "policy_rules"},
+            "metadata": {"category": "policy_rules", "status": "effective"},
         }])
         agent = AutoInsuranceReActAgent(
             store=store, user_store=MemoryUserStore(), tools=tools, retriever=retriever,
             intent_llm=FakeLLM(IntentClassifierTests._model_payload("query_policy")),
             advice_llm=DisabledLLM(),
+            claim_entailment=TestClaimEntailment(),
         )
 
         with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "llm"}):
@@ -446,6 +447,7 @@ class AgentIntentGateTests(unittest.TestCase):
             store=store, user_store=MemoryUserStore(), tools=tools, retriever=retriever,
             intent_llm=FakeLLM(IntentClassifierTests._model_payload("knowledge_qa")),
             advice_llm=DisabledLLM(),
+            claim_entailment=TestClaimEntailment(),
         )
 
         with patch.dict(os.environ, {"INTENT_CLASSIFIER_MODE": "llm"}):

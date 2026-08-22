@@ -15,6 +15,7 @@ from tests.helpers.quote_test_utils import (
     FakeRetriever,
     MemoryStateStore,
     MemoryUserStore,
+    TestClaimEntailment,
 )
 
 
@@ -96,6 +97,7 @@ class AgentGraphTests(unittest.TestCase):
             tools=tools or CountingTools(),
             retriever=retriever or FakeRetriever(),
             advice_llm=llm or DisabledLLM(),
+            claim_entailment=TestClaimEntailment(),
         )
 
     def test_graph_topology_and_public_facade(self) -> None:

@@ -24,7 +24,9 @@ class ConversationNode(StrEnum):
     POLICY_QUERY = "policy_query"
 
 
-STATE_SCHEMA_VERSION = 3
+STATE_SCHEMA_VERSION = "agent_schema_v2"
+STATE_NAMESPACE = "agent_schema_v2"
+STATE_TTL_SECONDS = int(os.getenv("AGENT_STATE_TTL_SECONDS", "86400"))
 SESSION_ONLY_SLOT_KEYS = {
     "_knowledge_boundary_profile",
     "active_process",
@@ -57,7 +59,7 @@ SESSION_ONLY_SLOT_KEYS = {
     "pending_order_link_digest",
     "order_link_retry_count",
     "carrier_response",
-    "retrieved_rules",
+    "verified_evidence",
     "retrieval",
     "last_failure_reason",
     "manual_fallback_reason",
@@ -78,6 +80,7 @@ SESSION_ONLY_SLOT_KEYS = {
     "coverage_plan",
     "recommended_plan_code",
 }
+PROFILE_ALLOWLIST = frozenset({"energy_type", "vehicle_usage", "vehicle_type", "city", "areaCode", "carrier_preference"})
 
 
 @dataclass
@@ -92,7 +95,7 @@ class SessionState:
     active_process: str = ""
     quote_stage: str = ""
     pending_confirmation: dict[str, str] = field(default_factory=dict)
-    state_schema_version: int = STATE_SCHEMA_VERSION
+    state_schema_version: str = STATE_SCHEMA_VERSION
     state_revision: int = 0
     trace: list[dict[str, str]] = field(default_factory=list)
     execution_trace: list[dict[str, object]] = field(default_factory=list)
@@ -111,6 +114,7 @@ def profile_safe_slots(values: dict[str, str]) -> dict[str, str]:
         key: value
         for key, value in values.items()
         if value
+        and key in PROFILE_ALLOWLIST
         and key not in SESSION_ONLY_SLOT_KEYS
         and not key.startswith("quote_")
         and not key.startswith("_")
@@ -137,7 +141,7 @@ class UserProfile:
 class StateStore:
     def __init__(self) -> None:
         self.redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-        self.file_path = Path(os.getenv("STATE_STORE_PATH", ".agent-state/sessions.json"))
+        self.file_path = Path(os.getenv("STATE_STORE_PATH", ".agent-state/v2/sessions.json"))
         self._memory: dict[str, SessionState] = {}
         self._client = None
         if redis is not None:
@@ -156,26 +160,27 @@ class StateStore:
         if self._client is None:
             self._load_file()
             state = self._memory.get(storage_id)
-            if state is None and user_id:
-                legacy = self._memory.get(session_id)
-                if legacy and legacy.user_id in {"", user_id}:
-                    state = legacy
             return state or SessionState(session_id=session_id, user_id=user_id)
 
         raw = self._client.get(self._key(session_id, user_id))
-        if not raw and user_id:
-            legacy_raw = self._client.get(self._key(session_id))
-            if legacy_raw:
-                legacy_data = json.loads(legacy_raw)
-                if legacy_data.get("user_id", "") in {"", user_id}:
-                    raw = legacy_raw
         if not raw:
             return SessionState(session_id=session_id, user_id=user_id)
-        data = json.loads(raw)
+        try:
+            data = json.loads(raw)
+        except (TypeError, ValueError) as exc:
+            raise StateSchemaMismatch("state_schema_mismatch") from exc
+        if data.get("state_schema_version") != STATE_SCHEMA_VERSION:
+            raise StateSchemaMismatch("state_schema_mismatch")
         return _session_from_payload(data, session_id=session_id)
 
-    def save(self, state: SessionState) -> None:
+    def save(self, state: SessionState, *, expected_revision: int | None = None) -> None:
         state.state_schema_version = STATE_SCHEMA_VERSION
+        current = self.load(state.session_id, state.user_id)
+        expected = state.state_revision if expected_revision is None else expected_revision
+        if current.state_revision != expected:
+            raise StateConflict("state_revision_conflict")
+        if state.state_revision != expected:
+            raise StateConflict("state_revision_conflict")
         state.bump_revision()
         payload = json.dumps(asdict(state), ensure_ascii=False)
         storage_id = self._storage_id(state.session_id, state.user_id)
@@ -183,7 +188,24 @@ class StateStore:
             self._memory[storage_id] = state
             self._save_file()
             return
-        self._client.set(self._key(state.session_id, state.user_id), payload)
+        key = self._key(state.session_id, state.user_id)
+        with self._client.pipeline() as pipe:
+            pipe.watch(key)
+            current_raw = pipe.get(key)
+            try:
+                current_data = json.loads(current_raw) if current_raw else {}
+            except (TypeError, ValueError) as exc:
+                pipe.unwatch()
+                raise StateSchemaMismatch("state_schema_mismatch") from exc
+            if current_data and current_data.get("state_schema_version") != STATE_SCHEMA_VERSION:
+                pipe.unwatch()
+                raise StateSchemaMismatch("state_schema_mismatch")
+            if current_data and current_data.get("state_revision", 0) != expected:
+                pipe.unwatch()
+                raise StateConflict("state_revision_conflict")
+            pipe.multi()
+            pipe.setex(key, STATE_TTL_SECONDS, payload)
+            pipe.execute()
 
     @property
     def backend(self) -> str:
@@ -192,8 +214,8 @@ class StateStore:
     @staticmethod
     def _key(session_id: str, user_id: str = "") -> str:
         if user_id:
-            return f"auto-insurance-agent:user:{user_id}:session:{session_id}"
-        return f"auto-insurance-agent:session:{session_id}"
+            return f"auto-insurance-agent:{STATE_NAMESPACE}:user:{user_id}:session:{session_id}"
+        return f"auto-insurance-agent:{STATE_NAMESPACE}:session:{session_id}"
 
     @staticmethod
     def _storage_id(session_id: str, user_id: str = "") -> str:
@@ -202,7 +224,12 @@ class StateStore:
     def _load_file(self) -> None:
         if not self.file_path.exists():
             return
-        data = json.loads(self.file_path.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(self.file_path.read_text(encoding="utf-8"))
+        except (TypeError, ValueError) as exc:
+            raise StateSchemaMismatch("state_schema_mismatch") from exc
+        if not isinstance(data, dict):
+            raise StateSchemaMismatch("state_schema_mismatch")
         self._memory = {
             session_id: _session_from_payload(payload, session_id=session_id)
             for session_id, payload in data.items()
@@ -219,11 +246,14 @@ class StateStore:
 
 def _session_from_payload(payload: dict, *, session_id: str) -> SessionState:
     if not isinstance(payload, dict):
-        return SessionState(session_id=session_id)
+        raise StateSchemaMismatch("state_schema_mismatch")
     known = set(SessionState.__dataclass_fields__)
+    if set(payload) - known:
+        raise StateSchemaMismatch("state_schema_mismatch")
     data = {key: value for key, value in payload.items() if key in known}
     data.setdefault("session_id", session_id)
-    data.setdefault("state_schema_version", 1)
+    if data.get("state_schema_version") != STATE_SCHEMA_VERSION:
+        raise StateSchemaMismatch("state_schema_mismatch")
     data.setdefault("state_revision", 0)
     # Legacy business trace is independent of the execution trace. Malformed
     # execution payloads must never poison session loading.
@@ -231,12 +261,18 @@ def _session_from_payload(payload: dict, *, session_id: str) -> SessionState:
     data["execution_trace"] = sanitize_execution_trace(data.get("execution_trace"))
     try:
         state = SessionState(**data)
-    except (TypeError, ValueError):
-        return SessionState(session_id=session_id)
-    # Loaded payloads (including future/malformed versions) are projected onto
-    # this runtime's validated schema before they can be saved again.
+    except (TypeError, ValueError) as exc:
+        raise StateSchemaMismatch("state_schema_mismatch") from exc
     state.state_schema_version = STATE_SCHEMA_VERSION
     return state
+
+
+class StateSchemaMismatch(RuntimeError):
+    """An old or future state is never projected into the v2 state."""
+
+
+class StateConflict(RuntimeError):
+    """The session changed after it was read; callers must retry explicitly."""
 
 
 def persist_execution_trace(state: SessionState, current_events: list[dict[str, object]]) -> None:
@@ -247,7 +283,7 @@ def persist_execution_trace(state: SessionState, current_events: list[dict[str, 
 class UserStore:
     def __init__(self) -> None:
         self.redis_url = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-        self.file_path = Path(os.getenv("USER_STORE_PATH", ".agent-state/users.json"))
+        self.file_path = Path(os.getenv("USER_STORE_PATH", ".agent-state/v2/users.json"))
         self._memory: dict[str, UserProfile] = {}
         self._random = random.SystemRandom()
         self._client = None
@@ -295,7 +331,7 @@ class UserStore:
             self._memory[profile.user_id] = profile
             self._save_file()
             return
-        self._client.set(self._key(profile.user_id), payload)
+        self._client.setex(self._key(profile.user_id), STATE_TTL_SECONDS, payload)
 
     @property
     def backend(self) -> str:
@@ -303,7 +339,7 @@ class UserStore:
 
     @staticmethod
     def _key(user_id: str) -> str:
-        return f"auto-insurance-agent:user:{user_id}"
+        return f"auto-insurance-agent:{STATE_NAMESPACE}:profile:{user_id}"
 
     def _load_file(self) -> None:
         if not self.file_path.exists():

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -49,6 +51,7 @@ def _print_trace_json(result) -> None:
         "status": result.status,
         "trace_id": result.trace_id,
         "error_type": result.error_type,
+        "consultation_result": asdict(result.consultation_result) if result.consultation_result is not None else None,
         "steps": [
             {
                 "action": step.action,
@@ -96,11 +99,16 @@ def main() -> None:
     parser.add_argument("message", nargs="?", default="quote for plate HU-A12345")
     parser.add_argument("--session-id")
     parser.add_argument("--user-id", help="Six-digit user identity id, for example 123456.")
+    parser.add_argument("--tenant-id", default=None, help="Trusted tenant identity; required unless AGENT_TENANT_ID is set.")
+    parser.add_argument("--runtime-mode", choices=("production", "local", "test"), default=None,
+                        help="local/test enables the explicit CLI adapter; production requires a gateway envelope.")
     parser.add_argument("--new-user", action="store_true", help="Create a new six-digit user id before chatting.")
     parser.add_argument("--interactive", action="store_true", help="Run a multi-turn loop with one Agent instance.")
     parser.add_argument("--case-file", type=Path, help="Replay a JSON or JSONL case file with one Agent instance.")
     parser.add_argument("--trace-json", action="store_true", help="Print the structured execution trace as JSON.")
     args = parser.parse_args()
+    if args.runtime_mode:
+        os.environ["AGENT_RUNTIME_MODE"] = args.runtime_mode
 
     user_store = UserStore()
     if args.new_user or _message_requests_new_user(args.message):
@@ -121,9 +129,9 @@ def main() -> None:
         for turn_index, message in enumerate(_load_case_turns(args.case_file), start=1):
             print(f"Turn {turn_index}: {message}")
             if args.trace_json:
-                _print_trace_json(agent.run_detailed(session_id, message, user_id=user_id))
+                _print_trace_json(agent.run_detailed(session_id, message, user_id=user_id, tenant_id=args.tenant_id))
             else:
-                _print_steps(agent.run(session_id, message, user_id=user_id))
+                _print_steps(agent.run(session_id, message, user_id=user_id, tenant_id=args.tenant_id))
         return
 
     if args.interactive:
@@ -139,15 +147,15 @@ def main() -> None:
             if not message.strip():
                 continue
             if args.trace_json:
-                _print_trace_json(agent.run_detailed(session_id, message, user_id=user_id))
+                _print_trace_json(agent.run_detailed(session_id, message, user_id=user_id, tenant_id=args.tenant_id))
             else:
-                _print_steps(agent.run(session_id, message, user_id=user_id))
+                _print_steps(agent.run(session_id, message, user_id=user_id, tenant_id=args.tenant_id))
         return
 
     if args.trace_json:
-        _print_trace_json(agent.run_detailed(session_id, args.message, user_id=user_id))
+        _print_trace_json(agent.run_detailed(session_id, args.message, user_id=user_id, tenant_id=args.tenant_id))
     else:
-        _print_steps(agent.run(session_id, args.message, user_id=user_id))
+        _print_steps(agent.run(session_id, args.message, user_id=user_id, tenant_id=args.tenant_id))
 
 
 if __name__ == "__main__":

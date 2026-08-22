@@ -8,8 +8,16 @@ from .intents import IntentResult
 from .security import AnswerabilityDecision
 from .quote_flow import QuoteDecision
 from .state import SessionState, UserProfile
-from .verification import EvidenceRef, VerificationResult
-from services.rag.query_plan import RagQueryPlan
+from .contracts import (
+    ConsultationResult,
+    DecisionContext,
+    InvocationEnvelope,
+    RetrievalRequest,
+    RiskRoute,
+    SufficiencyResult,
+    VerifiedEvidenceBundle,
+    GateOutcome,
+)
 
 
 @dataclass(frozen=True)
@@ -23,7 +31,7 @@ class ReActStep:
 
 
 @dataclass(frozen=True)
-class AdviceDraft:
+class ConsultationDraft:
     answer: str
     citation_ids: list[str]
     mode: str
@@ -52,16 +60,26 @@ class AgentGraphState(TypedDict, total=False):
     quote_decision: QuoteDecision | None
     quote_transition_count: int
     quote_effect_count: int
-    retrieved_rules: list[dict[str, Any]]
-    rag_query_plan: RagQueryPlan
+    retrieval_profile: Any
     rule_decision: Any
-    retrieval_error: str
-    retrieval_verification: VerificationResult
-    evidence_verification: VerificationResult
-    citation_verification: VerificationResult
-    evidence_refs: list[EvidenceRef]
-    accepted_rules: list[dict[str, Any]]
-    advice_draft: AdviceDraft
+    retrieval_reason_code: str
+    retrieval_verification: GateOutcome
+    evidence_verification: GateOutcome
+    citation_verification: GateOutcome
+    citation_refs: list[Any]
+    consultation_draft: ConsultationDraft
     general_complete: bool
     steps: Annotated[list[ReActStep], add]
     persisted: bool
+    # Schema v2 consultation fields.  These are the authoritative boundary
+    # values used by new nodes; quote state remains owned by quote_flow.
+    schema_version: str
+    invocation: InvocationEnvelope
+    decision_context: DecisionContext
+    retrieval_request: RetrievalRequest
+    verified_evidence_bundle: VerifiedEvidenceBundle
+    sufficiency: SufficiencyResult
+    consultation_result: ConsultationResult
+    risk_route: RiskRoute
+    retrieval_attempt: int
+    retrieval_fingerprint: str

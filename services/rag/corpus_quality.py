@@ -64,6 +64,34 @@ def load_source_manifest(path: Path, root: Path) -> tuple[dict[str, dict[str, An
     return indexed, errors
 
 
+def validate_chunk_sources(chunks: Iterable[Any], sources: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Bind every publishable chunk to the verified file declared by its source id."""
+    errors: list[dict[str, Any]] = []
+    for chunk in chunks:
+        source_id = str(chunk.metadata.get("source_id") or "").strip()
+        status = str(chunk.metadata.get("status") or "").strip().lower()
+        if status in ACTIVE_STATUSES and not source_id:
+            errors.append({"chunk_id": chunk.id, "error": "effective_source_id_missing"})
+            continue
+        if not source_id:
+            continue
+        source = sources.get(source_id)
+        if source is None:
+            errors.append({"chunk_id": chunk.id, "source_id": source_id, "error": "source_id_not_in_manifest"})
+            continue
+        declared_path = Path(str(source["local_path"])).as_posix()
+        actual_path = Path(str(chunk.source_path)).as_posix()
+        if actual_path != declared_path:
+            errors.append({
+                "chunk_id": chunk.id,
+                "source_id": source_id,
+                "error": "source_path_mismatch",
+                "actual": actual_path,
+                "declared": declared_path,
+            })
+    return errors
+
+
 def normalized_text(value: str) -> str:
     return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", value.lower())
 
@@ -103,7 +131,9 @@ def duplicate_report(chunks: Iterable[Any], threshold: float = 0.92) -> dict[str
     return {"threshold": threshold, "exact_duplicates": exact, "near_duplicates": near}
 
 
-def corpus_manifest(chunks: list[Any], *, corpus_version: str, source_manifest_sha256: str) -> dict[str, Any]:
+def corpus_manifest(
+    chunks: list[Any], *, corpus_version: str, source_manifest_sha256: str, schema_version: int = 1,
+) -> dict[str, Any]:
     rows = []
     for chunk in sorted(chunks, key=lambda item: item.id):
         rows.append({
@@ -113,11 +143,12 @@ def corpus_manifest(chunks: list[Any], *, corpus_version: str, source_manifest_s
             "text_sha256": hashlib.sha256(chunk.text.encode("utf-8")).hexdigest(),
             "source_id": chunk.metadata.get("source_id", "internal-existing"),
         })
-    canonical = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    identity: Any = rows if schema_version == 1 else {"schema_version": schema_version, "chunks": rows}
+    canonical = json.dumps(identity, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     chunk_manifest_sha256 = hashlib.sha256(canonical).hexdigest()
     distribution = Counter(str(item.metadata.get("knowledge_type", "unknown")) for item in chunks)
     return {
-        "schema_version": 1,
+        "schema_version": schema_version,
         "corpus_version": corpus_version,
         "chunk_count": len(chunks),
         "chunk_manifest_sha256": chunk_manifest_sha256,

@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from services.agent.agent_core.react_agent import AutoInsuranceReActAgent
-from tests.helpers.quote_test_utils import CountingTools, DisabledLLM, FakeRetriever, MemoryStateStore, MemoryUserStore
+from tests.helpers.quote_test_utils import CountingTools, DisabledLLM, FakeRetriever, MemoryStateStore, MemoryUserStore, TestClaimEntailment
 from tests.runners.quote_case_runner import load_cases, run_case
 
 
@@ -22,6 +22,7 @@ class QuoteMultiturnTests(unittest.TestCase):
             tools=tools,
             retriever=retriever,
             advice_llm=DisabledLLM(),
+            claim_entailment=TestClaimEntailment(),
         )
         return agent, store, tools, retriever, user_store
 

@@ -16,7 +16,7 @@ class ToolAuthorizationTests(unittest.TestCase):
         self.assertNotIn("DEMO-POLICY", result.observation)
 
     def test_query_policy_rejects_cross_subject_claim(self) -> None:
-        context = ToolContext("u-1", scopes=frozenset({"policy:read"}), authn_level="authenticated")
+        context = ToolContext("u-1", tenant_id="tenant-a", scopes=frozenset({"policy:read"}), authn_level="authenticated")
         result = self.tools.call(ToolCall("query_policy", {"subject_id": "u-2"}), {}, context)
         self.assertFalse(result.success)
         self.assertEqual("cross_subject_request", result.data["reason_code"])
@@ -33,9 +33,17 @@ class ToolAuthorizationTests(unittest.TestCase):
         self.assertEqual("insufficient_authorization", denied.data["reason_code"])
 
     def test_query_policy_allows_authenticated_subject(self) -> None:
-        context = ToolContext("u-1", scopes=frozenset({"policy:read"}), authn_level="authenticated")
+        context = ToolContext("u-1", tenant_id="tenant-a", scopes=frozenset({"policy:read"}), authn_level="authenticated")
         result = self.tools.call(ToolCall("query_policy", {}), {}, context)
         self.assertTrue(result.success)
+
+    def test_every_business_tool_requires_its_own_scope(self) -> None:
+        context = ToolContext("u-1", tenant_id="tenant-a", scopes=frozenset({"policy:read"}), authn_level="authenticated")
+        for tool_name in ("bind_vehicle", "quote", "ocr", "create_order_link"):
+            with self.subTest(tool=tool_name):
+                result = self.tools.call(ToolCall(tool_name, {}), {}, context)
+                self.assertFalse(result.success)
+                self.assertEqual("insufficient_authorization", result.data["reason_code"])
 
 
 if __name__ == "__main__":

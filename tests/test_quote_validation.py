@@ -62,12 +62,12 @@ class QuoteValidationTests(unittest.TestCase):
 
         registry = BusinessToolRegistry()
         retry = valid_slots()
-        retry.update({"simulate_quote_failure": "true", "simulate_failure_code": "QUOTE_SYSTEM_RETRYABLE"})
+        retry.update({"test_failure_request": "true", "test_failure_code": "QUOTE_SYSTEM_RETRYABLE"})
         tool_result = registry.call(ToolCall("quote", retry), {})
         actual["system_retry"] = (tool_result.data["quote_status"], tool_result.data["next_action"])
 
         fatal = valid_slots()
-        fatal.update({"simulate_quote_failure": "true", "simulate_failure_code": "QUOTE_SYSTEM_FATAL"})
+        fatal.update({"test_failure_request": "true", "test_failure_code": "QUOTE_SYSTEM_FATAL"})
         tool_result = registry.call(ToolCall("quote", fatal), {})
         actual["fatal_handoff"] = (tool_result.data["quote_status"], tool_result.data["next_action"])
 
@@ -136,7 +136,7 @@ class QuoteValidationTests(unittest.TestCase):
     def test_retry_once_then_manual_fallback(self) -> None:
         registry = BusinessToolRegistry()
         first = valid_slots()
-        first.update({"simulate_quote_failure": "true", "simulate_failure_code": "QUOTE_SYSTEM_RETRYABLE"})
+        first.update({"test_failure_request": "true", "test_failure_code": "QUOTE_SYSTEM_RETRYABLE"})
         first_result = registry.call(ToolCall("quote", first), {})
 
         second = copy.deepcopy(first)

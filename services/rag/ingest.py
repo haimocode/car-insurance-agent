@@ -65,8 +65,9 @@ class KnowledgeChunk:
     pii_warnings: list[str] = field(default_factory=list)
 
     def milvus_row(self, embedding: list[float]) -> dict[str, Any]:
-        # Preserve the existing Milvus schema: chunk_index travels inside the
-        # metadata JSON. Copy first so ingestion never mutates caller metadata.
+        # V2 intentionally does not preserve the legacy collection schema.
+        # Every authorization and corpus gate is materialized as a scalar so
+        # Milvus can enforce it before returning any document.
         metadata_json = dict(self.metadata)
         metadata_json["chunk_index"] = self.chunk_index
         return {
@@ -75,7 +76,15 @@ class KnowledgeChunk:
             "text": self.text,
             "knowledge_type": stringify_meta(self.metadata.get("knowledge_type", "")),
             "business_type": stringify_meta(self.metadata.get("business_type", "")),
+            "tenant_id": stringify_meta(self.metadata.get("tenant_id", "")),
+            "subject_id": stringify_meta(self.metadata.get("subject_id", "")),
+            "vehicle_ref": stringify_meta(self.metadata.get("vehicle_ref", "")),
+            "scope": stringify_meta(self.metadata.get("scope", "")),
             "carrier": stringify_meta(self.metadata.get("carrier", "")),
+            "corpus_version": stringify_meta(self.metadata.get("corpus_version", "")),
+            "manifest_version": stringify_meta(self.metadata.get("manifest_version", "")),
+            "status": stringify_meta(self.metadata.get("status", "unapproved")),
+            "chunk_index": self.chunk_index,
             "field_name": stringify_meta(self.metadata.get("field_name", "")),
             "priority": stringify_meta(self.metadata.get("priority", "")),
             "scenario": stringify_meta(self.metadata.get("scenario", "")),
@@ -475,6 +484,10 @@ def normalize_metadata(metadata: dict[str, Any], path: Path) -> dict[str, Any]:
     normalized.setdefault("source", path.name)
     normalized.setdefault("version", "unknown")
     normalized.setdefault("sensitivity", "redacted")
+    # Approval is fail-closed. Only explicitly curated effective/draft values
+    # survive normalization; absent or unknown values cannot become retrievable.
+    status = str(normalized.get("status") or "").strip().lower()
+    normalized["status"] = status if status in {"effective", "draft"} else "unapproved"
     return normalized
 
 
@@ -488,7 +501,11 @@ def scan_pii(text: str) -> list[str]:
 
 
 def validate_chunks(chunks: list[KnowledgeChunk], min_tokens: int, max_tokens: int) -> dict[str, Any]:
-    required_meta = ("knowledge_type", "business_type", "carrier", "field_name", "source", "version")
+    required_meta = (
+        "knowledge_type", "business_type", "carrier", "field_name", "source", "version",
+        "tenant_id", "subject_id", "vehicle_ref", "scope", "corpus_version", "manifest_version",
+        "status",
+    )
     missing_meta = [
         {"id": chunk.id, "source_path": chunk.source_path, "missing": [key for key in required_meta if not chunk.metadata.get(key)]}
         for chunk in chunks
@@ -552,7 +569,15 @@ def connect_milvus(host: str, port: str, collection_name: str, dimension: int, h
         FieldSchema(name="text", dtype=DataType.VARCHAR, max_length=8192),
         FieldSchema(name="knowledge_type", dtype=DataType.VARCHAR, max_length=64),
         FieldSchema(name="business_type", dtype=DataType.VARCHAR, max_length=64),
+        FieldSchema(name="tenant_id", dtype=DataType.VARCHAR, max_length=128),
+        FieldSchema(name="subject_id", dtype=DataType.VARCHAR, max_length=128),
+        FieldSchema(name="vehicle_ref", dtype=DataType.VARCHAR, max_length=128),
+        FieldSchema(name="scope", dtype=DataType.VARCHAR, max_length=32),
         FieldSchema(name="carrier", dtype=DataType.VARCHAR, max_length=64),
+        FieldSchema(name="corpus_version", dtype=DataType.VARCHAR, max_length=128),
+        FieldSchema(name="manifest_version", dtype=DataType.VARCHAR, max_length=128),
+        FieldSchema(name="status", dtype=DataType.VARCHAR, max_length=32),
+        FieldSchema(name="chunk_index", dtype=DataType.INT64),
         FieldSchema(name="field_name", dtype=DataType.VARCHAR, max_length=128),
         FieldSchema(name="priority", dtype=DataType.VARCHAR, max_length=32),
         FieldSchema(name="scenario", dtype=DataType.VARCHAR, max_length=128),
@@ -586,7 +611,15 @@ def validate_collection(collection: Any, expected_dimension: int) -> None:
         "text",
         "knowledge_type",
         "business_type",
+        "tenant_id",
+        "subject_id",
+        "vehicle_ref",
+        "scope",
         "carrier",
+        "corpus_version",
+        "manifest_version",
+        "status",
+        "chunk_index",
         "field_name",
         "priority",
         "scenario",
@@ -669,7 +702,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--strict-pii", action="store_true", help="Exit non-zero when PII-like values are detected.")
     parser.add_argument("--strict-quality", action="store_true", help="Fail on missing metadata, PII, oversized, exact, or near duplicate chunks.")
     parser.add_argument("--source-manifest", type=Path, help="Auditable source manifest JSON for external knowledge.")
-    parser.add_argument("--corpus-version", default="legacy", help="Stable corpus gate name, for example v500.")
+    parser.add_argument("--corpus-version", default=os.getenv("RAG_CORPUS_VERSION", "agent_v2"), help="Stable v2 corpus gate name, for example v500.")
+    parser.add_argument("--scope", choices=("common", "tenant", "subject"), default="common", help="Visibility of every chunk in this immutable corpus build.")
+    parser.add_argument("--tenant-id", default="common", help="Trusted tenant owner; use common only with --scope common.")
+    parser.add_argument("--subject-id", default="common", help="Trusted subject owner; use common unless --scope subject.")
+    parser.add_argument("--vehicle-ref", default="common", help="Trusted vehicle owner; use common for public corpora.")
     parser.add_argument("--corpus-manifest-output", type=Path, help="Write chunk identity/hash manifest for immutable ingestion.")
     return parser.parse_args()
 
@@ -677,37 +714,69 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     root = Path(args.knowledge_root)
+    if args.write and not args.source_manifest:
+        raise SystemExit("--write requires --source-manifest; production corpora cannot use source_manifest_sha256=none")
+    if args.write and not args.corpus_manifest_output:
+        raise SystemExit("--write requires --corpus-manifest-output for immutable release evidence")
     source_dirs = tuple(args.source_dirs or DEFAULT_SOURCE_DIRS)
     documents = [read_document(path) for path in discover_documents(root, source_dirs)]
 
     chunks: list[KnowledgeChunk] = []
     for document in documents:
         chunks.extend(build_chunks(document, root, args.min_tokens, args.max_tokens))
-
-    report = validate_chunks(chunks, args.min_tokens, args.max_tokens)
-    from services.rag.corpus_quality import corpus_manifest, duplicate_report, load_source_manifest, sha256_file, write_json
+    if args.scope == "common" and any(value != "common" for value in (args.tenant_id, args.subject_id, args.vehicle_ref)):
+        raise SystemExit("common scope requires common tenant/subject/vehicle identifiers")
+    if args.scope != "common" and args.tenant_id == "common":
+        raise SystemExit("private corpus scope requires an explicit --tenant-id")
+    if args.scope == "subject" and args.subject_id == "common":
+        raise SystemExit("subject scope requires an explicit --subject-id")
+    for chunk in chunks:
+        chunk.metadata.update({
+            "scope": args.scope,
+            "tenant_id": args.tenant_id,
+            "subject_id": args.subject_id,
+            "vehicle_ref": args.vehicle_ref,
+            "corpus_version": args.corpus_version,
+            "parent_chunk_ids": list(chunk.metadata.get("parent_chunk_ids") or ()),
+            "exact_spans": [[0, len(chunk.text)]],
+        })
+    from services.rag.corpus_quality import (
+        corpus_manifest, duplicate_report, load_source_manifest, sha256_file,
+        validate_chunk_sources, write_json,
+    )
 
     duplicate_findings = duplicate_report(chunks)
     source_manifest_errors: list[dict[str, Any]] = []
     source_manifest_hash = "none"
     if args.source_manifest:
-        _, source_manifest_errors = load_source_manifest(args.source_manifest, root)
+        source_rows, source_manifest_errors = load_source_manifest(args.source_manifest, root)
+        source_manifest_errors.extend(validate_chunk_sources(chunks, source_rows))
         source_manifest_hash = sha256_file(args.source_manifest)
+    if args.write and source_manifest_errors:
+        print(json.dumps({
+            "quality_gate": "failed",
+            "reason": "source_manifest_invalid",
+            "source_manifest_error_samples": source_manifest_errors[:5],
+        }, ensure_ascii=False, indent=2))
+        return 2
     manifest = corpus_manifest(
         chunks,
         corpus_version=args.corpus_version,
         source_manifest_sha256=source_manifest_hash,
+        schema_version=3,
     )
+    for chunk in chunks:
+        chunk.metadata["manifest_version"] = manifest["chunk_manifest_sha256"]
+    report = validate_chunks(chunks, args.min_tokens, args.max_tokens)
     if args.corpus_manifest_output:
         write_json(args.corpus_manifest_output, manifest)
-    if args.corpus_version != "legacy":
-        expected_collection = manifest["collection_name"]
-        if args.collection == DEFAULT_COLLECTION:
-            args.collection = expected_collection
-        elif args.collection != expected_collection:
-            raise SystemExit(
-                f"immutable collection mismatch: expected {expected_collection}, got {args.collection}"
-            )
+    expected_collection = manifest["collection_name"]
+    if args.collection == DEFAULT_COLLECTION:
+        args.collection = expected_collection
+    elif args.collection != expected_collection:
+        raise SystemExit(
+            f"immutable collection mismatch: expected {expected_collection}, got {args.collection}"
+        )
     if not args.validate_only:
         write_jsonl(chunks, Path(args.output))
 

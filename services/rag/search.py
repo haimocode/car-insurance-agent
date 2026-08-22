@@ -1,50 +1,49 @@
-"""Search Milvus with BGE-M3 and rerank candidates with bge-reranker-v2-m3."""
+"""Search the v2 hybrid retrieval contract."""
 
 from __future__ import annotations
 
 import argparse
-import os
 import json
+import os
+import sys
+from dataclasses import asdict
+from pathlib import Path
 
-try:
-    from .retriever import DEFAULT_COLLECTION, DEFAULT_EMBEDDING_MODEL, DEFAULT_RERANKER_MODEL, TwoStageRetriever
-except ImportError:  # Direct CLI execution.
-    from retriever import DEFAULT_COLLECTION, DEFAULT_EMBEDDING_MODEL, DEFAULT_RERANKER_MODEL, TwoStageRetriever
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
+from services.agent.agent_core.contracts import InvocationEnvelope
+from services.agent.agent_core.consultation import DecisionContextAssembler, QueryRewriter, build_retrieval_request
+from services.rag.hybrid import HybridRetriever
 
 def search(args: argparse.Namespace) -> list[dict[str, object]]:
-    retriever = TwoStageRetriever(
-        milvus_host=args.milvus_host,
-        milvus_port=args.milvus_port,
-        collection=args.collection,
-        embedding_model=args.model,
-        reranker_model=args.reranker_model,
-        search_ef=args.search_ef,
+    retriever = HybridRetriever()
+    envelope = InvocationEnvelope.trusted(session_id="search", subject_id="search", tenant_id=args.tenant_id, carrier=args.carrier or "")
+    context = DecisionContextAssembler()(envelope)
+    rewrite = QueryRewriter().rewrite(args.query, context=context)
+    request = build_retrieval_request(
+        envelope, rewrite, context=context, business_type=args.business_type,
+        corpus_version=args.corpus_version or retriever.corpus_version,
+        manifest_version=args.manifest_version or retriever.manifest_version,
+        deadline_ms=args.deadline_ms,
     )
-    return retriever.retrieve(
-        args.query,
-        business_type=args.business_type,
-        carrier=args.carrier,
-        field_name=args.field_name,
-        candidate_k=args.candidate_k,
-        top_n=args.top_k,
-    )
+    bundle = retriever.retrieve(request, candidate_k=args.candidate_k, top_n=args.top_k)
+    return [{**dict(row), "citation": asdict(anchor)} for row, anchor in zip(bundle.evidence, bundle.citations)]
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Search car insurance knowledge chunks in Milvus.")
     parser.add_argument("query", help="User or tool query text.")
     parser.add_argument("--business-type", default="quote", help="Metadata business_type filter.")
-    parser.add_argument("--carrier", help="Carrier filter; common chunks are included automatically.")
-    parser.add_argument("--field-name", help="Optional field_name filter.")
+    parser.add_argument("--carrier", help="Trusted carrier filter.")
+    parser.add_argument("--tenant-id", required=True)
+    parser.add_argument("--corpus-version", default=os.getenv("RAG_CORPUS_VERSION", ""))
+    parser.add_argument("--manifest-version", default=os.getenv("RAG_CORPUS_MANIFEST_VERSION", ""))
     parser.add_argument("--candidate-k", type=int, default=20, help="Milvus coarse-recall candidate count.")
     parser.add_argument("--top-k", type=int, default=5, help="Number of reranked chunks to return.")
     parser.add_argument("--search-ef", type=int, default=int(os.getenv("MILVUS_SEARCH_EF", "64")), help="HNSW online ef.")
-    parser.add_argument("--model", default=os.getenv("EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL), help="Embedding model name.")
-    parser.add_argument("--reranker-model", default=os.getenv("RERANKER_MODEL", DEFAULT_RERANKER_MODEL), help="Cross-encoder reranker model name.")
-    parser.add_argument("--collection", default=os.getenv("MILVUS_COLLECTION", DEFAULT_COLLECTION), help="Milvus collection name.")
-    parser.add_argument("--milvus-host", default=os.getenv("MILVUS_HOST", "localhost"), help="Milvus host.")
-    parser.add_argument("--milvus-port", default=os.getenv("MILVUS_PORT", "19530"), help="Milvus port.")
+    parser.add_argument("--deadline-ms", type=int, default=None, help="Retrieval deadline override in milliseconds.")
     return parser.parse_args()
 
 

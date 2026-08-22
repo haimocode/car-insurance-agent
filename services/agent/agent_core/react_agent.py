@@ -8,8 +8,8 @@ from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Any
 
-from services.rag.retriever import TwoStageRetriever
-from services.rag.query_plan import (
+from services.rag.hybrid import HybridRetriever
+from services.rag.retrieval_profile import (
     CLAIMS_LOSS_ASSESSMENT_PROFILE,
     DETERMINISTIC_BOUNDARY_PROFILES,
     DRIVER_ARRANGEMENT_PROFILE,
@@ -21,14 +21,16 @@ from services.rag.query_plan import (
 
 from .agent_graph import GRAPH_RECURSION_LIMIT, build_agent_graph
 from .execution_trace import ExecutionTraceRecorder, elapsed_ms, started_timer
-from .graph_state import AdviceDraft, ReActStep
+from .graph_state import ConsultationDraft, ReActStep
+from .contracts import ConsultationResult, InvocationEnvelope, GateOutcome, CitationAnchor, RetrievalStatus, VerifiedEvidenceBundle
 from .intents import ENERGY_TYPES, ENTITY_ALLOWLIST, PII_ENTITY_KEYS, IntentResult
 from .llm import DeepSeekClient, LLMConfig
+from .integrations import DeepSeekClaimEntailment, RedisHumanReviewQueue
 from .quote_flow import QuoteDecision
 from .quote_plan import canonical_request_digest, ensure_canonical_plan, risk_list_for_plan
 from .state import ConversationNode, SessionState, StateStore, UserStore
 from .tools import InsuranceTools, ToolCall, ToolContext, ToolResult
-from .verification import EvidenceRef, VerificationResult, verify_citation_ids
+from services.rag.hybrid import verify_citation_ids_v2
 from .observability import observe_run
 
 
@@ -121,6 +123,7 @@ class AgentRunResult:
     decision_action: str = "answer"
     business_action: str = ""
     reason_code: str = "answerable"
+    consultation_result: ConsultationResult | None = None
     error_type: str | None = None
     _error: BaseException | None = field(default=None, repr=False, compare=False)
 
@@ -134,13 +137,36 @@ class AutoInsuranceReActAgent:
         retriever: Any | None = None,
         advice_llm: Any | None = None,
         intent_llm: Any | None = None,
+        claim_entailment: Any | None = None,
+        human_review: Any | None = None,
     ) -> None:
         self.store = store or StateStore()
         self.tools = tools or InsuranceTools()
         self.user_store = user_store or UserStore()
-        self.retriever = retriever or TwoStageRetriever()
+        self.retriever = retriever or HybridRetriever()
         self.advice_llm = advice_llm or self._default_advice_llm()
         self.intent_llm = intent_llm or DeepSeekClient()
+        runtime_mode = os.getenv("AGENT_RUNTIME_MODE", "production").strip().lower()
+        claim_mode = os.getenv("CLAIM_ENTAILMENT_MODE", "disabled").strip().lower()
+        review_mode = os.getenv("HUMAN_REVIEW_MODE", "disabled").strip().lower()
+        if claim_entailment is None:
+            if claim_mode in {"", "disabled", "off", "none"}:
+                claim_entailment = None
+            elif claim_mode == "deepseek":
+                claim_entailment = DeepSeekClaimEntailment.from_env(runtime_mode=runtime_mode)
+            else:
+                raise ValueError("claim_entailment_mode_invalid")
+        if human_review is None:
+            if review_mode in {"", "disabled", "off", "none"}:
+                human_review = None
+            elif review_mode == "redis":
+                human_review = RedisHumanReviewQueue.from_env()
+            else:
+                raise ValueError("human_review_mode_invalid")
+        # Default remains fail-closed. External adapters exist only after
+        # explicit dependency injection or an explicit deployment mode.
+        self.claim_entailment = claim_entailment
+        self.human_review = human_review
         self.graph = build_agent_graph(self)
 
     @staticmethod
@@ -189,17 +215,42 @@ class AutoInsuranceReActAgent:
         if decision.confirmation:
             state.pending_confirmation = {key: str(value) for key, value in decision.confirmation.items()}
 
-    def run(self, session_id: str, user_input: str, user_id: str) -> list[ReActStep]:
-        detailed = self.run_detailed(session_id, user_input, user_id)
+    def run(self, session_id: str, user_input: str, user_id: str, *, tenant_id: str | None = None) -> list[ReActStep]:
+        detailed = self.run_detailed(session_id, user_input, user_id, tenant_id=tenant_id)
         if detailed._error is not None:
             raise detailed._error
         return detailed.steps
 
-    def run_detailed(self, session_id: str, user_input: str, user_id: str) -> AgentRunResult:
+    def run_detailed(
+        self, session_id: str, user_input: str, user_id: str, *,
+        tenant_id: str | None = None, envelope: InvocationEnvelope | None = None,
+    ) -> AgentRunResult:
         recorder = ExecutionTraceRecorder()
         token = recorder.bind()
         started = started_timer()
         try:
+            try:
+                runtime_mode = os.getenv("AGENT_RUNTIME_MODE", "production").lower()
+                if envelope is not None:
+                    if envelope.trust_source != "gateway" and runtime_mode not in {"local", "test"}:
+                        raise PermissionError("verified_gateway_envelope_required")
+                    trusted = envelope
+                else:
+                    if runtime_mode not in {"local", "test"}:
+                        raise PermissionError("verified_gateway_envelope_required")
+                    trusted = InvocationEnvelope.trusted(
+                    session_id=session_id, subject_id=user_id,
+                    tenant_id=tenant_id or os.getenv("AGENT_TENANT_ID", ""),
+                    trace_id=recorder.trace_id,
+                    trust_source=runtime_mode,
+                    )
+            except (TypeError, ValueError, PermissionError) as exc:
+                recorder.record("run_error", status="error", reason_code="identity_required", error_type=type(exc).__name__)
+                return AgentRunResult(
+                    status="error", steps=[], trace_id=recorder.trace_id,
+                    execution_trace=list(recorder.events), response_mode="no_answer",
+                    decision_action="error", reason_code="identity_required", error_type=type(exc).__name__, _error=exc,
+                )
             try:
                 with observe_run(recorder.trace_id):
                     recorder.record("run_start", status="started")
@@ -209,6 +260,8 @@ class AutoInsuranceReActAgent:
                                 "session_id": session_id,
                                 "user_input": user_input,
                                 "user_id": user_id,
+                                "invocation": trusted,
+                                "schema_version": trusted.schema_version,
                                 "steps": [],
                             },
                             config={"recursion_limit": GRAPH_RECURSION_LIMIT},
@@ -229,6 +282,7 @@ class AutoInsuranceReActAgent:
                         decision_action=str(result.get("decision_action") or "answer"),
                         business_action=str(result.get("business_action") or ""),
                         reason_code=str(result.get("reason_code") or "answerable"),
+                        consultation_result=result.get("consultation_result"),
                     )
             except BaseException as exc:
                 return AgentRunResult(
@@ -241,15 +295,17 @@ class AutoInsuranceReActAgent:
             recorder.reset(token)
 
     @staticmethod
-    def _tool_context(state: SessionState) -> ToolContext:
+    def _tool_context(state: SessionState, envelope: InvocationEnvelope | None = None) -> ToolContext:
+        if envelope is None:
+            raise PermissionError("trusted_invocation_required")
         return ToolContext(
-            subject_id=str(state.user_id), tenant_id="default", scopes=frozenset({"policy:read"}),
-            authn_level="authenticated", request_id=str(state.session_id),
+            subject_id=envelope.subject_id, tenant_id=envelope.tenant_id, scopes=envelope.scopes,
+            authn_level=envelope.authn_level, request_id=envelope.request_id,
         )
 
     @classmethod
     def _trace_payload(cls, step: ReActStep) -> dict[str, str]:
-        """Persist the versioned business result without breaking legacy trace keys."""
+        """Persist the versioned business result with stable v2 trace keys."""
         return {
             "thought": step.thought,
             "action": step.action,
@@ -259,8 +315,8 @@ class AutoInsuranceReActAgent:
             "reason_code": step.reason_code,
         }
 
-    def _call_tool(self, tool_call: ToolCall, state: SessionState) -> ToolResult:
-        return self.tools.call(tool_call, state.slots, self._tool_context(state))
+    def _call_tool(self, tool_call: ToolCall, state: SessionState, envelope: InvocationEnvelope | None = None) -> ToolResult:
+        return self.tools.call(tool_call, state.slots, self._tool_context(state, envelope))
 
     def _intent_context(self, state: SessionState) -> dict[str, Any]:
         return {
@@ -332,11 +388,11 @@ class AutoInsuranceReActAgent:
     def _build_plan_advice(
         self,
         user_input: str,
-        retrieved_rules: list[dict[str, Any]],
+        evidence_rows: list[dict[str, Any]],
         retrieval_error: str,
         energy_type: str,
     ) -> str:
-        evidence = self._prepare_advice_evidence(retrieved_rules)
+        evidence = self._prepare_advice_evidence(evidence_rows)
         if not evidence:
             return self._no_evidence_answer(retrieval_error)
 
@@ -347,29 +403,36 @@ class AutoInsuranceReActAgent:
             user_input, self._deterministic_plan_advice(evidence, retrieval_error, energy_type, no_evidence=False)
         )
 
-    def _draft_plan_advice(
+    def _draft_from_verified_bundle(
         self,
         user_input: str,
-        accepted_rows: list[dict[str, Any]],
-        evidence_refs: list[EvidenceRef],
-        retrieval_error: str,
+        bundle: VerifiedEvidenceBundle,
+        retrieval_reason_code: str,
         energy_type: str,
         *,
         response_kind: str = "plan_advice",
         relevance_profile: str = "",
-    ) -> AdviceDraft:
-        """Generate text and citation ids without rendering model-authored sources."""
+    ) -> ConsultationDraft:
+        """A3 entry point: loose retrieval rows can never cross this boundary."""
+        if not isinstance(bundle, VerifiedEvidenceBundle) or bundle.status != RetrievalStatus.PASSED:
+            return ConsultationDraft(
+                answer=self._no_evidence_answer(retrieval_reason_code),
+                citation_ids=[], mode="no_evidence", response_kind=response_kind,
+            )
+        accepted_rows = [dict(row) for row in bundle.evidence]
+        citation_refs = list(bundle.citations)
+        retrieval_error = retrieval_reason_code
         evidence = self._prepare_advice_evidence(accepted_rows)
         usable_ids = {row["id"] for row in evidence}
-        usable_refs = [ref for ref in evidence_refs if ref.chunk_id in usable_ids]
+        usable_refs = [ref for ref in citation_refs if ref.chunk_id in usable_ids]
         if not evidence or not usable_refs:
-            return AdviceDraft(
+            return ConsultationDraft(
                 answer=self._no_evidence_answer(retrieval_error),
                 citation_ids=[], mode="no_evidence", response_kind=response_kind,
             )
 
         if relevance_profile in DETERMINISTIC_BOUNDARY_PROFILES:
-            return AdviceDraft(
+            return ConsultationDraft(
                 answer=self._deterministic_policy_boundary_answer(relevance_profile, user_input),
                 citation_ids=[ref.chunk_id for ref in usable_refs[:3]],
                 mode="deterministic", response_kind="knowledge_qa",
@@ -379,7 +442,7 @@ class AutoInsuranceReActAgent:
         # text. Accepted evidence still supplies the citation authority, but no
         # user-visible free text is delegated to the advice LLM.
         if relevance_profile == CLAIMS_LOSS_ASSESSMENT_PROFILE:
-            return AdviceDraft(
+            return ConsultationDraft(
                 answer=self._deterministic_loss_assessment_answer(retrieval_error),
                 citation_ids=[ref.chunk_id for ref in usable_refs[:3]],
                 mode="deterministic",
@@ -434,7 +497,7 @@ class AutoInsuranceReActAgent:
                 )
             except Exception:
                 data = None
-            normalized, schema_failure = self._normalize_advice_draft_with_reason(
+            normalized, schema_failure = self._normalize_consultation_draft_with_reason(
                 data, requested_energy_type, usable_ids, response_kind=response_kind,
                 relevance_profile=relevance_profile,
             )
@@ -445,7 +508,7 @@ class AutoInsuranceReActAgent:
                         "success": True, "parsed": True, "schema_valid": True,
                         "fallback_reason": "", "schema_failure_code": "",
                     })
-                return AdviceDraft(
+                return ConsultationDraft(
                     answer=normalized["answer"],
                     citation_ids=normalized["citations"],
                     mode="model",
@@ -469,25 +532,25 @@ class AutoInsuranceReActAgent:
         else:
             answer = self._deterministic_plan_advice([], retrieval_error, energy_type, no_evidence=False)
             citation_ids = [ref.chunk_id for ref in usable_refs]
-        return AdviceDraft(
+        return ConsultationDraft(
             answer=answer, citation_ids=citation_ids, mode="deterministic", response_kind=response_kind,
         )
 
     @classmethod
-    def _normalize_advice_draft(
+    def _normalize_consultation_draft(
         cls, data: Any, requested_energy_type: str, evidence_ids: set[str], *,
         response_kind: str = "plan_advice",
         relevance_profile: str = "",
     ) -> dict[str, Any] | None:
         """Strip surface whitespace only, then enforce the exact grounded contract."""
-        normalized, _ = cls._normalize_advice_draft_with_reason(
+        normalized, _ = cls._normalize_consultation_draft_with_reason(
             data, requested_energy_type, evidence_ids, response_kind=response_kind,
             relevance_profile=relevance_profile,
         )
         return normalized
 
     @classmethod
-    def _normalize_advice_draft_with_reason(
+    def _normalize_consultation_draft_with_reason(
         cls, data: Any, requested_energy_type: str, evidence_ids: set[str], *,
         response_kind: str = "plan_advice",
         relevance_profile: str = "",
@@ -546,30 +609,31 @@ class AutoInsuranceReActAgent:
         }, ""
 
     @classmethod
-    def _valid_advice_draft(
+    def _valid_consultation_draft(
         cls, data: Any, requested_energy_type: str, *, response_kind: str = "plan_advice",
     ) -> bool:
         citations = data.get("citations") if isinstance(data, dict) else None
         evidence_ids = set(citations) if isinstance(citations, list) and all(
             isinstance(item, str) for item in citations
         ) else set()
-        return cls._normalize_advice_draft(
+        return cls._normalize_consultation_draft(
             data, requested_energy_type, evidence_ids, response_kind=response_kind,
         ) is not None
 
-    def _render_plan_advice(
+    def _render_from_verified_bundle(
         self,
         user_input: str,
-        draft: AdviceDraft,
-        evidence_refs: list[EvidenceRef],
-        accepted_rows: list[dict[str, Any]],
-        retrieval_error: str,
+        draft: ConsultationDraft,
+        bundle: VerifiedEvidenceBundle,
+        retrieval_reason_code: str,
         energy_type: str,
-    ) -> tuple[str, VerificationResult]:
+    ) -> tuple[str, GateOutcome]:
+        """Render only the authoritative bundle used by the generation gate."""
+        accepted_rows = [dict(row) for row in bundle.evidence] if bundle.status == RetrievalStatus.PASSED else []
+        citation_refs = list(bundle.citations) if bundle.status == RetrievalStatus.PASSED else []
+        retrieval_error = retrieval_reason_code
         no_evidence = draft.mode == "no_evidence"
-        verification = verify_citation_ids(
-            draft.citation_ids, evidence_refs, no_evidence_fallback=no_evidence
-        )
+        verification = GateOutcome("skipped", "citation_no_evidence_fallback", {"citation_required": False}) if no_evidence else verify_citation_ids_v2(draft.citation_ids, citation_refs)
         if no_evidence:
             return draft.answer, verification
 
@@ -927,7 +991,7 @@ class AutoInsuranceReActAgent:
             return ConversationNode.POLICY_QUERY
         if intent == "ocr":
             return ConversationNode.UNBOUND_VEHICLE
-        if state.slots.get("last_failure_reason") or state.slots.get("simulate_quote_failure") == "true":
+        if state.slots.get("last_failure_reason") or (os.getenv("AGENT_RUNTIME_MODE") == "test" and state.slots.get("test_failure_request") == "true"):
             return ConversationNode.QUOTE_FAILED
         if not state.slots.get("vehicle_bound"):
             return ConversationNode.UNBOUND_VEHICLE
@@ -1173,11 +1237,12 @@ class AutoInsuranceReActAgent:
         elif "太保" in user_input:
             slots["carrier"] = "cpic"
 
-        if "报价失败" in user_input or "失败" in user_input:
-            slots["simulate_quote_failure"] = "true"
-
         quote_match = re.search(r"\bQUOTE-[A-Z0-9-]+\b", normalized)
         if quote_match:
             slots["quote_id"] = quote_match.group(0)
 
+        if os.getenv("AGENT_RUNTIME_MODE") == "test" and ("报价失败" in user_input or "失败" in user_input):
+            slots["test_failure_request"] = "true"
+            if "系统" in user_input or "重试" in user_input:
+                slots["test_failure_code"] = "QUOTE_SYSTEM_RETRYABLE"
         return slots
