@@ -1929,6 +1929,8 @@
 
 ### 2026-08-20 - 意图识别三级漏斗与大模型 Tool Calling 兜底
 
+> 历史说明：本段记录 2026-08-20 的阶段性方案，已被 2026-09-19 的“L2 上下文轻量路由 + L3 TaskPlanner + 三阶段 PlanValidator”生产口径替代；`single-tool proposal` 不再是当前最终设计。
+
 **涉及文件与批准方案**
 
 - 仅修改 `docs/interview-design-review.md`，不修改 `intents.py`、LangGraph、工具实现、配置或测试。用户批准将意图路由调整为“高精度规则直达层 → 会话上下文裁决层 → 大模型 Tool Calling 兜底层”，并在三层漏斗之后保留服务端确定性执行门禁。
@@ -2363,3 +2365,132 @@
 
 - 问：为什么单并发 P95 达标仍不能上线？答：单并发无法暴露队列等待、bulkhead 拒绝和远程 reranker 饱和；发布证据必须把并发、吞吐、错误率、超时率和硬件规格绑定在同一份报告中。
 - 问：为什么 source manifest 存在还要校验 chunk 路径？答：仅验证 manifest 自身只能证明清单中的文件没被篡改，不能证明线上 chunk 确实来自该文件；`source_id + source_path + file SHA-256 + chunk manifest SHA-256` 才形成从答案引用到原始材料的闭包。
+
+### 2026-09-19 - 意图识别三层漏斗、TaskPlan 与受控执行协议
+
+**涉及文件与批准方案**
+
+- 修改 `docs/car-insurance-agent-interview-qa.md`、`docs/car-insurance-agent-full-chain-study.md` 和本评审记录；本轮只完善面试与学习文档，不修改代码、配置、测试或数据。
+- 用户批准将生产口径统一为：`协议控制解析 -> L1 高精度稳定规则 -> L2 上下文+轻量语义路由 -> L3 LLM TaskPlanner -> 三阶段 PlanValidator -> ValidatedExecutionPlan -> 固定 LangGraph 节点/受控子图执行`。
+- 保持问答原九个主题、八个“类别一”、零个“类别二”、第九 Skills 独立，以及咨询八阶段结构；学习手册继续保持 A/B/C/X 模块边界，报价 B 与知识库构建 C 不在本次提前填充。
+
+**最终设计决策**
+
+- 协议控制先于三层漏斗，`confirm/deny/cancel/correction` 必须绑定 pending kind、digest、QuoteStage 和 state revision；无 pending 的“确认”不猜测。
+- L1 只承接长期稳定、高频、低歧义、边界清晰的意图。规则准入分 R0～R3 风险 slice 计算 precision 的 95% Wilson lower bound；初始阈值、最小样本、规则版本和 drift 状态进入发布清单。复杂否定、规则冲突、样本不足、多目标、上下文依赖和漂移告警向 L2 fall-through。R2/R3 达标也只能到确认或 precheck。
+- L2 由 `ContextFeatureGate -> 按需 TaskContinuityRouter -> 共享轻量 Encoder 分类头/Embedding 原型 -> 校准融合/冲突检测 -> State Guard` 组成，不是四选一，也不是黑箱平均。TCR 负责 continuation/switch/resume/correction，分类头负责白名单业务意图，原型库负责同义表达和 OOD，State Guard 每次必跑并拥有 veto；Embedding 不能判断授权、确认或交易状态。
+- L2 采用按风险校准的 `C2 + Top1/Top2 margin + OOD + 独立信号一致性`。两个强信号都不低于 0.80 但主意图不同，直接进入 L3，不用平均分掩盖冲突。组件单点故障按风险提高门槛，高风险在 State Guard 不可用时 fail closed。
+- L3 处理复杂、多目标、OOD、跨已授权业务能力和外部数据依赖，输出受限 `TaskPlan`，不直接调用工具。服务端 `C3` 取目标理解、步骤一致性、能力匹配、参数 provenance 和关键步骤校准分的最小值；Schema、DAG、能力 allowlist、scope 不扩大、确认、预算和 deadline 是不可被高分覆盖的 hard gate。
+- L3 的业务 TaskPlan 拆分与 A2 `SubQueryDecomposer` 严格分开：前者描述业务目标、依赖和副作用，后者只拆证据检索问题，不产生副作用、不扩权。
+- `TaskPlan` 从 `DRAFT` 开始，第一阶段 PlanValidator 在 Tool 前校验并用 Capability Registry 编译为 `ValidatedExecutionPlan`；第二阶段在 step ready 时复核依赖、权限、revision、上游结果和预算；第三阶段紧邻副作用 Tool Gateway 再校验确认 digest、参数 provenance、资源归属、幂等键和 Step Ledger。LLM 不能动态生成图拓扑，能力只映射到固定节点或受控子图，18 个顶层业务节点数量不变。
+- Executor 采用 DAG ready-set：互不依赖的授权只读步骤可并行，同资源写入和所有副作用串行。确认绑定 plan/version/step/effect/critical-arguments digest/revision/subject/expiry；只读允许 deadline 内有界重试，副作用使用稳定幂等键，超时未知进入 `UNKNOWN_OUTCOME/RECOVERY_REQUIRED`。外部成功而本地 CAS 失败由 outbox/reconciliation 补写，不能重放外部动作；取消、补偿、恢复、过期和局部 replan 都有明确边界。
+
+**理由与收益**
+
+- 稳定高频请求由规则和小模型消化，复杂请求才使用大模型，降低平均延迟、token 和供应商成本；同时把风险成本纳入目标，避免以“L1 命中率高”为由牺牲报价和授权安全。
+- TCR、分类头、Embedding 原型和 State Guard 职责可解释、可消融、可独立回滚；置信度来自校准数据而不是模型自报或 cosine。
+- 模型从“选择一个 Tool”升级为“表达复杂目标和依赖”，但实际能力、参数、确认和执行仍由服务端决定；既覆盖复合业务，又不扩大 excessive agency。
+- 三阶段复核防止长任务中的 TOCTOU：计划生成正确，不代表 step ready 或副作用发生前的状态仍然有效。
+
+**替代方案与取舍**
+
+- 备选一：所有输入直接使用大模型意图识别或 ReAct。覆盖长尾较快，但平均成本高、延迟和波动大，且模型容易把理解置信度误当执行授权；不采用为主链路。
+- 备选二：只用规则加确定性状态守卫。安全、便宜、可解释，但口语同义表达、任务切换、OOD 和复合依赖覆盖不足，规则会持续膨胀；保留为 L1/硬守卫，不作为完整架构。
+- 备选三：L2 所有组件全量运行后简单平均。实现容易，但 cosine、分类概率和任务连续性概率语义不同，强信号冲突会被平均隐藏；改用门控、单独校准、缺失 mask stacker 和显式冲突升级。
+- 备选四：L3 一轮只返回 single-tool proposal。副作用面较小，但无法表达“先查保单、再比较、用户确认后报价、成功后再次确认并建链接”的依赖和暂停点；改为受限 TaskPlan 加服务端编译执行。
+
+**风险与缓解**
+
+- 规则膨胀与漂移：规则有 owner/version、分风险 Wilson 门槛、最小样本、shadow 和淘汰机制。
+- 轻量模型分数失真：分类、原型和 TCR 独立做 calibration，监控 ECE/Brier、margin、OOD 和风险混淆矩阵，不共享一个全局阈值。
+- 上下文污染：只读取结构化 Session、pending、槽位、ToolResult 引用和 revision；当前轮明确纠正优先，摘要/Memory 不作为交易事实。
+- 计划越权或爆炸：Capability allowlist、参数 provenance、DAG/步骤/深度/工具/token/deadline 上限和三阶段 validator；高 stakes 转人工。
+- 重复副作用：Step Ledger、稳定幂等键、CAS、outbox、reconciliation 和 unknown-outcome 对账；禁止盲目重试。
+- 取消与局部重规划失控：每步前检查 cancel token；只读、同权限、同目标范围内允许局部 replan，新增或改变 R2/R3、主体、方案、授权目的必须回用户。
+
+**验证与评测设计**
+
+- 文档结构检查：保持九个主题、八个“类别一”、零个“类别二”、咨询八阶段和第九 Skills 独立；三份 Markdown 的链接、标题和代码块保持有效。
+- 意图评测按 R0～R3、意图、continuation/switch/correction/OOD 输出混淆矩阵；分别报告 Wilson lower bound、precision/recall、quote 假阳性、任务延续/切换准确率、澄清率和未授权副作用。
+- 对 TCR、分类头、Embedding 原型和 State Guard 做 component ablation 与 shadow；阈值绑定 `policy_version + dataset_hash`，比较 P95、token、工具成本和每个成功任务的风险加权成本。
+- TaskPlan 使用 golden/negative 覆盖正确依赖与确认、循环 DAG、扩权、伪造参数、跳过确认、未知工具和超预算；Executor 覆盖正常、超时、取消、revision 冲突、相同幂等键恢复、外部成功本地保存失败及 outbox 对账。
+- A2/A3 回归必须证明 TaskPlan 业务拆分不改变 hard filters、不扩大检索权限、不绕过 Evidence Verification 和输出门禁。本轮仅完成文档修改和静态 Markdown/diff 检查，不把代码、配置或测试描述为本次已经实现或运行。
+
+**面试追问**
+
+- 问：为什么 L1 用 Wilson lower bound，而不是规则历史 precision 点估计？答：点估计在样本少时会过度乐观；下界把样本量和不确定性纳入准入，高风险 slice 还要求更大的有效样本。
+- 问：L2 什么时候只运行 TCR，什么时候分类头和原型都跑？答：唯一对象的低风险延续或明确槽位纠正可由高 margin TCR 提前退出；无活动任务运行分类头+原型；切换、多目标、OOD、冲突和 R2/R3 候选运行全部语义信号，State Guard 始终执行。
+- 问：为什么模型给出高置信 TaskPlan 仍不能执行？答：模型只理解目标，不掌握最终授权、参数权威来源、实时 revision 和历史副作用；只有服务端 C3、hard gates、三阶段验证与 Tool Gateway 全部通过，具体 step 才能进入 ready-set。
+- 问：外部报价成功但本地保存失败，为什么不能重试报价？答：外部副作用可能已发生，再调用会产生重复报价；系统用同幂等键、Step Ledger、outbox 和 reconciliation 查询并补写本地快照。
+- 问：TaskPlanner 的分解与 RAG 子问题分解有什么区别？答：TaskPlan 管业务目标、依赖、确认和副作用；SubQueryDecomposer 只增加证据覆盖，不调用交易工具、不扩权。
+
+**后续事项**
+
+- 后续代码阶段再把规则注册表、ContextFeatureGate、TCR、校准器、原型库、PlanValidator、Capability Registry、Step Ledger 与恢复 worker 按本文契约实现，并补充版本迁移、灰度和回滚演练；需重新走代码变更审批，不能以本文生产回答替代仓库验收。
+- 阈值上线前使用真实脱敏分布重估，特别关注 R2/R3 假阳性、中文口语短句、跨端并发和状态漂移；样本不足的规则只能 shadow。
+
+**模型角色摘要**
+
+- Planning agent：`gpt-5.6-sol` 只读梳理三层置信度、L2 组件门控与 TaskPlan 执行方案，并经用户明确批准；Review agent：独立 `gpt-5.5` 只读评审，补充 Wilson 风险 slice、强信号冲突、组件消融、golden/negative、幂等恢复及 A2/A3 回归；Execution agent：另一名 `gpt-5.5` 仅修改上述三份 Markdown。主线程负责检查执行结果和完成最终静态验证。
+
+### 2026-09-19 - 全链路学习手册报价 B 章、契约注册表与面试口径收口
+
+**涉及文件与批准方案**
+
+- 修改范围仅限 `docs/car-insurance-agent-full-chain-study.md`、`docs/car-insurance-agent-interview-qa.md` 和 `docs/interview-design-review.md`；本次不修改代码、配置、测试、数据或基础设施。
+- 用户批准把学习手册升级为生产架构口径：入口链路前置为 `Client -> API Gateway/WAF -> 认证、tenant/subject、限流、签名 -> 可信 InvocationEnvelope -> 车险领域编排器 -> 纯 safety_gate`；中心调度统一为 `Capability Registry -> 固定节点/受控子图`。
+- 用户批准补全 B1-B4：B1 入口确认、车辆选择/绑定和资料收集；B2 敏感确认、Precheck、确定性 `QuoteCommand` 和正式报价；B3 不可变 `QuoteSnapshot`、确定性 `QuoteView`、调保重报价和恢复对账；B4 基于当前成功快照的最终方案确认与投保链接。
+- 用户批准同步 QA 文档：保留 9 个主题、8 个“类别一”、0 个“类别二”、第九 Skills 和咨询 8 阶段，只更新受入口鉴权、RAG、上下文审查、报价命令、快照/链接、恢复对账影响的口径。
+
+**独立评审结论与采纳调整**
+
+- 评审认可将 `session_id` 从身份语义中剥离，改为仅表示会话相关性；身份、授权和资源归属只采信 gateway claims、`tenant_id/subject_id`、主数据、绑定关系和 Tool Gateway 资源校验。
+- 评审要求 `ContextAssembler` 不只“加载上下文”，还必须对已加载主数据、摘要、Memory、历史 ToolResult 和 OCR 候选做第二次 PII、注入和信任级审查；已采纳进学习手册和 QA。
+- 评审要求 B4 使用的 `FinalPlanConfirmation`、`FinalQuoteDigest`、`CreateOrderLinkCommand`、`OrderLinkResult/OrderLinkSnapshot` 纳入 0.5 registry，避免 B4 命令游离在契约体系之外；已采纳。
+- 评审要求 RAG 全局只保留一套主链路基线：Dense Top50 + BM25 Top50、chunk 去重和低成本硬预检、RRF(k=60) Top30、reranker、Top5、parent-child 回填、Verification/Sufficiency、3~5 条最终证据；阈值按 reranker/corpus/query type/relevance profile 分层标定，不使用全局相似度阈值；已采纳。
+- 评审要求 `QuoteStage` 与外部操作结果态严格分离，且车辆绑定只作为 `COLLECTING_VEHICLE` 子态；已在 registry 和 B1-B4 中收口。
+
+**架构决策和收益**
+
+- 可信入口信封把认证、租户、主体、签名、nonce、过期和目的前置到 Agent 之外，减少模型、前端自由参数和会话 ID 对身份授权的污染。
+- A1 路由不是“报价/非报价”二分，而是知识咨询、具体保单只读、OCR/绑定/链接受控子图、报价/重报价 reducer、clarify/refusal/out_of_scope 终止和复杂 TaskPlan；这样既避免咨询误升级，又能表达复合任务。
+- B1-B4 将报价事实闭环拆成“入口确认 -> 字段确认 -> 服务端命令 -> 工具结果校验 -> 不可变快照 -> 确定性展示 -> 最终确认 -> 链接命令”，把 LLM 理解和外部副作用彻底隔离。
+- `QuoteSnapshot` 与 `QuoteView` 分离后，价格、税费、保障和核保结果由快照决定，卡片/PDF 由确定性 renderer 决定，LLM 只解释事实，降低交易展示错写风险。
+- Step Ledger、稳定幂等键、CAS、Outbox 和 Reconciliation 使“外部成功本地失败”“未知超时”“重复点击”可恢复、可审计，避免靠盲目重试扩大副作用。
+
+**替代方案与拒绝理由**
+
+- 自治多 Agent：让“保险主 Agent”动态选择“车险子 Agent”或工具子代理，看似灵活，但会弱化统一状态机、确认摘要、资源授权和恢复对账；拒绝，改用 Capability Registry 固定映射到节点或受控子图。
+- LLM 直接构造请求、报价和渲染：让模型生成 `riskList`、保司字段、金额、卡片或 PDF 可以减少代码量，但会造成枚举混用、金额幻觉、展示不可复现和审计困难；拒绝，改用服务端规则、adapter 映射、快照和确定性 renderer。
+- 副作用固定盲重试：超时后一律重试两次实现简单，但报价和链接创建可能已经在保司侧成功，重放会生成重复报价或订单草稿；拒绝，改用稳定幂等键、同键查询、Step Ledger、Outbox 和对账。
+- 单一全局 RAG 阈值：用一个相似度阈值控制所有 no-answer 实现直观，但不同 reranker、语料版本、query type 和证据 profile 分布不同；拒绝，改为分层标定与 Sufficiency Gate。
+
+**风险与缓解**
+
+- 风险：入口 claims 与内部主数据不一致。缓解：主数据/绑定关系复核、Tool Gateway 资源级授权和 reason code 区分 `auth.*` 与 `field.*`。
+- 风险：Memory、摘要或 OCR 候选污染交易事实。缓解：ContextAssembler 二次审查、字段 provenance、候选状态、敏感摘要确认和 UserProfile 非硬事实规则。
+- 风险：计划或报价状态膨胀。缓解：统一 `QuoteStage` 列表、外部操作态独立、车辆绑定子态化和 reducer 单一入口。
+- 风险：重报价失败后旧快照被误用于下单。缓解：current snapshot、pending patch、final digest、expiry、state revision 和链接资格联合校验。
+- 风险：文档口径领先代码实现。缓解：本记录明确本次仅文档修改；后续代码实现需重新走审批、评审、执行和验证流程。
+
+**仅文档验证**
+
+- 本轮验证只包括 Markdown 结构、文本扫描、契约/状态一致性、QA 计数和 `git diff` 检查；未运行应用代码、单元测试、集成测试或真实外部依赖。
+- 需要检查的文档不变量：B1-B4 无占位补充语；C1-C4 保留待补边界；QA 仍为 9 个主题、8 个“类别一”、0 个“类别二”，第九 Skills 存在，咨询链路 8 阶段存在；禁止出现自治保险主 Agent、`session_id` 当身份、报价/非报价二分、全局相似度阈值、盲重试、LLM 生成报价价格/图片、UserProfile 作硬事实、用户记忆写公共 RAG 等错误口径。
+- 主进程验收结果：B1/B2/B3/B4 各有 16 个模板段；QA 实测为 9 个主题、8 个“类别一”、0 个“类别二”、1 个独立 Skills 部分和 8 个咨询阶段；B 章没有待补占位，C1-C4 仍保持待补；三份 Markdown 的围栏、JSON 示例和相对链接检查通过。
+- 主进程额外收口了三处容易误读的表述：咨询 `RetrievalRequest.business_type` 改为 `consultation`；会话中的 `vehicle_ref` 必须是已绑定且经资源服务重新鉴权的引用；链接仅在 adapter 明确证明外部未产生副作用时允许受控重试，未知结果始终查询/对账而不重放。
+
+**可用于面试的主问题与追问**
+
+- 主问题：用户从咨询转正式报价时，怎样避免误触发报价和过早采集 PII？追问：为什么入口确认和敏感字段确认不能合并？
+- 主问题：为什么 `QuoteCommand`、`riskList` 和 final quote digest 必须由服务端确定性生成？追问：新增保司时如何扩展 adapter 而不改上层状态机？
+- 主问题：外部报价成功但本地 CAS 失败，为什么不能重新提交报价？追问：Step Ledger、Outbox 和 Reconciliation 分别解决什么？
+- 主问题：为什么投保链接不能只传 `quote_id`？追问：旧 Snapshot、旧 confirmation 和旧链接分别在什么条件下失效？
+- 主问题：RAG 主链路为什么采用 Dense Top50 + BM25 Top50、RRF(k=60) Top30、reranker Top5，而不是全局相似度阈值？追问：no_evidence 与 retrieval_unavailable 如何区分？
+
+**角色/模型摘要**
+
+- Planning agent：`gpt-5.6-sol`，负责只读规划全链路文档改造方案。
+- Review agent：`gpt-5.5`，负责只读独立评审，补充 B4 registry、RAG 单一基线、状态/外部操作态分离和恢复对账约束。
+- Execution agent：`gpt-5.5`，负责在批准后仅修改三份 Markdown 文档。
+- 主进程验收：检查 diff 范围、Markdown 文本不变量、QA 计数、错误口径扫描和 `git diff --check`。
